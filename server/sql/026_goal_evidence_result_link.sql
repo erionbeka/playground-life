@@ -26,10 +26,10 @@ ALTER TABLE therapy_goal_evidence
   DROP CONSTRAINT IF EXISTS therapy_goal_evidence_result_child_assignment_fk,
   ADD CONSTRAINT therapy_goal_evidence_assignment_child_clinic_fk
     FOREIGN KEY (assignment_id, child_id, clinic_id)
-    REFERENCES assignments(id, child_id, clinic_id) ON DELETE RESTRICT,
+    REFERENCES assignments(id, child_id, clinic_id) ON DELETE NO ACTION DEFERRABLE INITIALLY DEFERRED,
   ADD CONSTRAINT therapy_goal_evidence_result_child_assignment_fk
     FOREIGN KEY (game_result_id, child_id, assignment_id)
-    REFERENCES game_results(id, child_id, assignment_id) ON DELETE RESTRICT;
+    REFERENCES game_results(id, child_id, assignment_id) ON DELETE NO ACTION DEFERRABLE INITIALLY DEFERRED;
 
 CREATE INDEX IF NOT EXISTS therapy_goal_evidence_game_result_idx
   ON therapy_goal_evidence(game_result_id) WHERE game_result_id IS NOT NULL;
