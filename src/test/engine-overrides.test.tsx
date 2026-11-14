@@ -80,7 +80,9 @@ describe("SortingEngine itemsByCategory override", () => {
       for (const emoji of authored) {
         if (container.textContent?.includes(emoji)) seen.add(emoji);
       }
-      fireEvent.click(screen.getAllByRole("button")[0]);
+      const current = container.querySelector('[data-testid="sorting-current-item"]');
+      const categoryIndex = Number(current?.getAttribute("data-category-index"));
+      fireEvent.click(container.querySelector(`[data-testid="sorting-category-${categoryIndex}"]`) as HTMLElement);
     }
     expect(seen).toEqual(new Set(authored));
   });
