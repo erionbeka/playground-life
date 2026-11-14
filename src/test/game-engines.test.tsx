@@ -374,6 +374,89 @@ describe("regressions", () => {
     expect(screen.getAllByRole("button", { name: "bubbles target" }).length).toBeGreaterThan(0);
   });
 
+
+  it("sorting does not advance or award success for an incorrect category", () => {
+    const game: GameConfig = {
+      id: "sorting-correction",
+      name: "Sort Farm vs City",
+      emoji: "o",
+      category: "sorting",
+      engine: "sorting",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { categories: ["Farm", "City"] },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    const current = screen.getByTestId("sorting-current-item");
+    const correctCategory = Number(current.getAttribute("data-category-index"));
+    const wrongCategory = correctCategory === 0 ? 1 : 0;
+    const initialItem = current.textContent;
+
+    fireEvent.click(screen.getByTestId(`sorting-category-${wrongCategory}`));
+
+    expect(screen.getByTestId("sorting-current-item")).toHaveTextContent(initialItem || "");
+    expect(screen.getByRole("status")).toHaveTextContent(/not quite/i);
+    expect(onComplete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId(`sorting-category-${correctCategory}`));
+    expect(screen.getByTestId("sorting-current-item").textContent).not.toBe(initialItem);
+  });
+
+  it("sentence builder retries incorrect symbols and records only the authored answer as correct", () => {
+    const game: GameConfig = {
+      id: "sentence-correction",
+      name: "Sentence Builder",
+      emoji: "o",
+      category: "language",
+      engine: "sentence-builder",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: {
+        rounds: 1,
+        frames: [{
+          lead: "I want",
+          trail: "please",
+          answer: "an apple",
+          options: [
+            { label: "an apple", emoji: "🍎" },
+            { label: "a ball", emoji: "⚽" },
+          ],
+        }],
+      },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    fireEvent.click(screen.getByTestId("sentence-option-a ball"));
+    expect(screen.getByTestId("sentence-strip")).toHaveTextContent("choose a word");
+    expect(screen.getByText(/try another picture/i)).toBeInTheDocument();
+    expect(onComplete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("sentence-option-an apple"));
+    expect(onComplete).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1500));
+    expect(onComplete).toHaveBeenCalledWith(
+      85,
+      1,
+      expect.objectContaining({
+        metrics: expect.objectContaining({
+          errors: 1,
+          correctTrials: 0,
+        }),
+      }),
+    );
+  });
+
   it("building shape games require the next correct piece", () => {
     const game: GameConfig = {
       id: "shape-build",
