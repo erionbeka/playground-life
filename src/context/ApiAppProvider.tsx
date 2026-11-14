@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { AppContext, AppState, AuditEntry, AuthSession, Child, FamilyMember, GameResult, HomeworkAssignment, SkillDomain, TherapyGoal, AdminUser, TherapistUser } from "@/context/AppContext";
+import { AppContext, AppState, AuditEntry, AuthSession, Child, FamilyMember, GameResult, HomeworkAssignment, SkillDomain, TherapyGoal, TherapyGoalEvidence, AdminUser, TherapistUser } from "@/context/AppContext";
 import { ApiError, type ApiSessionUser, productionApi } from "@/lib/productionApi";
 import type { Insight, SessionTrace } from "@/lib/gameAnalytics";
 import { registerPublishedGames, clearCustomGames, initCustomCatalog } from "@/lib/customCatalog";
@@ -253,6 +253,24 @@ function mapGoal(row: Record<string, unknown>): TherapyGoal {
     targetLevel: Number(row.target_level ?? row.targetLevel ?? 0),
     status: (row.status as TherapyGoal["status"]) || "active",
     notes: String(row.notes || ""),
+    operationalDefinition: typeof row.operational_definition === "string" ? row.operational_definition : undefined,
+    measurementMethod: typeof row.measurement_method === "string" ? row.measurement_method : undefined,
+    baselineDescription: typeof row.baseline_description === "string" ? row.baseline_description : undefined,
+    successCriteria: typeof row.success_criteria === "string" ? row.success_criteria : undefined,
+  };
+}
+
+function mapGoalEvidence(row: Record<string, unknown>): TherapyGoalEvidence {
+  return {
+    id: String(row.id),
+    goalId: String(row.goal_id || row.goalId),
+    evidenceType: String(row.evidence_type || row.evidenceType) as TherapyGoalEvidence["evidenceType"],
+    observedAt: String(row.observed_at || row.observedAt),
+    setting: String(row.setting || ""),
+    measure: String(row.measure || ""),
+    summary: String(row.summary || ""),
+    actorRole: row.actor_role === "admin" || row.actor_role === "therapist" ? row.actor_role : undefined,
+    createdAt: String(row.created_at || row.createdAt || ""),
   };
 }
 
@@ -848,8 +866,8 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       await refreshAudit();
       return true;
     },
-    updateGoalStatus: async (_childId, goalId, status: TherapyGoal["status"]) => {
-      await productionApi.updateGoalStatus(goalId, status);
+    updateGoalStatus: async (_childId, goalId, status: TherapyGoal["status"], rationale, evidenceId) => {
+      await productionApi.updateGoalStatus(goalId, status, rationale, evidenceId);
       await refreshClinicData();
       await refreshAudit();
     },
@@ -863,6 +881,25 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       });
       await refreshClinicData();
       await refreshAudit();
+    },
+    updateGoalDefinition: async (goalId, definition) => {
+      await productionApi.updateGoalDefinition(goalId, {
+        operationalDefinition: definition.operationalDefinition || "",
+        measurementMethod: definition.measurementMethod || "",
+        baselineDescription: definition.baselineDescription || "",
+        successCriteria: definition.successCriteria || "",
+      });
+      await refreshClinicData();
+      await refreshAudit();
+    },
+    addGoalEvidence: async (goalId, evidence) => {
+      const result = await productionApi.addGoalEvidence(goalId, evidence);
+      await refreshAudit();
+      return result.id;
+    },
+    listGoalEvidence: async (goalId) => {
+      const result = await productionApi.listGoalEvidence(goalId);
+      return result.evidence.map((entry) => mapGoalEvidence(entry as Record<string, unknown>));
     },
     assignments,
     createAssignment: async (assignment) => {
