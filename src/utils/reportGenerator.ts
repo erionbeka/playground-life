@@ -48,7 +48,7 @@ export function generateReport(data: ReportData) {
 
   addText("Playground Life", 15, y, { fontSize: 22, fontStyle: "bold", color: [80, 120, 200] });
   y += 8;
-  addText("Clinical Progress Report", 15, y, { fontSize: 14, fontStyle: "bold" });
+  addText("Activity & Therapist Review Summary", 15, y, { fontSize: 14, fontStyle: "bold" });
   y += 7;
   addText(`Generated: ${new Date().toLocaleDateString()} | Child: ${data.childName} | Type: ${data.filterType}`, 15, y, { fontSize: 9, color: [120, 120, 120] });
   y += 5;
@@ -59,8 +59,8 @@ export function generateReport(data: ReportData) {
   y += 8;
   [
     `Total assignments: ${data.assignments.length}`,
-    `Games completed: ${data.allResults.length}`,
-    `Average task score: ${data.metrics.avgScore}/100`,
+    `Therapist-accepted results: ${data.allResults.length}`,
+    `Average activity score: ${data.allResults.length > 0 ? `${data.metrics.avgScore}/100` : "Not available — no accepted results"}`,
     `Total play time: ${data.metrics.totalPlayTime} minutes`,
   ].forEach((item) => {
     addText(`- ${item}`, 20, y);
@@ -69,20 +69,20 @@ export function generateReport(data: ReportData) {
   y += 4;
 
   checkPage();
-  addText("CLINICAL METRICS", 15, y, { fontSize: 12, fontStyle: "bold", color: [80, 120, 200] });
+  addText("RECORDED SESSION METRICS — DESCRIPTIVE ONLY", 15, y, { fontSize: 11, fontStyle: "bold", color: [80, 120, 200] });
   y += 8;
 
   const metricRows: [string, string, string][] = [
-    ["Metric", "Value", "Clinical Significance"],
-    ["Task Performance Score", `${data.metrics.avgScore}/100`, data.metrics.avgScore >= 80 ? "Above expectations" : data.metrics.avgScore >= 60 ? "Meeting expectations" : "Needs support"],
-    ["Frustration Events", `${data.metrics.totalFrustration} total`, data.metrics.totalFrustration <= 2 ? "Low frustration pattern" : "Monitor triggers closely"],
+    ["Metric", "Recorded value", "Context"],
+    ["Activity score", data.allResults.length > 0 ? `${data.metrics.avgScore}/100` : "Not available", "App-generated task metric; not a developmental measure"],
+    ["Recorded frustration events", `${data.metrics.totalFrustration} total`, "Event count only; review the session context"],
   ];
 
-  if (data.metrics.avgAttention != null) metricRows.push(["Attention Span", `${data.metrics.avgAttention}/10`, data.metrics.avgAttention >= 7 ? "Sustained attention" : "Attention support needed"]);
-  if (data.metrics.avgPrompts != null) metricRows.push(["Prompts Needed", `${data.metrics.avgPrompts} avg`, parseFloat(data.metrics.avgPrompts) <= 2 ? "High independence" : "Prompting still needed"]);
-  if (data.metrics.avgEmotionReg != null) metricRows.push(["Emotional Regulation", `${data.metrics.avgEmotionReg}/10`, data.metrics.avgEmotionReg >= 7 ? "Strong self-regulation" : "Regulation supports advised"]);
-  if (data.metrics.avgComm != null) metricRows.push(["Communication Attempts", `${data.metrics.avgComm} avg/session`, data.metrics.avgComm >= 8 ? "Active communicator" : "Communication opportunities needed"]);
-  if (data.metrics.avgIndependence != null) metricRows.push(["Independence Level", `${data.metrics.avgIndependence}/10`, data.metrics.avgIndependence >= 7 ? "Working independently" : "Scaffolding recommended"]);
+  if (data.metrics.avgAttention != null) metricRows.push(["Attention metric", `${data.metrics.avgAttention}/10`, "App-recorded value; depends on activity and instrumentation"]);
+  if (data.metrics.avgPrompts != null) metricRows.push(["Prompts recorded", `${data.metrics.avgPrompts} average`, "Compare only when prompt definitions and activity are consistent"]);
+  if (data.metrics.avgEmotionReg != null) metricRows.push(["Regulation metric", `${data.metrics.avgEmotionReg}/10`, "App-recorded value; not a validated clinical scale"]);
+  if (data.metrics.avgComm != null) metricRows.push(["Communication attempts", `${data.metrics.avgComm} average/session`, "Count does not measure communication quality or intent"]);
+  if (data.metrics.avgIndependence != null) metricRows.push(["Independence metric", `${data.metrics.avgIndependence}/10`, "Interpret alongside recorded prompts and therapist observation"]);
 
   const colWidths = [55, 35, 90];
   metricRows.forEach((row, rowIndex) => {
@@ -178,19 +178,14 @@ export function generateReport(data: ReportData) {
   }
 
   checkPage();
-  addText("CLINICAL OBSERVATIONS & RECOMMENDATIONS", 15, y, { fontSize: 12, fontStyle: "bold", color: [80, 120, 200] });
+  addText("THERAPIST REVIEW CONSIDERATIONS", 15, y, { fontSize: 12, fontStyle: "bold", color: [80, 120, 200] });
   y += 8;
 
-  const recommendations: string[] = [];
-  if (data.metrics.avgScore < 60) recommendations.push("Task scores below expectations - consider reducing difficulty or adding more scaffolding.");
-  if (data.metrics.avgAttention != null && data.metrics.avgAttention < 6) recommendations.push("Attention span is trending low - use shorter activities and stronger transition cues.");
-  if (data.metrics.avgPrompts != null && parseFloat(data.metrics.avgPrompts) > 3) recommendations.push("Prompting remains high - continue fading prompts with visual supports.");
-  if (data.metrics.avgEmotionReg != null && data.metrics.avgEmotionReg < 6) recommendations.push("Emotional regulation support is still needed before challenging tasks.");
-  if (data.metrics.totalFrustration > 3) recommendations.push("Multiple frustration events were observed - review triggers and coping supports.");
-  if (data.metrics.avgIndependence != null && data.metrics.avgIndependence < 6) recommendations.push("Independence levels suggest continued scaffolding with gradual release.");
-  if (data.metrics.avgComm != null && data.metrics.avgComm < 5) recommendations.push("Communication attempts are limited - add higher-interest shared activities.");
-  if (recommendations.length === 0) recommendations.push("Overall performance is within the expected range. Continue the current intervention plan.");
-  recommendations.push("Continue monitoring progress by skill domain and adjust assignments with therapist approval.");
+  const recommendations: string[] = [
+    "Compare activity scores only across comparable activities, difficulty levels, support settings, and content versions.",
+    "Review recorded prompts, trial traces, and session events alongside caregiver and therapist observations.",
+    "Use an appropriate validated assessment and professional judgment for clinical conclusions; app metrics alone do not establish developmental change.",
+  ];
 
   recommendations.forEach((entry) => {
     checkPage();
