@@ -194,6 +194,52 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
         )}
       </div>
 
+      {(themeKey === "swings" || themeKey === "seesaw") ? (
+        <div
+          className="relative mx-auto mb-4 flex h-28 w-52 items-center justify-center overflow-hidden rounded-2xl border border-border bg-card"
+          aria-hidden="true"
+        >
+          {themeKey === "swings" ? (
+            <div className="relative h-full w-40">
+              <div className="absolute left-3 right-3 top-3 h-2 rounded-full bg-muted-foreground" />
+              <motion.div
+                key={`swing-${current}-${stepTaps}`}
+                data-testid="playground-action-animation"
+                data-action-count={stepTaps}
+                className="absolute left-1/2 top-4 flex h-20 w-20 -translate-x-1/2 flex-col items-center"
+                style={{ transformOrigin: "50% 0%" }}
+                initial={{ rotate: 0 }}
+                animate={{ rotate: calmMode ? [-5, 5, -5, 0] : [-12, 12, -12, 0] }}
+                transition={{ duration: calmMode ? 1.2 : 0.8, ease: "easeInOut" }}
+              >
+                <div className="flex h-14 gap-8">
+                  <span className="w-1 rounded bg-muted-foreground" />
+                  <span className="w-1 rounded bg-muted-foreground" />
+                </div>
+                <div className="h-3 w-16 rounded-md border-2 border-primary bg-primary/30" />
+              </motion.div>
+            </div>
+          ) : (
+            <div className="relative h-full w-44">
+              <div className="absolute bottom-3 left-1/2 h-0 w-0 -translate-x-1/2 border-x-[18px] border-b-[34px] border-x-transparent border-b-muted-foreground" />
+              <motion.div
+                key={`seesaw-${current}-${stepTaps}`}
+                data-testid="playground-action-animation"
+                data-action-count={stepTaps}
+                className="absolute left-1/2 top-10 flex w-40 -translate-x-1/2 items-center justify-between"
+                style={{ transformOrigin: "50% 50%" }}
+                initial={{ rotate: 0 }}
+                animate={{ rotate: calmMode ? [-4, 4, -4, 0] : [-9, 9, -9, 0] }}
+                transition={{ duration: calmMode ? 1.2 : 0.8, ease: "easeInOut" }}
+              >
+                <span className="h-3 w-8 rounded-full bg-secondary" />
+                <span className="h-3 flex-1 rounded-full bg-primary" />
+                <span className="h-3 w-8 rounded-full bg-secondary" />
+              </motion.div>
+            </div>
+          )}
+        </div>
+      ) : null}
       <div className="mb-4 rounded-2xl bg-muted p-6">
         <div className="mb-3 text-6xl">{step.emoji}</div>
         <p className="mb-1 font-display text-xl font-bold text-foreground">{game.name}</p>
