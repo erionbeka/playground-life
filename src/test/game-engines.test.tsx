@@ -306,6 +306,44 @@ afterEach(() => {
 });
 
 describe("game engine smoke coverage", () => {
+  it("records wrong choices as errors, not adult prompts, in What's Missing", async () => {
+    const game: GameConfig = {
+      id: "whats-missing-evidence",
+      name: "What's Missing?",
+      emoji: "🔍",
+      category: "memory",
+      engine: "whats-missing",
+      description: "",
+      skills: ["visual memory"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "animals" },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    await advance(2500);
+    fireEvent.click(screen.getAllByRole("button", { name: /choice/ })[0]);
+    expect(onComplete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "choice 🐰" }));
+
+    for (let round = 1; round < 3; round += 1) {
+      await advance(2500);
+      fireEvent.click(screen.getByRole("button", { name: "choice 🐰" }));
+    }
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 4,
+      correctTrials: 3,
+      errors: 1,
+      accuracy: 75,
+      promptsNeeded: undefined,
+    }));
+  });
+
   it("replays sound memory after repeated errors instead of marking an unplayed melody complete", async () => {
     const game: GameConfig = {
       id: "sound-memory-replay",
