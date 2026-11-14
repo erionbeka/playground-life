@@ -9,7 +9,7 @@ import { createSessionRecorder } from "@/lib/gameAnalytics";
 interface Props {
   game: GameConfig;
   onInteraction: () => void;
-  onComplete: (score: number, metrics?: GameCompletionMetrics) => void;
+  onComplete: (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => void;
 }
 
 export const COUNT_EMOJI: Record<string, string> = {
@@ -63,11 +63,16 @@ const COUNT_LABEL: Record<string, string> = {
 };
 
 export default function CountingEngine({ game, onInteraction, onComplete }: Props) {
-  const { supportLevel, readinessStage } = getAdaptiveGameConfig(game);
+  const { difficulty, supportLevel, readinessStage, personalized } = getAdaptiveGameConfig(game);
   const theme = String(game.config.theme || "default");
   const max = Number(game.config.max || 5);
   const baseAnswer = Math.max(2, Math.min(max, Math.floor(max * 0.7)));
-  const answer = baseAnswer;
+  const answer =
+    personalized && supportLevel === "high"
+      ? Math.max(2, baseAnswer - 1)
+      : personalized && supportLevel === "light"
+        ? Math.min(max, baseAnswer + 1)
+        : baseAnswer;
   const emoji = COUNT_EMOJI[theme] || COUNT_EMOJI.default;
   const itemName = COUNT_LABEL[theme] || COUNT_LABEL.default;
   const options = useMemo(
@@ -107,6 +112,7 @@ export default function CountingEngine({ game, onInteraction, onComplete }: Prop
       const score = Math.max(40, 100 - totalErrors * 10);
       onComplete(
         score,
+        undefined,
         withTrace(rec, buildCompletionMetrics({
           trials: totalErrors + 1,
           correctTrials: 1,
