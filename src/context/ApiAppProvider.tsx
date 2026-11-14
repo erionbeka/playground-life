@@ -896,7 +896,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     completeGame: async (assignmentId, result: Omit<GameResult, "assignmentId" | "skillScores">) => {
       const payload = {
         assignmentId,
-        submissionId: globalThis.crypto.randomUUID(),
+        submissionId: result.submissionId || globalThis.crypto.randomUUID(),
         gameId: result.gameId,
         durationSeconds: result.durationSeconds,
         score: result.score,
@@ -904,38 +904,40 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
         metrics: result,
         skillScores: buildSkillScoresFromResult(result.gameId, result.score),
       };
+
       try {
         await productionApi.recordGameResult(assignmentId, payload);
-        await refreshClinicData();
-        await refreshAudit();
       } catch (error) {
-        if (error instanceof ApiError && error.code === "network") {
-          if (!session?.userId) {
-            throw new Error("Cannot queue a game result without an authenticated user.");
-          }
-
-          let queue: unknown;
-          try {
-            queue = JSON.parse(localStorage.getItem("pendingGameResults") || "[]");
-          } catch {
-            throw new Error("The pending game-result queue is unreadable; the result was not safely queued.");
-          }
-
-          if (!Array.isArray(queue)) {
-            throw new Error("The pending game-result queue has an invalid format; the result was not safely queued.");
-          }
-
-          queue.push({
-            userId: session.userId,
-            assignmentId,
-            payload,
-            status: "pending",
-          });
-          localStorage.setItem("pendingGameResults", JSON.stringify(queue));
-          return;
+        if (!(error instanceof ApiError) || error.code !== "network") throw error;
+        if (!session?.userId) {
+          throw new Error("Cannot queue a game result without an authenticated user.");
         }
-        throw error;
+
+        let queue: unknown;
+        try {
+          queue = JSON.parse(localStorage.getItem("pendingGameResults") || "[]");
+        } catch {
+          throw new Error("The pending game-result queue is unreadable; the result was not safely queued.");
+        }
+
+        if (!Array.isArray(queue)) {
+          throw new Error("The pending game-result queue has an invalid format; the result was not safely queued.");
+        }
+
+        queue.push({
+          userId: session.userId,
+          assignmentId,
+          payload,
+          status: "pending",
+        });
+        localStorage.setItem("pendingGameResults", JSON.stringify(queue));
+        return { status: "queued" as const };
       }
+
+      // A successful result write is authoritative. Dashboard refresh failures
+      // must never turn a saved result into an offline queue entry.
+      await Promise.allSettled([refreshClinicData(), refreshAudit()]);
+      return { status: "saved" as const };
     },
     removeGameFromAssignment: async (assignmentId, gameId) => {
       await productionApi.removeGameFromAssignment(assignmentId, gameId);
