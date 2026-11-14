@@ -270,6 +270,7 @@ function mapGoalEvidence(row: Record<string, unknown>): TherapyGoalEvidence {
     measure: String(row.measure || ""),
     summary: String(row.summary || ""),
     actorRole: row.actor_role === "admin" || row.actor_role === "therapist" ? row.actor_role : undefined,
+    gameResultId: typeof row.game_result_id === "string" ? row.game_result_id : undefined,
     createdAt: String(row.created_at || row.createdAt || ""),
   };
 }
