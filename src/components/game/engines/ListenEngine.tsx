@@ -94,7 +94,7 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
     const score = Math.max(40, 100 - finalErrors * 10);
     onComplete(
       score,
-      direction.steps.length,
+      undefined,
       withTrace(
         rec,
         buildCompletionMetrics({
