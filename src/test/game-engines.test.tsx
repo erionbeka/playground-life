@@ -713,7 +713,46 @@ describe("regressions", () => {
       fireEvent.click(screen.getByRole("button", { name: token }));
     }
 
-    expect(onComplete).toHaveBeenCalledWith(100);
+    expect(onComplete.mock.calls[0][0]).toBe(100);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 3,
+      correctTrials: 3,
+      errors: 0,
+      accuracy: 100,
+    }));
+  });
+
+  it("counts every repeated matching target in recognition activities", () => {
+    const game: GameConfig = {
+      id: "triangle-hunt-repeated-targets",
+      name: "Triangle Hunt",
+      emoji: "🔺",
+      category: "colors-shapes",
+      engine: "recognition",
+      description: "",
+      skills: ["shape recognition"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "triangle hunt" },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    fireEvent.click(screen.getByRole("button", { name: "Square" }));
+    for (const triangle of screen.getAllByRole("button", { name: "Triangle" })) {
+      fireEvent.click(triangle);
+    }
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(75);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 4,
+      correctTrials: 3,
+      errors: 1,
+      accuracy: 75,
+    }));
   });
 
   it("sorting keeps a stable deck order while the player advances", () => {
