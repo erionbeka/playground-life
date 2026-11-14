@@ -449,10 +449,9 @@ describe("regressions", () => {
       85,
       1,
       expect.objectContaining({
-        metrics: expect.objectContaining({
-          errors: 1,
-          correctTrials: 0,
-        }),
+        errors: 1,
+        correctTrials: 1,
+        trials: 2,
       }),
     );
   });
