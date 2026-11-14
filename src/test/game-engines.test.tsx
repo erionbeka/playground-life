@@ -703,6 +703,55 @@ describe("regressions", () => {
   });
 
 
+  it("records sorting retries and reports observed accuracy to therapist review", () => {
+    const game: GameConfig = {
+      id: "sorting-evidence",
+      name: "Sort Farm vs City",
+      emoji: "📦",
+      category: "sorting",
+      engine: "sorting",
+      description: "",
+      skills: ["categorization"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { categories: ["Farm", "City"] },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    const first = screen.getByTestId("sorting-current-item");
+    const firstCorrect = Number(first.getAttribute("data-category-index"));
+    fireEvent.click(screen.getByTestId(`sorting-category-${firstCorrect === 0 ? 1 : 0}`));
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent(/not quite/i);
+    fireEvent.click(screen.getByTestId(`sorting-category-${firstCorrect}`));
+
+    let safety = 0;
+    while (!onComplete.mock.calls.length && safety < 10) {
+      const current = screen.getByTestId("sorting-current-item");
+      const correctCategory = Number(current.getAttribute("data-category-index"));
+      fireEvent.click(screen.getByTestId(`sorting-category-${correctCategory}`));
+      safety += 1;
+    }
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][1]).toBeUndefined();
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 9,
+      correctTrials: 8,
+      errors: 1,
+      accuracy: 89,
+      trace: expect.objectContaining({
+        trials: expect.arrayContaining([
+          expect.objectContaining({ correct: false, prompted: false }),
+          expect.objectContaining({ correct: true, prompted: false }),
+        ]),
+      }),
+    }));
+  });
+
   it("sorting does not advance or award success for an incorrect category", () => {
     const game: GameConfig = {
       id: "sorting-correction",
