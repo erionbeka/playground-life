@@ -1,5 +1,6 @@
 import { Router, Request, Response } from "express";
 import { createHmac } from "node:crypto";
+import { z } from "zod";
 import { query } from "../db.ts";
 import { requireAuth, requireRole } from "../middleware.ts";
 import { writeAudit } from "../audit.ts";
@@ -10,11 +11,11 @@ export const researchRoutes = Router();
 researchRoutes.use(requireAuth);
 researchRoutes.use(requireRole("admin"));
 
-interface ResearchExportRequest {
-  clinicId: string;
-  includeFreeText?: boolean;
-  protocolFlag?: string;
-}
+const researchExportSchema = z.object({
+  clinicId: z.string().min(1).max(128),
+  includeFreeText: z.boolean().optional().default(false),
+  protocolFlag: z.string().max(100).optional(),
+}).strict();
 
 /**
  * The participant id of a record.
@@ -105,11 +106,11 @@ const DATA_DICTIONARY = {
 };
 
 researchRoutes.post("/export", async (req: Request, res: Response) => {
-  const { clinicId, includeFreeText = false, protocolFlag } = req.body as ResearchExportRequest;
-
-  if (!clinicId) {
-    return res.status(400).json({ error: "clinicId is required" });
+  const parsed = researchExportSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid research export request" });
   }
+  const { clinicId, includeFreeText, protocolFlag } = parsed.data;
 
   // Verify clinic access (admin can only access their own clinic unless super admin)
   const userClinicId = req.user?.clinicId;
