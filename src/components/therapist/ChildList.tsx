@@ -562,7 +562,6 @@ export default function ChildList() {
                             <select value={evidenceType} onChange={(event) => setEvidenceType(event.target.value as TherapyGoalEvidence["evidenceType"])} className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground">
                               <option value="therapist_observation">Therapist observation</option>
                               <option value="caregiver_report">Caregiver report (recorded by staff)</option>
-                              <option value="reviewed_activity">Reviewed app activity</option>
                               <option value="other">Other source</option>
                             </select>
                             <input type="datetime-local" value={observedAt} onChange={(event) => setObservedAt(event.target.value)} className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground" />
