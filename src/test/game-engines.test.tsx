@@ -309,6 +309,49 @@ describe("game engine smoke coverage", () => {
 });
 
 describe("regressions", () => {
+  it("animates the swing visual after each prompted action", () => {
+    const game: GameConfig = {
+      id: "playground-swing-animation",
+      name: "Swing Together",
+      emoji: "🎠",
+      category: "playground",
+      engine: "playground",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "swings" },
+    };
+    renderGame(game);
+
+    expect(screen.getByTestId("playground-action-animation")).toHaveAttribute("data-action-count", "0");
+    fireEvent.click(screen.getByRole("button", { name: "Act out: Sit safely on the swing" }));
+    expect(screen.getByTestId("playground-action-animation")).toHaveAttribute("data-action-count", "1");
+  });
+
+  it("animates the see-saw visual after each prompted action", () => {
+    const game: GameConfig = {
+      id: "playground-seesaw-animation",
+      name: "See-Saw Balance",
+      emoji: "⚖️",
+      category: "playground",
+      engine: "playground",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "seesaw" },
+    };
+    renderGame(game);
+
+    expect(screen.getByTestId("playground-action-animation")).toHaveAttribute("data-action-count", "0");
+    fireEvent.click(screen.getByRole("button", { name: "Act out: Find the balance point" }));
+    expect(screen.getByTestId("playground-action-animation")).toHaveAttribute("data-action-count", "1");
+  });
   it("offers real picture choices for Pick Your Favorite", () => {
     const game: GameConfig = {
       id: "choice-favorite-options",
