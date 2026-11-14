@@ -231,6 +231,7 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
             disabled={resolving}
             aria-label={`${card.label} card`}
             data-pair-id={card.pairId}
+            data-card-role={card.role}
             className={`touch-target flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl border-2 text-3xl transition-all ${
               card.matched
                 ? "border-secondary bg-secondary/30"
@@ -241,7 +242,10 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
           >
             {variant === "shadow" ? (
               <>
-                <span className="text-4xl" aria-hidden="true">
+                <span
+                  className={`text-4xl ${card.role === "shadow" ? "brightness-0 opacity-40" : ""}`}
+                  aria-hidden="true"
+                >
                   {emojiFor(card.label) || card.label}
                 </span>
                 <span
