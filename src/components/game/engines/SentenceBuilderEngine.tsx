@@ -160,7 +160,7 @@ export default function SentenceBuilderEngine({ game, onInteraction, onComplete 
     if (completedRef.current) return;
     completedRef.current = true;
     onComplete(
-      Math.max(40, 100 - errors * 15),
+      Math.round((roundCount / (roundCount + errors)) * 100),
       roundCount,
       withTrace(
         rec,
