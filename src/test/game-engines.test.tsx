@@ -918,6 +918,49 @@ describe("regressions", () => {
     expect(new Set(symbols).size).toBe(symbols.length);
   });
 
+  it("records category-matching errors and successful placements for therapist review", async () => {
+    const source = allGames.find((entry) => entry.name === "Category Match: Farm & City");
+    expect(source).toBeDefined();
+    const game: GameConfig = { ...source!, config: { ...source!.config, cardsVisible: 5 } };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cow card" }));
+    fireEvent.click(screen.getByRole("button", { name: "City category" }));
+    expect(onComplete).not.toHaveBeenCalled();
+    await advance(350);
+    fireEvent.click(screen.getByRole("button", { name: "Farm category" }));
+    await advance(650);
+
+    for (const [label, category] of [
+      ["Pig", "Farm"],
+      ["Tractor", "Farm"],
+      ["Bus", "City"],
+      ["Train", "City"],
+    ]) {
+      fireEvent.click(screen.getByRole("button", { name: `${label} card` }));
+      fireEvent.click(screen.getByRole("button", { name: `${category} category` }));
+      await advance(650);
+    }
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(83);
+    expect(onComplete.mock.calls[0][1]).toBeUndefined();
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 6,
+      correctTrials: 5,
+      errors: 1,
+      accuracy: 83,
+      promptsNeeded: undefined,
+      trace: expect.objectContaining({
+        trials: expect.arrayContaining([
+          expect.objectContaining({ correct: false, prompted: false }),
+          expect.objectContaining({ correct: true, prompted: false }),
+        ]),
+      }),
+    }));
+  });
+
   it("shows picture symbols beside labels in category-matching cards", () => {
     const source = allGames.find((entry) => entry.name === "Category Match: Farm & City");
     expect(source).toBeDefined();
