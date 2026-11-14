@@ -732,6 +732,22 @@ describe("regressions", () => {
     expect(new Set(symbols).size).toBe(symbols.length);
   });
 
+  it("shows picture symbols beside labels in category-matching cards", () => {
+    const source = allGames.find((entry) => entry.name === "Category Match: Farm & City");
+    expect(source).toBeDefined();
+    const game: GameConfig = {
+      ...source!,
+      config: { ...source!.config, cardsVisible: 5 },
+    };
+    renderGame(game);
+
+    expect(screen.getByRole("button", { name: "Cow card" })).toHaveTextContent("🐄");
+    expect(screen.getByRole("button", { name: "Pig card" })).toHaveTextContent("🐖");
+    expect(screen.getByRole("button", { name: "Tractor card" })).toHaveTextContent("🚜");
+    expect(screen.getByRole("button", { name: "Bus card" })).toHaveTextContent("🚌");
+    expect(screen.getByRole("button", { name: "Train card" })).toHaveTextContent("🚂");
+  });
+
   it("sentence builder retries incorrect symbols and records only the authored answer as correct", () => {
     const game: GameConfig = {
       id: "sentence-correction",
