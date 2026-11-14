@@ -118,7 +118,7 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
     if (option.label !== expected) {
       const nextErrors = errors + 1;
       setErrors(nextErrors);
-      setFeedback(`Let's listen again. ${direction.say}`);
+      setFeedback("Not quite. Try again, or use the sound button to hear the direction.");
       if (feedbackTimerRef.current !== null) window.clearTimeout(feedbackTimerRef.current);
       rec.trial({
         stimulus: direction.say,
@@ -128,7 +128,6 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
         choiceCount: direction.options.length,
         prompted: true,
       });
-      speak(`Let's listen again. ${direction.say}`);
       feedbackTimerRef.current = window.setTimeout(() => {
         feedbackTimerRef.current = null;
         setFeedback(null);
@@ -171,7 +170,6 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
         setLastChoice(null);
         transitionLockedRef.current = false;
         setTransitionPending(false);
-        speak(direction.say);
       }
     }, supportLevel === "high" ? 1000 : 700);
   };
