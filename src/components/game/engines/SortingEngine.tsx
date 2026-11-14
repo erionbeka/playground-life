@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { GameConfig } from "@/data/games";
 import { shuffleItems } from "@/lib/shuffle";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
+import { createSessionRecorder } from "@/lib/gameAnalytics";
+import { buildCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
 
 interface Props {
   game: GameConfig;
   onInteraction: () => void;
-  onComplete: (score: number) => void;
+  onComplete: (score: number, socialScore?: number, metrics?: import("../gameCompletion").GameCompletionMetrics) => void;
 }
 
 export const SORT_ITEM_MAP: Record<string, string[]> = {
@@ -81,39 +83,68 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
   const itemsPerCategory = personalized && supportLevel === "high" ? 2 : 4;
   const [items, setItems] = useState(() => createItems(normalized, itemsPerCategory, authoredMap));
   const [index, setIndex] = useState(0);
-  const [correct, setCorrect] = useState(0);
   const [errors, setErrors] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
+  const completedRef = useRef(false);
 
   useEffect(() => {
     setItems(createItems(normalized, itemsPerCategory, authoredMap));
     setIndex(0);
-    setCorrect(0);
     setErrors(0);
     setFeedback(null);
+    completedRef.current = false;
   }, [categoriesKey, itemsPerCategory, normalized, authoredMap]);
+
+  useEffect(() => {
+    rec.mark();
+  }, [index, rec]);
 
   const current = items[index];
 
   const handleChoice = (choice: number) => {
-    if (!current) return;
+    if (!current || completedRef.current) return;
     onInteraction();
-    if (choice !== current.categoryIndex) {
+
+    const isCorrect = choice === current.categoryIndex;
+    rec.trial({
+      stimulus: `sorting:${current.emoji}`,
+      correct: isCorrect,
+      positionIndex: choice,
+      choiceCount: categories.length,
+      prompted: false,
+      options: categories,
+    });
+
+    if (!isCorrect) {
       setErrors((value) => value + 1);
       setFeedback("Not quite. Let's look again and try another choice.");
+      rec.event("incorrect_response", `Selected category ${categories[choice] || "unknown"} for an item from ${categories[current.categoryIndex]}.`);
       return;
     }
 
-    const nextCorrect = correct + 1;
     const nextIndex = index + 1;
     setFeedback("That's it. You found the right group.");
 
     if (nextIndex >= items.length) {
-      onComplete(Math.max(0, 100 - errors * 10));
+      completedRef.current = true;
+      const totalTrials = items.length + errors;
+      const metrics = buildCompletionMetrics({
+        trials: totalTrials,
+        correctTrials: items.length,
+        errors,
+        masteryThreshold: masteryForSupport(supportLevel),
+        attemptsBySkill: { categorization: totalTrials },
+        observations: [
+          `Sorted ${items.length} items across ${categories.length} categories.`,
+          errors > 0 ? `Made ${errors} incorrect categorization attempt${errors === 1 ? "" : "s"} before completing the activity.` : "Sorted every item correctly on the first attempt.",
+        ],
+      });
+      setIndex(nextIndex);
+      onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
       return;
     }
 
-    setCorrect(nextCorrect);
     setIndex(nextIndex);
   };
 
