@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { GameConfig } from "@/data/games";
 import { shuffleItems } from "@/lib/shuffle";
 import { emojiFor } from "@/lib/gameAssets";
+import { createSessionRecorder } from "@/lib/gameAnalytics";
+import { buildCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
+import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 
 interface Props {
   game: GameConfig;
   onInteraction: () => void;
-  onComplete: (score: number) => void;
+  onComplete: (score: number, socialScore?: number, metrics?: import("../gameCompletion").GameCompletionMetrics) => void;
 }
 
 const emojiSets: Record<string, string[]> = {
