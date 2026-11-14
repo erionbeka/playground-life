@@ -89,6 +89,8 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
     setItems(createItems(normalized, itemsPerCategory, authoredMap));
     setIndex(0);
     setCorrect(0);
+    setErrors(0);
+    setFeedback(null);
   }, [categoriesKey, itemsPerCategory, normalized, authoredMap]);
 
   const current = items[index];
