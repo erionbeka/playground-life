@@ -51,6 +51,8 @@ const configSchema = z.object({
    * session secret is ever rotated.
    */
   RESEARCH_DEIDENTIFICATION_KEY: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(32).optional()),
+  /** Research exports remain disabled until pilot, consent, and privacy approvals are complete. */
+  RESEARCH_EXPORT_ENABLED: booleanFromEnv(false),
   /**
    * The key used to encrypt MFA secrets at rest. Dedicated so MFA secrets can
    * be rotated independently of the research de-identification key. Falls back
