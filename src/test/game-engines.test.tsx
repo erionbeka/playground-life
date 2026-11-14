@@ -1282,6 +1282,86 @@ describe("regressions", () => {
     expect(shadows[0].querySelector('span[aria-hidden="true"]')).toHaveClass("brightness-0", "opacity-40");
   });
 
+  it("keeps the correct listening symbol available in a reduced high-support choice field", async () => {
+    const game: GameConfig = {
+      id: "listen-high-support-target",
+      name: "Listen Target",
+      emoji: "👂",
+      category: "language",
+      engine: "listen",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: {
+        supportLevel: "high",
+        rounds: 1,
+        directions: [{
+          say: "Touch the cup",
+          steps: ["cup"],
+          options: [
+            { label: "ball", emoji: "⚽" },
+            { label: "shoe", emoji: "👟" },
+            { label: "cup", emoji: "🥤" },
+          ],
+        }],
+      },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    expect(screen.getByTestId("listen-options").querySelectorAll("button")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Choose cup" }));
+    await advance(900);
+
+    expect(onComplete).toHaveBeenCalledWith(
+      100,
+      undefined,
+      expect.objectContaining({ trials: 1, correctTrials: 1, errors: 0 }),
+    );
+  });
+
+  it("records only answered flexible-thinking scenarios when the child chooses to stop", () => {
+    const game: GameConfig = {
+      id: "flexible-early-stop-evidence",
+      name: "When Plans Change",
+      emoji: "🔀",
+      category: "social",
+      engine: "flexible",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: true,
+      supportsMultiplayer: false,
+      config: { theme: "plan-b", scenarioCount: 2, supportLevel: "high" },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    fireEvent.click(screen.getByRole("button", { name: "give space" }));
+    fireEvent.click(screen.getByRole("button", { name: "I need to stop" }));
+
+    expect(onComplete).toHaveBeenCalledWith(
+      100,
+      undefined,
+      expect.objectContaining({
+        trials: 1,
+        correctTrials: 1,
+        errors: 0,
+        attemptsBySkill: { "flexible-thinking": 1, "self-advocacy": 1 },
+        observations: expect.arrayContaining([
+          expect.stringContaining("Completed 1 of 2 changed-plan scenarios"),
+        ]),
+        trace: expect.objectContaining({
+          trials: [expect.objectContaining({ correct: true, stimulus: expect.stringContaining("blocks") })],
+        }),
+      }),
+    );
+  });
+
   it("building shape games require the next correct piece", () => {
     const game: GameConfig = {
       id: "shape-build",
