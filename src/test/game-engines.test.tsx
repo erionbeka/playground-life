@@ -469,6 +469,31 @@ describe("regressions", () => {
     );
   });
 
+
+  it("shows picture symbols with labels for daily-living sequence steps", async () => {
+    const game: GameConfig = {
+      id: "sequence-table",
+      name: "Setting the Table",
+      emoji: "🍽️",
+      category: "sequences",
+      engine: "sequence",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "setting the table", length: 4 },
+    };
+    renderGame(game);
+    await advance(4000);
+
+    expect(screen.getByRole("button", { name: /plate/i })).toHaveTextContent("🍽️");
+    expect(screen.getByRole("button", { name: /cup/i })).toHaveTextContent("🥤");
+    expect(screen.getByRole("button", { name: /fork/i })).toHaveTextContent("🍴");
+    expect(screen.getByRole("button", { name: /napkin/i })).toHaveTextContent("🧻");
+  });
+
   it("building shape games require the next correct piece", () => {
     const game: GameConfig = {
       id: "shape-build",
