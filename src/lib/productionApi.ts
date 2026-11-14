@@ -123,7 +123,7 @@ export interface ApiGoalPayload {
 }
 
 export interface ApiGoalEvidencePayload {
-  evidenceType: "therapist_observation" | "caregiver_report" | "reviewed_activity" | "other";
+  evidenceType: "therapist_observation" | "caregiver_report" | "other";
   observedAt: string;
   setting: string;
   measure: string;
