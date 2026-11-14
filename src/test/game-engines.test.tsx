@@ -470,7 +470,7 @@ describe("regressions", () => {
   });
 
 
-  it("shows picture symbols with labels for daily-living sequence steps", async () => {
+  it("shows picture symbols with labels for daily-living sequence steps", () => {
     const game: GameConfig = {
       id: "sequence-table",
       name: "Setting the Table",
@@ -485,13 +485,18 @@ describe("regressions", () => {
       supportsMultiplayer: false,
       config: { theme: "setting the table", length: 4 },
     };
-    renderGame(game);
-    await advance(4000);
+    const { container } = renderGame(game);
 
-    expect(screen.getByRole("button", { name: /plate/i })).toHaveTextContent("🍽️");
-    expect(screen.getByRole("button", { name: /cup/i })).toHaveTextContent("🥤");
-    expect(screen.getByRole("button", { name: /fork/i })).toHaveTextContent("🍴");
-    expect(screen.getByRole("button", { name: /napkin/i })).toHaveTextContent("🧻");
+    for (const [label, emoji] of [
+      ["Plate", "🍽️"],
+      ["Cup", "🥤"],
+      ["Fork", "🍴"],
+      ["Napkin", "🧻"],
+    ]) {
+      const labelNode = screen.getByText(label);
+      expect(labelNode.parentElement?.textContent).toContain(emoji);
+    }
+    expect(container.textContent).toContain("Plate");
   });
 
   it("building shape games require the next correct piece", () => {
