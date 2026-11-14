@@ -265,10 +265,10 @@ async function runDesktop(page) {
   await page.getByRole("button", { name: /Detailed Review/i }).click();
   await page.screenshot({ path: path.join(outDir, "therapist-detailed-review.png"), fullPage: true });
   const reviewChecks = {
-    quickReview: await page.getByText(/Clinical Progress Report/i).first().isVisible(),
+    quickReview: await page.getByText(/Therapist Activity & Review/i).first().isVisible(),
     detailedReview: await page.getByText(/Approval Workflow/i).first().isVisible(),
-    accuracy: await page.getByText(/Clinical Snapshot/i).first().isVisible(),
-    skillEvidence: await page.getByText(/Skill Domain Mastery/i).first().isVisible(),
+    accuracy: await page.getByText(/Therapist Review Snapshot/i).first().isVisible(),
+    skillEvidence: await page.getByText(/Configured skill profile/i).first().isVisible(),
   };
 
   await page.getByRole("button", { name: /Homework/i }).click();
