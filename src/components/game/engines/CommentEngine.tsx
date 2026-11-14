@@ -91,7 +91,7 @@ export default function CommentEngine({ game, onInteraction, onComplete }: Props
     completedRef.current = true;
     onComplete(
       100,
-      roundCount,
+      undefined,
       withTrace(
         rec,
         buildCompletionMetrics({
