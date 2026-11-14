@@ -59,6 +59,14 @@ describe("migration 025 therapy goal evidence", () => {
       "game_result_id",
     ]);
 
+    const evidenceTypeConstraint = await pool.query<{ definition: string }>(
+      `SELECT pg_get_constraintdef(oid) AS definition
+       FROM pg_constraint
+       WHERE conrelid = 'therapy_goal_evidence'::regclass
+         AND conname = 'therapy_goal_evidence_evidence_type_check'`
+    );
+    expect(evidenceTypeConstraint.rows[0]?.definition).toContain("reviewed_activity");
+
     const indexes = await pool.query<{ indexname: string }>(
       `SELECT indexname FROM pg_indexes WHERE tablename = 'therapy_goal_evidence'
        AND indexname IN ('therapy_goal_evidence_goal_observed_idx', 'therapy_goal_evidence_child_clinic_idx')`
