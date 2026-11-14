@@ -119,7 +119,6 @@ describe("built-in game catalog quality", () => {
       "game-231": "When Things Change",
       "game-232": "Try A Different Way",
       "game-238": "Group Instruction: Follow Along",
-      "game-239": "Action Words: Move & Copy",
       "game-240": "AAC: Symbol Selection",
       "game-241": "AAC: Scanning Choice",
       "game-242": "AAC: Commenting",
@@ -131,6 +130,12 @@ describe("built-in game catalog quality", () => {
       expect(game?.archived, id).toBe(true);
       expect(activeGames.some((entry) => entry.id === id), id).toBe(false);
     }
+  });
+
+  it("keeps the action imitation activity active to preserve motor-learning coverage", () => {
+    expect(allGames.find((game) => game.id === "game-239")?.name).toBe("Action Words: Move & Copy");
+    expect(allGames.find((game) => game.id === "game-239")?.archived).not.toBe(true);
+    expect(activeGames.some((game) => game.id === "game-239")).toBe(true);
   });
 
   it("archives duplicate sorting and shadow games without hiding Count Penguins", () => {
