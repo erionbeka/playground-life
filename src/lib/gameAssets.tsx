@@ -113,6 +113,12 @@ const THEME_EMOJI: Record<string, string> = {
 };
 
 const LABEL_EMOJI: Record<string, string> = {
+  cow: "🐄",
+  pig: "🐖",
+  tractor: "🚜",
+  bird: "🐦",
+  bread: "🍞",
+  milk: "🥛",
   dog: "🐶",
   cat: "🐱",
   rabbit: "🐰",
