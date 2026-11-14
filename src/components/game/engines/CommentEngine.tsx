@@ -31,8 +31,9 @@ const FALLBACK_SCENES: CommentScene[] = [
     label: "Pizza",
     comments: [
       { label: "yummy", emoji: "😋" },
-      { label: "I like it", emoji: "❤️" },
+      { label: "What is on it?", emoji: "❓" },
       { label: "not for me", emoji: "🙅" },
+      { label: "I like it", emoji: "❤️" },
       { label: "wow", emoji: "😮" },
     ],
   },
@@ -41,8 +42,9 @@ const FALLBACK_SCENES: CommentScene[] = [
     label: "Puppy",
     comments: [
       { label: "cute", emoji: "🥰" },
-      { label: "I like it", emoji: "❤️" },
+      { label: "What is the dog doing?", emoji: "❓" },
       { label: "not for me", emoji: "🙅" },
+      { label: "I like it", emoji: "❤️" },
       { label: "look", emoji: "👀" },
     ],
   },
@@ -51,8 +53,9 @@ const FALLBACK_SCENES: CommentScene[] = [
     label: "Balloon",
     comments: [
       { label: "pretty", emoji: "✨" },
-      { label: "I like it", emoji: "❤️" },
+      { label: "Where is it going?", emoji: "❓" },
       { label: "not for me", emoji: "🙅" },
+      { label: "I like it", emoji: "❤️" },
       { label: "up", emoji: "⬆️" },
     ],
   },
@@ -109,7 +112,7 @@ export default function CommentEngine({ game, onInteraction, onComplete }: Props
   const handleComment = (comment: CommentOption) => {
     if (!activeScene || completedRef.current) return;
     onInteraction();
-    const expansion = `${activeScene.label}! ${comment.label}.`;
+    const expansion = comment.label.endsWith("?") ? `${activeScene.label}. ${comment.label}` : `${activeScene.label}! ${comment.label}.`;
     setChosen(comment);
     setFeedback(`You said: “${expansion}”`);
     rec.trial({
