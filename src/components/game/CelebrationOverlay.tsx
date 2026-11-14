@@ -17,11 +17,12 @@ interface Props {
   themes: CelebrationTheme[];
   reward?: RewardResult | null;
   extensionPrompt?: string;
+  saveStatus: "saved" | "queued";
   onContinue: () => void;
   regionRef?: (el: HTMLElement | null) => void;
 }
 
-export default function CelebrationOverlay({ childName, childAvatar, message, themes, extensionPrompt, onContinue, regionRef }: Props) {
+export default function CelebrationOverlay({ childName, childAvatar, message, themes, extensionPrompt, saveStatus, onContinue, regionRef }: Props) {
   const reducedMotion = useReducedMotionMode();
   const { calmMode } = useSensory();
   const suppressed = reduceMotionEffects(reducedMotion, calmMode);
@@ -76,6 +77,13 @@ export default function CelebrationOverlay({ childName, childAvatar, message, th
         <p className="text-xs font-semibold uppercase tracking-[0.35em] text-white/65">Session Complete</p>
         <h2 className="mt-2 font-display text-3xl font-extrabold text-white sm:text-4xl">Amazing work, {childName}!</h2>
         <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-white/82 sm:text-base">{message}</p>
+        {saveStatus === "queued" ? (
+          <p className="mt-3 rounded-xl border border-amber-200/30 bg-amber-200/10 px-3 py-2 text-sm text-amber-100">
+            Saved on this device. Waiting to sync with the clinic.
+          </p>
+        ) : (
+          <p className="mt-3 text-xs text-white/60">Activity record saved to the clinic.</p>
+        )}
 
         <div className="mt-6 rounded-2xl border border-white/12 bg-white/6 p-4 text-left">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/55">Why this matters</p>
