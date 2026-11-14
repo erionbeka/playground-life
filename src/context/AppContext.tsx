@@ -268,7 +268,7 @@ export interface AppState {
   createAssignment: (assignment: Omit<HomeworkAssignment, "id" | "createdAt" | "status" | "completedGames" | "results" | "therapistApproval" | "approvedAt" | "approvedBy">) => MaybePromise<void>;
   approveAssignment: (assignmentId: string, approval: "approved" | "adjusted", difficulty?: Difficulty) => MaybePromise<void>;
   reviewGameResult: (assignmentId: string, resultId: string, decision: "accepted" | "rejected" | "correction_requested", rationale?: string) => MaybePromise<void>;
-  completeGame: (assignmentId: string, result: Omit<GameResult, "assignmentId" | "skillScores">) => MaybePromise<void>;
+  completeGame: (assignmentId: string, result: Omit<GameResult, "assignmentId" | "skillScores">) => MaybePromise<{ status: "saved" | "queued" }>;
   removeGameFromAssignment: (assignmentId: string, gameId: string) => MaybePromise<void>;
   saveChildRewards: (childId: string, rewards: { stars: number; stickers: string[]; plays: number }) => MaybePromise<void>;
   getChildRewards: (childId: string) => MaybePromise<{ stars: number; stickers: string[]; plays: number } | null>;
