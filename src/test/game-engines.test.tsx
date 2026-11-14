@@ -551,6 +551,10 @@ describe("regressions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Choose apple" }));
     await advance(700);
     expect(onComplete).toHaveBeenCalledTimes(1);
+    const metrics = onComplete.mock.calls[0][2];
+    expect(metrics.promptsNeeded).toBeUndefined();
+    expect(metrics.trace.trials.map((trial: { prompted: boolean }) => trial.prompted)).toEqual([false, true, false]);
+    expect(metrics.trace.events.some((event: { type: string }) => event.type === "instruction_replayed")).toBe(true);
   });
 
   it("recognition games complete after finding only the intended answers", () => {
@@ -830,6 +834,12 @@ describe("regressions", () => {
         errors: 1,
         correctTrials: 1,
         trials: 2,
+        trace: expect.objectContaining({
+          trials: expect.arrayContaining([
+            expect.objectContaining({ correct: false, prompted: false }),
+            expect.objectContaining({ correct: true, prompted: true }),
+          ]),
+        }),
       }),
     );
   });
