@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   fluencyBand,
   latencyProfile,
+  learningCurve,
   masteryStatus,
   MasteryStatus,
 } from "@/lib/science";
@@ -40,6 +41,34 @@ describe("science labels reworded (D3)", () => {
       "practiced recently, review with clinician",
       "generalizing",
       "new",
+    ]);
+  });
+});
+
+describe("independence learning curve evidence", () => {
+  it("does not substitute activity scores for missing independence measurements", () => {
+    const curve = learningCurve([
+      { score: 90 },
+      { score: 95 },
+      { score: 100 },
+    ]);
+
+    expect(curve.points).toEqual([]);
+    expect(curve.regression).toBeNull();
+  });
+
+  it("plots only sessions with recorded independence measurements", () => {
+    const curve = learningCurve([
+      { score: 90 },
+      { score: 95, independenceRate: 60 },
+      { score: 100, independenceRate: 80 },
+      { score: 100, independenceRate: 90 },
+    ]);
+
+    expect(curve.points).toEqual([
+      { x: 2, y: 60 },
+      { x: 3, y: 80 },
+      { x: 4, y: 90 },
     ]);
   });
 });
