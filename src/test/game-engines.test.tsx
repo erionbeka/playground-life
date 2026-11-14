@@ -348,6 +348,7 @@ describe("regressions", () => {
     };
     renderGame(game);
 
+    expect(screen.getByRole("button", { name: "Comment What is on it?" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Comment not for me" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Comment yummy" })).toBeInTheDocument();
   });
