@@ -20,9 +20,9 @@ import { scanGuardedText } from "@/lib/contentGuard";
 describe("game alignment registry", () => {
   it("keeps all 242 built-in IDs aligned and archive-safe", () => {
     expect(allGames).toHaveLength(242);
-    expect(activeGames).toHaveLength(215);
-    expect(archivedGames()).toHaveLength(27);
-    expect(archivedGameIds()).toHaveLength(27);
+    expect(activeGames).toHaveLength(147);
+    expect(archivedGames()).toHaveLength(95);
+    expect(archivedGameIds()).toHaveLength(95);
 
     for (const game of allGames) {
       expect(hasExplicitAlignment(game.id), game.id).toBe(true);
