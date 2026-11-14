@@ -16,16 +16,16 @@ interface Scenario {
 
 const scenarioBank: Record<string, Scenario[]> = {
   greetings: [
-    { situation: "You see your friend at school. What do you do?", options: [{ text: "Wave and say hi", emoji: "W", points: 25, social: 3 }, { text: "Smile at them", emoji: ":)", points: 20, social: 2 }, { text: "Walk over and hug", emoji: "H", points: 25, social: 3 }, { text: "Keep walking", emoji: ">", points: 5, social: 0 }] },
-    { situation: "A new kid joins your class. What do you do?", options: [{ text: "Introduce yourself", emoji: "I", points: 25, social: 3 }, { text: "Smile warmly", emoji: ":)", points: 20, social: 2 }, { text: "Show them around", emoji: "A", points: 25, social: 3 }, { text: "Wait for them to talk", emoji: ".", points: 10, social: 1 }] },
+    { situation: "You see your friend at school. What do you do?", options: [{ text: "Wave and say hi", emoji: "👋", points: 25, social: 3 }, { text: "Smile at them", emoji: "🙂", points: 20, social: 2 }, { text: "Ask if they would like a hug", emoji: "🤗", points: 20, social: 2 }, { text: "Keep walking", emoji: ">", points: 5, social: 0 }] },
+    { situation: "A new kid joins your class. What do you do?", options: [{ text: "Introduce yourself", emoji: "🗣️", points: 25, social: 3 }, { text: "Smile warmly", emoji: "🙂", points: 20, social: 2 }, { text: "Show them around", emoji: "🏫", points: 25, social: 3 }, { text: "Wait for them to talk", emoji: "⏳", points: 10, social: 1 }] },
   ],
   sharing: [
-    { situation: "You have extra snacks at lunch. What do you do?", options: [{ text: "Offer to share", emoji: "S", points: 25, social: 3 }, { text: "Ask who wants some", emoji: "?", points: 25, social: 3 }, { text: "Eat them yourself", emoji: "E", points: 5, social: 0 }, { text: "Save for later", emoji: "B", points: 10, social: 1 }] },
-    { situation: "Your friend wants to play with your toy. What do you do?", options: [{ text: "Let them play", emoji: "Y", points: 25, social: 3 }, { text: "Take turns", emoji: "T", points: 25, social: 3 }, { text: "Play together", emoji: "P", points: 25, social: 3 }, { text: "Say no", emoji: "N", points: 5, social: 0 }] },
+    { situation: "You have extra snacks at lunch. What do you do?", options: [{ text: "Offer to share", emoji: "🍎", points: 25, social: 3 }, { text: "Ask who wants some", emoji: "🙋", points: 25, social: 3 }, { text: "Eat them yourself", emoji: "😋", points: 10, social: 1 }, { text: "Save for later", emoji: "🎒", points: 10, social: 1 }] },
+    { situation: "Your friend wants to play with your toy. What do you do?", options: [{ text: "Let them play", emoji: "🧸", points: 25, social: 3 }, { text: "Take turns", emoji: "🔄", points: 25, social: 3 }, { text: "Play together", emoji: "🤝", points: 25, social: 3 }, { text: "Say no and explain", emoji: "✋", points: 20, social: 2 }] },
   ],
   default: [
-    { situation: "Someone drops their books. What do you do?", options: [{ text: "Help pick them up", emoji: "B", points: 25, social: 3 }, { text: "Ask if they are OK", emoji: "?", points: 20, social: 2 }, { text: "Both help and ask", emoji: "*", points: 25, social: 3 }, { text: "Walk past", emoji: ">", points: 5, social: 0 }] },
-    { situation: "Your friend looks sad. What do you do?", options: [{ text: "Ask what's wrong", emoji: "?", points: 25, social: 3 }, { text: "Sit with them", emoji: "C", points: 25, social: 3 }, { text: "Give them a drawing", emoji: "D", points: 20, social: 2 }, { text: "Leave them alone", emoji: "-", points: 10, social: 1 }] },
+    { situation: "Someone drops their books. What do you do?", options: [{ text: "Help pick them up", emoji: "📚", points: 25, social: 3 }, { text: "Ask if they are OK", emoji: "💬", points: 20, social: 2 }, { text: "Both help and ask", emoji: "🤝", points: 25, social: 3 }, { text: "Walk past", emoji: "🚶", points: 5, social: 0 }] },
+    { situation: "Your friend looks sad. What do you do?", options: [{ text: "Ask what's wrong", emoji: "?", points: 25, social: 3 }, { text: "Sit with them", emoji: "🪑", points: 25, social: 3 }, { text: "Offer a drawing", emoji: "🖍️", points: 20, social: 2 }, { text: "Give them some space", emoji: "🌿", points: 20, social: 2 }] },
   ],
 };
 
