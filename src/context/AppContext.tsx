@@ -37,6 +37,9 @@ export interface TherapyGoalEvidence {
   summary: string;
   actorRole?: "admin" | "therapist";
   gameResultId?: string;
+  linkedGameId?: string;
+  linkedGameScore?: number;
+  linkedGameCompletedAt?: string;
   createdAt: string;
 }
 
