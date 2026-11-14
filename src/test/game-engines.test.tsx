@@ -672,6 +672,35 @@ describe("regressions", () => {
     expect(screen.getByTestId("sorting-current-item").textContent).not.toBe(initialItem);
   });
 
+  it("records a replayed echoic model before measuring the next response", async () => {
+    const game: GameConfig = {
+      id: "echoic-replay-latency",
+      name: "Echoic Practice",
+      emoji: "👄",
+      category: "language",
+      engine: "echoic",
+      description: "",
+      skills: ["vocal imitation"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { rounds: 1, models: [{ label: "ba", say: "ba", emoji: "🫧" }] },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    await advance(500);
+    fireEvent.click(screen.getByTestId("echoic-hear-model"));
+    await advance(600);
+    fireEvent.click(screen.getByTestId("echoic-copied"));
+    await advance(1200);
+
+    const metrics = onComplete.mock.calls[0][2];
+    expect(metrics.trace.events.some((event: { type: string }) => event.type === "model_replayed")).toBe(true);
+    expect(metrics.trace.trials[0].latencyMs).toBeGreaterThanOrEqual(600);
+  });
+
   it("records measured response latency for intraverbal choices instead of a synthetic zero", async () => {
     const game: GameConfig = {
       id: "intraverbal-latency",
