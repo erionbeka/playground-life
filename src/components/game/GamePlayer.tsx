@@ -115,14 +115,14 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   const handleNonScreenResponse = useCallback(
     (mode: ResponseMode) => {
       handleInteraction();
-      recordChildEvent(assignment.childId, "response_mode", mode);
+      recordChildEvent(assignment.childId, "response_mode", mode, { assignmentId: assignment.id, gameId });
     },
     [assignment.childId, handleInteraction, recordChildEvent]
   );
 
   const handleAacLog = useCallback(
     (type: string, detail?: string) => {
-      recordChildEvent(assignment.childId, type, detail);
+      recordChildEvent(assignment.childId, type, detail, { assignmentId: assignment.id, gameId });
     },
     [assignment.childId, recordChildEvent]
   );
@@ -141,7 +141,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   }, [interactions, leaveSession, started, celebrationVisible]);
 
   const confirmQuit = useCallback(() => {
-    recordChildEvent(assignment.childId, "quit_mid_game", `after ${interactions} interactions`);
+    recordChildEvent(assignment.childId, "quit_mid_game", `after ${interactions} interactions`, { assignmentId: assignment.id, gameId });
     leaveSession();
   }, [assignment.childId, interactions, leaveSession, recordChildEvent]);
 
@@ -154,7 +154,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
     if (breathingOpenedAt.current !== null) {
       const elapsedMs = Date.now() - breathingOpenedAt.current;
       const seconds = Math.max(1, Math.round(elapsedMs / 1000));
-      recordChildEvent(assignment.childId, "breathing_break", `${seconds}s`);
+      recordChildEvent(assignment.childId, "breathing_break", `${seconds}s`, { assignmentId: assignment.id, gameId });
       breathingOpenedAt.current = null;
     }
     setBreathingVisible(false);
@@ -392,7 +392,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
               extensionPrompt={game.adultPrompt}
               regionRef={dialogRef}
               onContinue={() => {
-                recordChildEvent(assignment.childId, "celebration_closed");
+                recordChildEvent(assignment.childId, "celebration_closed", undefined, { assignmentId: assignment.id, gameId });
                 setCelebrationVisible(false);
                 onComplete();
               }}
