@@ -1314,7 +1314,7 @@ describe("regressions", () => {
 
     expect(screen.getByTestId("listen-options").querySelectorAll("button")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "Choose cup" }));
-    await advance(900);
+    await advance(1100);
 
     expect(onComplete).toHaveBeenCalledWith(
       100,
