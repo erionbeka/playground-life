@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { GameConfig } from "@/data/games";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import { speak } from "@/lib/speech";
+import { shuffleItems } from "@/lib/shuffle";
 import LearningLabel from "../LearningLabel";
 import RoundProgress from "../RoundProgress";
 import { buildCompletionMetrics, GameCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
@@ -72,6 +73,15 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
   const [transitionPending, setTransitionPending] = useState(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const direction = directions[roundIndex];
+  const options = useMemo(() => {
+    if (!direction) return [];
+    const expected = direction.steps[stepIndex];
+    const target = direction.options.find((option) => option.label === expected);
+    if (!target) return direction.options.slice(0, optionLimit);
+    const distractors = shuffleItems(direction.options.filter((option) => option.label !== expected))
+      .slice(0, Math.max(0, optionLimit - 1));
+    return shuffleItems([target, ...distractors]);
+  }, [direction, optionLimit, stepIndex]);
 
   useEffect(() => {
     return () => {
@@ -175,8 +185,6 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
   };
 
   if (!direction) return null;
-
-  const options = direction.options.slice(0, optionLimit);
 
   return (
     <div className="mx-auto max-w-lg" data-testid="listen-engine" data-game-engine={game.engine}>
