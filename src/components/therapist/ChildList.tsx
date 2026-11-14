@@ -554,7 +554,7 @@ export default function ChildList() {
                             {goalEvidenceRows.map((entry) => (
                               <label key={entry.id} className="flex gap-2 rounded-md bg-muted p-2 text-[10px] text-foreground">
                                 <input type="radio" name={`achievement-evidence-${goal.id}`} checked={achievementEvidenceId === entry.id} onChange={() => setAchievementEvidenceId(entry.id)} />
-                                <span><strong>{entry.evidenceType.replaceAll("_", " ")}</strong> · {new Date(entry.observedAt).toLocaleString()}<br />{entry.measure} · {entry.setting}<br />{entry.summary}</span>
+                                <span><strong>{entry.evidenceType.replace(/_/g, " ")}</strong> · {new Date(entry.observedAt).toLocaleString()}<br />{entry.measure} · {entry.setting}<br />{entry.summary}</span>
                               </label>
                             ))}
                             {goalEvidenceRows.length === 0 ? <p className="text-[10px] text-muted-foreground">No evidence recorded yet.</p> : null}
