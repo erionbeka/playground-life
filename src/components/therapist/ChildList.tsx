@@ -351,6 +351,7 @@ export default function ChildList() {
           const homeworkCount = childAssignments.filter((assignment) => assignment.type === "homework").length;
           const classworkCount = childAssignments.filter((assignment) => assignment.type === "classwork").length;
           const personalization = getPersonalizationSummary(child, assignments);
+          const verifiedAssessmentCount = child.personalizationProfile.clinicalRatingHistory.filter((entry) => Boolean(entry.recordedBy)).length;
 
           return (
             <motion.div key={child.id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="rounded-xl border border-border bg-card p-5 shadow-sm">
@@ -392,15 +393,19 @@ export default function ChildList() {
                 <TagRow label="Regulation" values={child.personalizationProfile.regulationSupports} />
                 <div className="mt-3 rounded-lg bg-card p-2">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Clinical scales</p>
-                  <div className="mt-2 grid grid-cols-1 gap-1 text-[11px] text-muted-foreground">
-                    {ratingLabels.map(({ key, label }) => (
-                      <p key={`${child.id}-${key}`}>
-                        {label}: {child.personalizationProfile.clinicalRatings[key]}/5
-                      </p>
-                    ))}
-                  </div>
+                  {verifiedAssessmentCount > 0 ? (
+                    <div className="mt-2 grid grid-cols-1 gap-1 text-[11px] text-muted-foreground">
+                      {ratingLabels.map(({ key, label }) => (
+                        <p key={`${child.id}-${key}`}>
+                          {label}: {child.personalizationProfile.clinicalRatings[key]}/5
+                        </p>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-[11px] text-muted-foreground">Not assessed. Default values are not shown as clinical observations.</p>
+                  )}
                   <p className="mt-2 text-[10px] text-muted-foreground">
-                    {child.personalizationProfile.clinicalRatingHistory.filter((entry) => Boolean(entry.recordedBy)).length} verified assessment{child.personalizationProfile.clinicalRatingHistory.filter((entry) => Boolean(entry.recordedBy)).length === 1 ? "" : "s"}
+                    {verifiedAssessmentCount} staff-confirmed assessment{verifiedAssessmentCount === 1 ? "" : "s"}
                   </p>
                 </div>
               </div>
@@ -408,10 +413,14 @@ export default function ChildList() {
               <div className="mb-3 rounded-xl bg-muted p-3">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Progression</p>
                 <p className="mt-1 text-sm font-semibold text-foreground capitalize">
-                  {personalization.progressionStage} stage - aim for {personalization.recommendedDifficulty}
+                  {personalization.readiness.supportNeed === "unknown"
+                    ? `Provisional starting difficulty: ${personalization.recommendedDifficulty}`
+                    : `${personalization.progressionStage} stage - suggested difficulty: ${personalization.recommendedDifficulty}`}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Avg score {personalization.avgScore}% across {personalization.completedGamesCount} completed games
+                  {personalization.completedGamesCount > 0
+                    ? `Average activity score ${personalization.avgScore}% across ${personalization.completedGamesCount} accepted results`
+                    : "No accepted activity results yet; progression has not been informed by reviewed play data."}
                 </p>
                 <p className="mt-2 text-xs text-muted-foreground">
                   Active goals: {child.therapyGoals.filter((goal) => goal.status === "active").map((goal) => goal.domain).join(", ") || "none yet"}
