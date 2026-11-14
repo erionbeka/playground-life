@@ -28,19 +28,19 @@ export interface IntraverbalPrompt {
 
 const FALLBACK_PROMPTS: IntraverbalPrompt[] = [
   {
-    prompt: "Twinkle, twinkle, little ___",
-    answer: "star",
-    options: [{ label: "star", emoji: "⭐" }, { label: "car", emoji: "🚗" }, { label: "cup", emoji: "🥤" }],
+    prompt: "A tiny bird sits in a ___",
+    answer: "tree",
+    options: [{ label: "tree", emoji: "🌳" }, { label: "cup", emoji: "🥤" }, { label: "shoe", emoji: "👟" }],
   },
   {
-    prompt: "The itsy bitsy ___ climbed up the water spout",
-    answer: "spider",
-    options: [{ label: "spider", emoji: "🕷️" }, { label: "dog", emoji: "🐶" }, { label: "ball", emoji: "⚽" }],
+    prompt: "The red ball rolled under the ___",
+    answer: "table",
+    options: [{ label: "table", emoji: "🪑" }, { label: "cloud", emoji: "☁️" }, { label: "flower", emoji: "🌸" }],
   },
   {
-    prompt: "Old MacDonald had a ___",
-    answer: "farm",
-    options: [{ label: "farm", emoji: "🚜" }, { label: "school", emoji: "🏫" }, { label: "store", emoji: "🏪" }],
+    prompt: "I put my shoes beside the ___",
+    answer: "door",
+    options: [{ label: "door", emoji: "🚪" }, { label: "banana", emoji: "🍌" }, { label: "fish", emoji: "🐟" }],
   },
 ];
 
