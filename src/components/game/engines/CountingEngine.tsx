@@ -109,7 +109,7 @@ export default function CountingEngine({ game, onInteraction, onComplete }: Prop
       if (completedRef.current) return;
       completedRef.current = true;
       const totalErrors = errorsRef.current;
-      const score = Math.max(40, 100 - totalErrors * 10);
+      const score = Math.round((1 / (totalErrors + 1)) * 100);
       onComplete(
         score,
         undefined,
