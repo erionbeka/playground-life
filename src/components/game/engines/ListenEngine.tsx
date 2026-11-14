@@ -123,7 +123,6 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
       rec.trial({
         stimulus: direction.say,
         correct: false,
-        latencyMs: 0,
         positionIndex: direction.options.findIndex((entry) => entry.label === option.label),
         choiceCount: direction.options.length,
         prompted: true,
@@ -138,7 +137,6 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
     rec.trial({
       stimulus: direction.say,
       correct: true,
-      latencyMs: 0,
       positionIndex: direction.options.findIndex((entry) => entry.label === option.label),
       choiceCount: direction.options.length,
       prompted: stepIndex > 0,
