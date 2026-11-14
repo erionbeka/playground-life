@@ -6,6 +6,7 @@ const VERSION_KEY = "pl_terms_version";
 
 export const TERMS_VERSION = 1;
 
+// eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
 export function isTermsAccepted(): boolean {
   try {
     return (
