@@ -330,7 +330,13 @@ function CategoryBoard({ game, onInteraction, onComplete }: Props) {
                 selectedItem === item.label ? "border-primary bg-card shadow-lg" : "border-border bg-primary/10"
               }`}
             >
-              {item.label}
+              <span className="flex flex-col items-center gap-1">
+
+                {emojiFor(item.label) ? <span aria-hidden="true" className="text-3xl">{emojiFor(item.label)}</span> : null}
+
+                <span className="text-sm font-semibold">{item.label}</span>
+
+              </span>
             </button>
           ))}
       </div>
