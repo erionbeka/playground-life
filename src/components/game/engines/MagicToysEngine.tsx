@@ -110,7 +110,7 @@ export default function MagicToysEngine({ game, onInteraction, onComplete }: Pro
         observations: [`Found all ${toys.length} magic toys, needing ${wrongTapsRef.current} gentle retry taps in a sensory session.`],
       })));
     },
-    [fireBurst, onComplete, supportLevel, toys.length]
+    [fireBurst, onComplete, rec, supportLevel, toys.length]
   );
 
   const handleTap = useCallback(
@@ -144,7 +144,7 @@ export default function MagicToysEngine({ game, onInteraction, onComplete }: Pro
       const promptedToys = toys[prompted];
       speak(promptedToys ? `Almost. Find the ${promptedToys}.` : "Keep looking.");
     },
-    [activated.length, fireBurst, finish, freeExplore, onInteraction, playStartSound, playTapSound, promptIndex, rec, toys, wobble]
+    [fireBurst, finish, freeExplore, onInteraction, playStartSound, playTapSound, promptIndex, rec, toys, wobble]
   );
 
   return (
