@@ -9,6 +9,7 @@ interface Props {
   onComplete: (score: number) => void;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
 export const SORT_ITEM_MAP: Record<string, string[]> = {
   farm: ["🐄", "🐑", "🐓", "🚜"],
   city: ["🏙️", "🚕", "🚦", "🏢"],
