@@ -309,6 +309,50 @@ describe("game engine smoke coverage", () => {
 });
 
 describe("regressions", () => {
+  it("offers real picture choices for Pick Your Favorite", () => {
+    const game: GameConfig = {
+      id: "choice-favorite-options",
+      name: "Pick Your Favorite",
+      emoji: "⭐",
+      category: "language",
+      engine: "choice-request",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "favorite", rounds: 1 },
+    };
+    renderGame(game);
+
+    expect(screen.getByText("Which color do you choose?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Blue request" })).toHaveTextContent("🔵");
+    expect(screen.getByRole("button", { name: "Red request" })).toHaveTextContent("🔴");
+    expect(screen.getByRole("button", { name: "Yellow request" })).toHaveTextContent("🟡");
+    expect(screen.getByText("Grow your message")).toBeInTheDocument();
+  });
+
+  it("uses the requested symbol rather than a generic playing-card emoji", () => {
+    const game: GameConfig = {
+      id: "choice-help-visual",
+      name: "Ask For Help",
+      emoji: "🆘",
+      category: "language",
+      engine: "choice-request",
+      description: "",
+      skills: [],
+      difficulty: "medium",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "help", rounds: 1 },
+    };
+    renderGame(game);
+
+    expect(screen.getByRole("button", { name: "Tap the help card request" })).toHaveTextContent("🆘");
+    expect(screen.queryByText("🃏")).toBeNull();
+  });
   it("shows visual symbols and consent-aware choices in greeting scenarios", () => {
     const game: GameConfig = {
       id: "social-greetings-visual",
