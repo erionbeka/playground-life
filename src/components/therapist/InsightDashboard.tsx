@@ -79,9 +79,9 @@ function LatencyHistogram({ trace }: { trace: SessionTrace }) {
 
 export default function InsightDashboard({ results, traces, childId }: { results: ResultPoint[]; traces?: SessionTrace[]; childId?: string }) {
   const curve = useMemo(() => learningCurve(results), [results]);
-  const latestIndependence = results.length
-    ? results[results.length - 1].independenceRate ?? results[results.length - 1].score
-    : null;
+  const latestIndependence = [...results]
+    .reverse()
+    .find((result) => typeof result.independenceRate === "number")?.independenceRate ?? null;
   const allTraces = (traces || []).filter(Boolean);
   const correctFlags = allTraces.flatMap((trace) => trace.trials.map((trial) => trial.correct));
   const consistency = consistencyScore(correctFlags);
@@ -99,7 +99,7 @@ export default function InsightDashboard({ results, traces, childId }: { results
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Learning curve · independence per session</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Learning curve · recorded independence per session</p>
           <ResponsiveContainer width="100%" height={150}>
             <LineChart data={curve.points}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(100,116,139,0.18)" />
@@ -126,8 +126,8 @@ export default function InsightDashboard({ results, traces, childId }: { results
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-4 text-center">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Latest independence</p>
-          <div className="mt-1 text-foreground">{latestIndependence !== null ? <Gauge value={latestIndependence} /> : <p className="text-sm text-muted-foreground">No sessions yet</p>}</div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Latest recorded independence</p>
+          <div className="mt-1 text-foreground">{latestIndependence !== null ? <Gauge value={latestIndependence} /> : <p className="text-sm text-muted-foreground">No scored independence trials recorded yet</p>}</div>
           {consistency > 0 ? (
             <p className="mt-1 text-xs text-muted-foreground">Best correct streak: {Math.round(consistency * 100)}% of trials in a row</p>
           ) : null}

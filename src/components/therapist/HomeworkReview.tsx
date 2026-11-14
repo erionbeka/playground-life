@@ -225,7 +225,10 @@ export default function HomeworkReview() {
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg font-bold text-foreground">Clinical Progress Report</h2>
+        <div>
+          <h2 className="font-display text-lg font-bold text-foreground">Therapist Activity & Review</h2>
+          <p className="mt-1 max-w-3xl text-xs text-muted-foreground">Accepted means a therapist reviewed the app-submitted record. It does not independently verify every metric or establish clinical progress; compare it with direct observations and each goal’s agreed measurement criteria.</p>
+        </div>
         <div className="flex flex-wrap gap-2">
           <div className="flex rounded-lg bg-muted p-1">
             <button onClick={() => setReviewMode("quick")} className={`rounded-md px-3 py-2 text-sm font-semibold transition-colors ${reviewMode === "quick" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>
@@ -253,7 +256,7 @@ export default function HomeworkReview() {
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl bg-muted p-4 text-center">
           <p className="text-2xl font-bold text-foreground">{avgScore}</p>
-          <p className="text-xs text-muted-foreground">Avg Score</p>
+          <p className="text-xs text-muted-foreground">Avg accepted activity score</p>
         </div>
         <div className="rounded-xl bg-muted p-4 text-center">
           <p className="text-2xl font-bold text-foreground">{totalPlayTime}m</p>
@@ -265,7 +268,7 @@ export default function HomeworkReview() {
         </div>
         <div className="rounded-xl bg-muted p-4 text-center">
           <p className="text-2xl font-bold text-foreground">{goalProgressData.filter((goal) => goal.status === "achieved").length}/{goalProgressData.length}</p>
-          <p className="text-xs text-muted-foreground">Goals Achieved</p>
+          <p className="text-xs text-muted-foreground">Goals marked achieved</p>
         </div>
       </div>
 
@@ -365,7 +368,7 @@ export default function HomeworkReview() {
         </div>
 
         <div className="rounded-xl bg-muted p-4">
-          <h3 className="mb-3 font-display font-semibold text-foreground">Clinical Snapshot</h3>
+          <h3 className="mb-3 font-display font-semibold text-foreground">Therapist Review Snapshot</h3>
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>{filteredAssignments.filter((assignment) => assignment.therapistApproval === "pending").length} assignments still need therapist review before progression.</p>
             <p>{goalProgressData.filter((goal) => goal.status === "achieved").length} of {goalProgressData.length} visible goals are currently achieved.</p>
@@ -399,7 +402,8 @@ export default function HomeworkReview() {
         </div>
 
         <div className="rounded-xl bg-muted p-4">
-          <h3 className="mb-3 font-display font-semibold text-foreground">Clinical Domain Profile</h3>
+          <h3 className="mb-1 font-display font-semibold text-foreground">Recorded app metrics</h3>
+          <p className="mb-3 text-xs text-muted-foreground">These activity metrics are descriptive signals, not validated clinical assessments.</p>
           <ResponsiveContainer width="100%" height={220}>
             <RadarChart data={radarData}>
               <PolarGrid stroke="hsl(var(--border))" />
@@ -413,7 +417,8 @@ export default function HomeworkReview() {
 
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl bg-muted p-4">
-          <h3 className="mb-3 font-display font-semibold text-foreground">Skill Domain Mastery</h3>
+          <h3 className="mb-1 font-display font-semibold text-foreground">Configured skill profile</h3>
+          <p className="mb-3 text-xs text-muted-foreground">Profile values are separate from game scores. They should not be interpreted as demonstrated mastery without supporting therapist observations.</p>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={skillDomainData} layout="vertical">
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -426,14 +431,14 @@ export default function HomeworkReview() {
         </div>
 
         <div className="rounded-xl bg-muted p-4">
-          <h3 className="mb-3 font-display font-semibold text-foreground">Therapy Goal Progress</h3>
+          <h3 className="mb-3 font-display font-semibold text-foreground">Therapy Goal Tracking</h3>
           <div className="space-y-3">
             {goalProgressData.map((goal) => (
               <div key={goal.id} className="rounded-xl border border-border bg-card p-3">
                 <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-sm font-semibold text-foreground">{goal.title}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{goal.childName} · {domainLabels[goal.domain]} · target {goal.target}%</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{goal.childName} · {domainLabels[goal.domain]} · target {goal.target}% · saved profile value {goal.current}%</p>
                   </div>
                   <div className="flex gap-2">
                     {goal.status !== "achieved" ? (

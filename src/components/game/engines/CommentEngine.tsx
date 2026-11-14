@@ -31,9 +31,10 @@ const FALLBACK_SCENES: CommentScene[] = [
     label: "Pizza",
     comments: [
       { label: "yummy", emoji: "😋" },
+      { label: "What is on it?", emoji: "❓" },
+      { label: "not for me", emoji: "🙅" },
       { label: "I like it", emoji: "❤️" },
       { label: "wow", emoji: "😮" },
-      { label: "no thank you", emoji: "🙅" },
     ],
   },
   {
@@ -41,8 +42,9 @@ const FALLBACK_SCENES: CommentScene[] = [
     label: "Puppy",
     comments: [
       { label: "cute", emoji: "🥰" },
+      { label: "What is the dog doing?", emoji: "❓" },
+      { label: "not for me", emoji: "🙅" },
       { label: "I like it", emoji: "❤️" },
-      { label: "wow", emoji: "😮" },
       { label: "look", emoji: "👀" },
     ],
   },
@@ -51,9 +53,10 @@ const FALLBACK_SCENES: CommentScene[] = [
     label: "Balloon",
     comments: [
       { label: "pretty", emoji: "✨" },
+      { label: "Where is it going?", emoji: "❓" },
+      { label: "not for me", emoji: "🙅" },
       { label: "I like it", emoji: "❤️" },
       { label: "up", emoji: "⬆️" },
-      { label: "wow", emoji: "😮" },
     ],
   },
 ];
@@ -88,7 +91,7 @@ export default function CommentEngine({ game, onInteraction, onComplete }: Props
     completedRef.current = true;
     onComplete(
       100,
-      roundCount,
+      undefined,
       withTrace(
         rec,
         buildCompletionMetrics({
@@ -109,16 +112,14 @@ export default function CommentEngine({ game, onInteraction, onComplete }: Props
   const handleComment = (comment: CommentOption) => {
     if (!activeScene || completedRef.current) return;
     onInteraction();
-    const expansion = `${activeScene.label}! ${comment.label}.`;
+    const expansion = comment.label.endsWith("?") ? `${activeScene.label}. ${comment.label}` : `${activeScene.label}! ${comment.label}.`;
     setChosen(comment);
     setFeedback(`You said: “${expansion}”`);
     rec.trial({
       stimulus: activeScene.label,
       correct: true,
-      latencyMs: 0,
       positionIndex: activeScene.comments.findIndex((entry) => entry.label === comment.label),
       choiceCount: Math.min(optionLimit, activeScene.comments.length),
-      prompted: supportLevel === "high",
       options: activeScene.comments.map((entry) => entry.label),
     });
     speak(expansion);

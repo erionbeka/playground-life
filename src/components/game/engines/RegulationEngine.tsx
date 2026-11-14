@@ -200,7 +200,6 @@ export default function RegulationEngine({ game, onInteraction, onComplete }: Pr
       trials: stages.length,
       correctTrials: stages.length,
       errors: 0,
-      promptsNeeded: 0,
       masteryThreshold: masteryForSupport(supportLevel),
       attemptsBySkill: {
         regulation: stages.length,

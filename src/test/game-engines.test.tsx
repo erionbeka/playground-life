@@ -6,6 +6,9 @@ import { shuffleItems } from "@/lib/shuffle";
 import { ENGINE_COMPONENTS } from "@/components/game/GameEngineView";
 import { getBuildTemplate } from "@/components/game/engines/BuildingEngine";
 import { TRACE_PATHS } from "@/components/game/engines/TracingEngine";
+import { speak } from "@/lib/speech";
+
+vi.mock("@/lib/speech", () => ({ speak: vi.fn() }));
 
 interface GameEngineProps {
   game: GameConfig;
@@ -126,8 +129,13 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
     }
     case "sorting": {
       let safety = 0;
-      while (!onComplete.mock.calls.length && safety < 16) {
-        fireEvent.click(screen.getAllByRole("button")[0]);
+      while (!onComplete.mock.calls.length && safety < 40) {
+        const item = container.querySelector('[data-testid="sorting-current-item"]');
+        if (!item) break;
+        const categoryIndex = Number(item.getAttribute("data-category-index"));
+        const category = container.querySelector(`[data-testid="sorting-category-${categoryIndex}"]`);
+        if (!category) break;
+        fireEvent.click(category);
         safety += 1;
       }
       break;
@@ -153,7 +161,8 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       break;
     }
     case "counting": {
-      fireEvent.click(screen.getAllByRole("button")[0]);
+      const itemCount = screen.getAllByTestId("counting-item").length;
+      fireEvent.click(screen.getByRole("button", { name: `Count ${itemCount}` }));
       await advance(600);
       break;
     }
@@ -230,7 +239,13 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       const prefix = game.engine === "sentence-builder" ? "sentence-option-" : `${game.engine}-option-`;
       let safety = 0;
       while (!onComplete.mock.calls.length && safety < 40) {
-        const button = container.querySelector(`[data-testid^="${prefix}"]`);
+        const options = container.querySelector('[data-testid="sentence-options"], [data-testid="intraverbal-options"]');
+        const answer = options?.getAttribute("data-correct-answer");
+        const button = answer
+          ? Array.from(container.querySelectorAll('[data-testid^="sentence-option-"], [data-testid^="intraverbal-option-"]')).find(
+              (entry) => entry.getAttribute("data-testid") === `${prefix}${answer}`,
+            )
+          : container.querySelector(`[data-testid^="${prefix}"]`);
         if (button) fireEvent.click(button);
         await advance(1800);
         safety += 1;
@@ -290,11 +305,270 @@ describe("game engine smoke coverage", () => {
       const { container, onComplete } = renderGame(game);
       await playGame(game, onComplete, container);
       expect(onComplete).toHaveBeenCalled();
+      if (game.engine === "social") {
+        expect(onComplete.mock.calls[0][1]).toEqual(expect.any(Number));
+      } else {
+        expect(onComplete.mock.calls[0][1]).toBeUndefined();
+      }
     });
   }
 });
 
 describe("regressions", () => {
+  it("shows real countable pictures and requires a correct retry before completion", async () => {
+    const game: GameConfig = {
+      id: "counting-apples-retry",
+      name: "Count Apples",
+      emoji: "🍎",
+      category: "counting",
+      engine: "counting",
+      description: "",
+      skills: ["counting"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "apples", max: 5 },
+    };
+    const onComplete = vi.fn();
+    vi.mocked(speak).mockClear();
+    renderGame(game, onComplete);
+
+    expect(screen.getAllByTestId("counting-item")).toHaveLength(3);
+    expect(screen.getAllByTestId("counting-item").every((item) => item.textContent === "🍎")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Hear counting prompt" }));
+    expect(speak).toHaveBeenCalledWith("Count the apples on the screen.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Count 2" }));
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(screen.getByText(/Count the pictures again/)).toBeInTheDocument();
+    await advance(600);
+    fireEvent.click(screen.getByRole("button", { name: "Count 3" }));
+    await advance(500);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(50);
+    expect(onComplete.mock.calls[0][1]).toBeUndefined();
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 2,
+      correctTrials: 1,
+      errors: 1,
+      accuracy: 50,
+    }));
+  });
+
+  it("uses a real picture symbol for themed counting sets beyond the original twelve", () => {
+    const game: GameConfig = {
+      id: "counting-penguins-visual",
+      name: "Count Penguins",
+      emoji: "🐧",
+      category: "counting",
+      engine: "counting",
+      description: "",
+      skills: ["counting"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "penguins", max: 6 },
+    };
+    renderGame(game);
+    expect(screen.getAllByTestId("counting-item").every((item) => item.textContent === "🐧")).toBe(true);
+  });
+  it("animates the swing visual after each prompted action", () => {
+    const game: GameConfig = {
+      id: "playground-swing-animation",
+      name: "Swing Together",
+      emoji: "🎠",
+      category: "playground",
+      engine: "sandbox",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "swings" },
+    };
+    renderGame(game);
+
+    expect(screen.getByTestId("playground-action-animation")).toHaveAttribute("data-action-count", "0");
+    fireEvent.click(screen.getByRole("button", { name: "Act out: Sit safely on the swing" }));
+    expect(screen.getByTestId("playground-action-animation")).toHaveAttribute("data-action-count", "1");
+  });
+
+  it("animates the see-saw visual after each prompted action", () => {
+    const game: GameConfig = {
+      id: "playground-seesaw-animation",
+      name: "See-Saw Balance",
+      emoji: "⚖️",
+      category: "playground",
+      engine: "sandbox",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "seesaw" },
+    };
+    renderGame(game);
+
+    expect(screen.getByTestId("playground-action-animation")).toHaveAttribute("data-action-count", "0");
+    fireEvent.click(screen.getByRole("button", { name: "Act out: Find the balance point" }));
+    expect(screen.getByTestId("playground-action-animation")).toHaveAttribute("data-action-count", "1");
+  });
+  it("offers real picture choices for Pick Your Favorite", () => {
+    const game: GameConfig = {
+      id: "choice-favorite-options",
+      name: "Pick Your Favorite",
+      emoji: "⭐",
+      category: "language",
+      engine: "choice-request",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "favorite", rounds: 1 },
+    };
+    renderGame(game);
+
+    expect(screen.getByText("Which color do you choose?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Blue request" })).toHaveTextContent("🔵");
+    expect(screen.getByRole("button", { name: "Red request" })).toHaveTextContent("🔴");
+    expect(screen.getByRole("button", { name: "Yellow request" })).toHaveTextContent("🟡");
+    expect(screen.getByText("Grow your message")).toBeInTheDocument();
+  });
+
+  it("uses the requested symbol rather than a generic playing-card emoji", () => {
+    const game: GameConfig = {
+      id: "choice-help-visual",
+      name: "Ask For Help",
+      emoji: "🆘",
+      category: "language",
+      engine: "choice-request",
+      description: "",
+      skills: [],
+      difficulty: "medium",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "help", rounds: 1 },
+    };
+    renderGame(game);
+
+    expect(screen.getByRole("button", { name: "Tap the help card request" })).toHaveTextContent("🆘");
+    expect(screen.queryByText("🃏")).toBeNull();
+  });
+  it("shows visual symbols and consent-aware choices in greeting scenarios", () => {
+    const game: GameConfig = {
+      id: "social-greetings-visual",
+      name: "Greetings",
+      emoji: "🤝",
+      category: "social",
+      engine: "social",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "greetings" },
+    };
+    renderGame(game);
+
+    expect(screen.getByRole("button", { name: /Wave and say hi/ })).toHaveTextContent("👋");
+    expect(screen.getByRole("button", { name: /Ask if they would like a hug/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Walk over and hug" })).toBeNull();
+  });
+
+  it("offers a neutral or declining comment choice instead of only positive comments", () => {
+    const game: GameConfig = {
+      id: "comment-balanced-options",
+      name: "Conversation Starter",
+      emoji: "💬",
+      category: "language",
+      engine: "comment",
+      description: "",
+      skills: [],
+      difficulty: "medium",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "conversation", rounds: 1 },
+    };
+    renderGame(game);
+
+    expect(screen.getByRole("button", { name: "Comment What is on it?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Comment not for me" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Comment yummy" })).toBeInTheDocument();
+  });
+
+  it("uses four distinct steps for daily-living routines rather than repeating items", async () => {
+    const dailyRoutines = allGames.filter((game) => game.category === "daily-living");
+    expect(dailyRoutines.length).toBeGreaterThan(0);
+    expect(dailyRoutines.every((game) => game.config.steps === 4)).toBe(true);
+
+    const settingTable = dailyRoutines.find((game) => game.name === "Setting the Table");
+    expect(settingTable).toBeDefined();
+    renderGame(settingTable!);
+    for (let step = 0; step < 5; step += 1) await advance(700);
+    expect(screen.getByText("Repeat the pattern: 0/4")).toBeInTheDocument();
+  });
+
+  it("reads each direction once and only repeats it when the sound button is pressed", async () => {
+    vi.mocked(speak).mockClear();
+    const game: GameConfig = {
+      id: "listen-no-auto-repeat",
+      name: "Following Directions",
+      emoji: "👂",
+      category: "language",
+      engine: "listen",
+      description: "",
+      skills: [],
+      difficulty: "medium",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: {
+        rounds: 1,
+        directions: [{
+          say: "Touch the cup, then the apple",
+          steps: ["cup", "apple"],
+          options: [
+            { label: "cup", emoji: "🥤" },
+            { label: "apple", emoji: "🍎" },
+            { label: "book", emoji: "📘" },
+          ],
+        }],
+      },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    expect(speak).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Choose book" }));
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/Not quite\. Try again, or use the sound button/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Choose cup" }));
+    await advance(700);
+    expect(screen.getByText("Step 2 of 2")).toBeInTheDocument();
+    expect(speak).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId("listen-hear-again"));
+    expect(speak).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "Choose apple" }));
+    await advance(700);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    const metrics = onComplete.mock.calls[0][2];
+    expect(onComplete.mock.calls[0][1]).toBeUndefined();
+    expect(metrics.promptsNeeded).toBeUndefined();
+    expect(metrics.trace.trials.map((trial: { prompted: boolean }) => trial.prompted)).toEqual([false, true, false]);
+    expect(metrics.trace.events.some((event: { type: string }) => event.type === "instruction_replayed")).toBe(true);
+  });
+
   it("recognition games complete after finding only the intended answers", () => {
     const game: GameConfig = {
       id: "recognition-round",
@@ -337,17 +611,19 @@ describe("regressions", () => {
       config: { categories: ["Farm", "City"] },
     };
 
-    const expected = shuffleItems(
-      ["farm", "city"].flatMap((category) => sortingItemMap[category])
-    );
+    const expected = new Set(["farm", "city"].flatMap((category) => sortingItemMap[category]));
+    const actual = new Set<string>();
     const onComplete = vi.fn();
     renderGame(game, onComplete);
 
-    for (const emoji of expected) {
-      expect(screen.getByText(emoji)).toBeInTheDocument();
-      fireEvent.click(screen.getAllByRole("button", { name: /Farm|City/ })[0]);
+    for (let index = 0; index < expected.size; index += 1) {
+      const current = screen.getByTestId("sorting-current-item");
+      actual.add(current.textContent || "");
+      const correctCategory = Number(current.getAttribute("data-category-index"));
+      fireEvent.click(screen.getByTestId(`sorting-category-${correctCategory}`));
     }
 
+    expect(actual).toEqual(expected);
     expect(onComplete).toHaveBeenCalled();
   });
 
@@ -372,6 +648,273 @@ describe("regressions", () => {
     await advance(50);
 
     expect(screen.getAllByRole("button", { name: "bubbles target" }).length).toBeGreaterThan(0);
+  });
+
+
+  it("sorting does not advance or award success for an incorrect category", () => {
+    const game: GameConfig = {
+      id: "sorting-correction",
+      name: "Sort Farm vs City",
+      emoji: "o",
+      category: "sorting",
+      engine: "sorting",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { categories: ["Farm", "City"] },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    const current = screen.getByTestId("sorting-current-item");
+    const correctCategory = Number(current.getAttribute("data-category-index"));
+    const wrongCategory = correctCategory === 0 ? 1 : 0;
+    const initialItem = current.textContent;
+
+    fireEvent.click(screen.getByTestId(`sorting-category-${wrongCategory}`));
+
+    expect(screen.getByTestId("sorting-current-item")).toHaveTextContent(initialItem || "");
+    expect(screen.getByRole("status")).toHaveTextContent(/not quite/i);
+    expect(onComplete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId(`sorting-category-${correctCategory}`));
+    expect(screen.getByTestId("sorting-current-item").textContent).not.toBe(initialItem);
+  });
+
+  it("records a replayed echoic model before measuring the next response", async () => {
+    const game: GameConfig = {
+      id: "echoic-replay-latency",
+      name: "Echoic Practice",
+      emoji: "👄",
+      category: "language",
+      engine: "echoic",
+      description: "",
+      skills: ["vocal imitation"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { rounds: 1, models: [{ label: "ba", say: "ba", emoji: "🫧" }] },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    await advance(500);
+    fireEvent.click(screen.getByTestId("echoic-hear-model"));
+    await advance(600);
+    fireEvent.click(screen.getByTestId("echoic-copied"));
+    await advance(1200);
+
+    const metrics = onComplete.mock.calls[0][2];
+    expect(onComplete.mock.calls[0][1]).toBeUndefined();
+    expect(metrics.trace.events.some((event: { type: string }) => event.type === "model_replayed")).toBe(true);
+    expect(metrics.trace.trials[0].latencyMs).toBeGreaterThanOrEqual(600);
+  });
+
+  it("records measured response latency for intraverbal choices instead of a synthetic zero", async () => {
+    const game: GameConfig = {
+      id: "intraverbal-latency",
+      name: "Question Starters",
+      emoji: "💬",
+      category: "language",
+      engine: "intraverbal",
+      description: "",
+      skills: ["language"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: {
+        theme: "question starters",
+        rounds: 1,
+        prompts: [{
+          prompt: "___ is your name?",
+          answer: "What",
+          options: [
+            { label: "What", emoji: "❓" },
+            { label: "Where", emoji: "📍" },
+            { label: "Who", emoji: "👤" },
+          ],
+        }],
+      },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    await advance(650);
+    fireEvent.click(screen.getByRole("button", { name: "Choose What" }));
+    await advance(1000);
+
+    expect(onComplete.mock.calls[0][1]).toBeUndefined();
+    const metrics = onComplete.mock.calls[0][2];
+    expect(metrics.trace.trials[0].latencyMs).toBeGreaterThanOrEqual(650);
+  });
+
+  it("loads question-word prompts for the Question Starters catalog game", () => {
+    const game = allGames.find((entry) => entry.name === "Question Starters");
+    expect(game).toBeDefined();
+    renderGame(game!);
+
+    expect(screen.getByText("___ is your name?")).toBeInTheDocument();
+    expect(screen.getByTestId("intraverbal-options")).toHaveAttribute("data-correct-answer", "What");
+    expect(screen.getByRole("button", { name: "Choose What" })).toBeInTheDocument();
+  });
+
+  it("loads rhyme-completion prompts for the Rhyming Fun catalog game", () => {
+    const game = allGames.find((entry) => entry.name === "Rhyming Fun");
+    expect(game).toBeDefined();
+    renderGame(game!);
+
+    expect(screen.getByText("The cat sat on the ___")).toBeInTheDocument();
+    expect(screen.getByTestId("intraverbal-options")).toHaveAttribute("data-correct-answer", "mat");
+    expect(screen.getByRole("button", { name: "Choose mat" })).toBeInTheDocument();
+  });
+
+  it("ignores malformed authored intraverbal prompts instead of presenting an impossible answer", () => {
+    const game: GameConfig = {
+      id: "invalid-intraverbal-prompt",
+      name: "Question Starters",
+      emoji: "💬",
+      category: "language",
+      engine: "intraverbal",
+      description: "",
+      skills: ["language"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: {
+        theme: "question starters",
+        prompts: [{ prompt: "___ is your name?", answer: "What", options: [{ label: "Where", emoji: "📍" }, { label: "Who", emoji: "👤" }] }],
+      },
+    };
+    renderGame(game);
+
+    expect(screen.getByTestId("intraverbal-options")).toHaveAttribute("data-correct-answer", "What");
+    expect(screen.getByRole("button", { name: "Choose What" })).toBeInTheDocument();
+  });
+
+  it("keeps semantic story-order steps distinct when the catalog requests five items", () => {
+    const game = allGames.find((entry) => entry.name === "Story Order Sequence");
+    expect(game).toBeDefined();
+    renderGame(game!);
+
+    const symbols = screen.getAllByTestId("sequence-symbol").map((node) => node.getAttribute("data-sequence-symbol"));
+    expect(symbols).toEqual(["Start", "Problem", "Try", "Solution", "Finish"]);
+    expect(new Set(symbols).size).toBe(symbols.length);
+  });
+
+  it("uses the four real seasons instead of repeating spring as a fifth item", () => {
+    const game = allGames.find((entry) => entry.name === "Seasons Sequence");
+    expect(game).toBeDefined();
+    renderGame(game!);
+
+    const symbols = screen.getAllByTestId("sequence-symbol").map((node) => node.getAttribute("data-sequence-symbol"));
+    expect(symbols).toEqual(["Spring", "Summer", "Fall", "Winter"]);
+    expect(new Set(symbols).size).toBe(symbols.length);
+  });
+
+  it("shows picture symbols beside labels in category-matching cards", () => {
+    const source = allGames.find((entry) => entry.name === "Category Match: Farm & City");
+    expect(source).toBeDefined();
+    const game: GameConfig = {
+      ...source!,
+      config: { ...source!.config, cardsVisible: 5 },
+    };
+    renderGame(game);
+
+    expect(screen.getByRole("button", { name: "Cow card" })).toHaveTextContent("🐄");
+    expect(screen.getByRole("button", { name: "Pig card" })).toHaveTextContent("🐖");
+    expect(screen.getByRole("button", { name: "Tractor card" })).toHaveTextContent("🚜");
+    expect(screen.getByRole("button", { name: "Bus card" })).toHaveTextContent("🚌");
+    expect(screen.getByRole("button", { name: "Train card" })).toHaveTextContent("🚂");
+  });
+
+  it("sentence builder retries incorrect symbols and records only the authored answer as correct", () => {
+    const game: GameConfig = {
+      id: "sentence-correction",
+      name: "Sentence Builder",
+      emoji: "o",
+      category: "language",
+      engine: "sentence-builder",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: {
+        rounds: 1,
+        frames: [{
+          lead: "I want",
+          trail: "please",
+          answer: "an apple",
+          options: [
+            { label: "an apple", emoji: "🍎" },
+            { label: "a ball", emoji: "⚽" },
+          ],
+        }],
+      },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    fireEvent.click(screen.getByTestId("sentence-option-a ball"));
+    expect(screen.getByTestId("sentence-strip")).toHaveTextContent("choose a word");
+    expect(screen.getByText(/try another picture/i)).toBeInTheDocument();
+    expect(onComplete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("sentence-option-an apple"));
+    expect(onComplete).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1500));
+    expect(onComplete).toHaveBeenCalledWith(
+       50,
+      undefined,
+      expect.objectContaining({
+        errors: 1,
+        correctTrials: 1,
+        trials: 2,
+        trace: expect.objectContaining({
+          trials: expect.arrayContaining([
+            expect.objectContaining({ correct: false, prompted: false }),
+            expect.objectContaining({ correct: true, prompted: true }),
+          ]),
+        }),
+      }),
+    );
+  });
+
+
+  it("shows picture symbols with labels for daily-living sequence steps", () => {
+    const game: GameConfig = {
+      id: "sequence-table",
+      name: "Setting the Table",
+      emoji: "🍽️",
+      category: "sequences",
+      engine: "sequence",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "setting the table", length: 4 },
+    };
+    const { container } = renderGame(game);
+
+    for (const [label, emoji] of [
+      ["Plate", "🍽️"],
+      ["Cup", "🥤"],
+      ["Fork", "🍴"],
+      ["Napkin", "🧻"],
+    ]) {
+      const labelNode = screen.getByText(label);
+      expect(labelNode.parentElement?.textContent).toContain(emoji);
+    }
+    expect(container.textContent).toContain("Plate");
   });
 
   it("building shape games require the next correct piece", () => {

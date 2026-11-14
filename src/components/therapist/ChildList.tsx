@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Child, ClinicalRatings, useApp } from "@/context/AppContext";
+import { Child, ClinicalRatings, TherapyGoalEvidence, useApp } from "@/context/AppContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { getPersonalizationSummary } from "@/lib/personalization";
 import { emptySkillProfile } from "@/lib/skills";
@@ -26,7 +26,7 @@ const ratingLabels: Array<{ key: keyof ClinicalRatings; label: string }> = [
 ];
 
 export default function ChildList() {
-  const { children, removeChild, updateChild, recordClinicalAssessment, addGoal, assignments, role } = useApp();
+  const { children, removeChild, updateChild, recordClinicalAssessment, addGoal, updateGoalDefinition, addGoalEvidence, listGoalEvidence, updateGoalStatus, assignments, role } = useApp();
   const [showForm, setShowForm] = useState(false);
   const [editingChildId, setEditingChildId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -53,6 +53,17 @@ export default function ChildList() {
   const [confirmClinicalAssessment, setConfirmClinicalAssessment] = useState(false);
 
   const [goalTemplateByChild, setGoalTemplateByChild] = useState<Record<string, string>>({});
+  const [goalDefinitionDrafts, setGoalDefinitionDrafts] = useState<Record<string, { operationalDefinition: string; measurementMethod: string; baselineDescription: string; successCriteria: string }>>({});
+  const [evidenceGoalId, setEvidenceGoalId] = useState<string | null>(null);
+  const [goalEvidenceRows, setGoalEvidenceRows] = useState<TherapyGoalEvidence[]>([]);
+  const [evidenceType, setEvidenceType] = useState<TherapyGoalEvidence["evidenceType"]>("therapist_observation");
+  const [observedAt, setObservedAt] = useState(new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16));
+  const [evidenceSetting, setEvidenceSetting] = useState("");
+  const [evidenceMeasure, setEvidenceMeasure] = useState("");
+  const [evidenceSummary, setEvidenceSummary] = useState("");
+  const [evidenceGameResultId, setEvidenceGameResultId] = useState("");
+  const [achievementRationale, setAchievementRationale] = useState("");
+  const [achievementEvidenceId, setAchievementEvidenceId] = useState("");
 
   const avatars = ["👧", "👦", "👶", "🧒"];
 
@@ -202,12 +213,78 @@ export default function ChildList() {
     const templateId = goalTemplateByChild[childId];
     const template = goalTemplates.find((entry) => entry.id === templateId);
     if (!child || !template) return;
-
     const duplicate = child.therapyGoals.some((goal) => goal.title === template.title && goal.domain === template.domain);
     if (duplicate) return;
-
     const { id: _ignored, ...goal } = buildGoalFromTemplate(template);
     addGoal(childId, goal);
+  };
+
+  const saveGoalDefinition = async (goal: Child["therapyGoals"][number]) => {
+    const draft = goalDefinitionDrafts[goal.id] || {
+      operationalDefinition: goal.operationalDefinition || "",
+      measurementMethod: goal.measurementMethod || "",
+      baselineDescription: goal.baselineDescription || "",
+      successCriteria: goal.successCriteria || "",
+    };
+    if (Object.values(draft).some((value) => !value.trim())) {
+      toast.error("Complete all four goal-definition fields before saving.");
+      return;
+    }
+    try {
+      await updateGoalDefinition(goal.id, draft);
+      toast.success("Goal definition saved.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't save the goal definition.");
+    }
+  };
+
+  const openGoalEvidence = async (goalId: string) => {
+    try {
+      const rows = await listGoalEvidence(goalId);
+      setGoalEvidenceRows(rows);
+      setEvidenceGoalId(goalId);
+      setAchievementEvidenceId(rows[0]?.id || "");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't load goal evidence.");
+    }
+  };
+
+  const saveGoalEvidence = async () => {
+    if (!evidenceGoalId || !observedAt || !evidenceSetting.trim() || !evidenceMeasure.trim() || !evidenceSummary.trim() || (evidenceType === "reviewed_activity" && !evidenceGameResultId)) {
+      toast.error("Complete the date, setting, measure and observation.");
+      return;
+    }
+    try {
+      const id = await addGoalEvidence(evidenceGoalId, {
+        evidenceType, observedAt: new Date(observedAt).toISOString(),
+        ...(evidenceType === "reviewed_activity" ? { gameResultId: evidenceGameResultId } : {}),
+        setting: evidenceSetting.trim(), measure: evidenceMeasure.trim(), summary: evidenceSummary.trim(),
+      });
+      setGoalEvidenceRows(await listGoalEvidence(evidenceGoalId));
+      setAchievementEvidenceId(id);
+      setEvidenceSetting("");
+      setEvidenceMeasure("");
+      setEvidenceSummary("");
+      setEvidenceGameResultId("");
+      toast.success("Evidence entry recorded.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't record goal evidence.");
+    }
+  };
+
+  const markGoalAchieved = async (childId: string) => {
+    if (!evidenceGoalId || !achievementEvidenceId || achievementRationale.trim().length < 10) {
+      toast.error("Select supporting evidence and enter a rationale of at least 10 characters.");
+      return;
+    }
+    try {
+      await updateGoalStatus(childId, evidenceGoalId, "achieved", achievementRationale.trim(), achievementEvidenceId);
+      setAchievementRationale("");
+      await openGoalEvidence(evidenceGoalId);
+      toast.success("Goal marked achieved with supporting evidence.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't update goal status.");
+    }
   };
 
   return (
@@ -297,8 +374,8 @@ export default function ChildList() {
               <Field label="Regulation Supports"><input value={regulationSupports} onChange={(event) => setRegulationSupports(event.target.value)} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground" placeholder="deep breaths, first-then, movement break" /></Field>
             </div>
             <div className="mt-4 rounded-xl border border-border bg-card p-4">
-              <p className="text-sm font-semibold text-foreground">Clinical baseline scales</p>
-              <p className="mt-1 text-xs text-muted-foreground">Rate current support need from 1 to 5. Lower scores mean more independence and easier regulation.</p>
+              <p className="text-sm font-semibold text-foreground">Therapist-entered support ratings</p>
+              <p className="mt-1 text-xs text-muted-foreground">Internal planning context only — not a standardized or validated assessment. Agree on observable rating anchors with participating therapists before comparing ratings over time.</p>
               <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
                 <Field label="Communication">
                   <select value={communicationSupport} onChange={(event) => setCommunicationSupport(event.target.value)} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground">
@@ -333,7 +410,7 @@ export default function ChildList() {
                   onChange={(event) => setConfirmClinicalAssessment(event.target.checked)}
                   className="mt-0.5"
                 />
-                <span>I reviewed these five ratings and confirm they reflect the child's current support needs. Saving this confirmation records a dated assessment under my staff account.</span>
+                <span>I reviewed these five ratings and confirm they reflect the child's current support needs. Saving this confirmation records a dated staff rating review under my account.</span>
               </label>
             </div>
             <button onClick={saveChild} className="mt-4 touch-target rounded-lg bg-secondary px-6 py-2 text-sm font-semibold text-secondary-foreground">
@@ -351,6 +428,7 @@ export default function ChildList() {
           const homeworkCount = childAssignments.filter((assignment) => assignment.type === "homework").length;
           const classworkCount = childAssignments.filter((assignment) => assignment.type === "classwork").length;
           const personalization = getPersonalizationSummary(child, assignments);
+          const verifiedAssessmentCount = child.personalizationProfile.clinicalRatingHistory.filter((entry) => Boolean(entry.recordedBy)).length;
 
           return (
             <motion.div key={child.id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="rounded-xl border border-border bg-card p-5 shadow-sm">
@@ -391,16 +469,20 @@ export default function ChildList() {
                 <TagRow label="Triggers" values={child.personalizationProfile.triggerPatterns} />
                 <TagRow label="Regulation" values={child.personalizationProfile.regulationSupports} />
                 <div className="mt-3 rounded-lg bg-card p-2">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Clinical scales</p>
-                  <div className="mt-2 grid grid-cols-1 gap-1 text-[11px] text-muted-foreground">
-                    {ratingLabels.map(({ key, label }) => (
-                      <p key={`${child.id}-${key}`}>
-                        {label}: {child.personalizationProfile.clinicalRatings[key]}/5
-                      </p>
-                    ))}
-                  </div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Therapist support ratings</p>
+                  {verifiedAssessmentCount > 0 ? (
+                    <div className="mt-2 grid grid-cols-1 gap-1 text-[11px] text-muted-foreground">
+                      {ratingLabels.map(({ key, label }) => (
+                        <p key={`${child.id}-${key}`}>
+                          {label}: {child.personalizationProfile.clinicalRatings[key]}/5
+                        </p>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-[11px] text-muted-foreground">Not assessed. Default values are not shown as clinical observations.</p>
+                  )}
                   <p className="mt-2 text-[10px] text-muted-foreground">
-                    {child.personalizationProfile.clinicalRatingHistory.filter((entry) => Boolean(entry.recordedBy)).length} verified assessment{child.personalizationProfile.clinicalRatingHistory.filter((entry) => Boolean(entry.recordedBy)).length === 1 ? "" : "s"}
+                    {verifiedAssessmentCount} staff-confirmed rating review{verifiedAssessmentCount === 1 ? "" : "s"}
                   </p>
                 </div>
               </div>
@@ -408,10 +490,14 @@ export default function ChildList() {
               <div className="mb-3 rounded-xl bg-muted p-3">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Progression</p>
                 <p className="mt-1 text-sm font-semibold text-foreground capitalize">
-                  {personalization.progressionStage} stage - aim for {personalization.recommendedDifficulty}
+                  {personalization.readiness.supportNeed === "unknown"
+                    ? `Provisional starting difficulty: ${personalization.recommendedDifficulty}`
+                    : `${personalization.progressionStage} stage - suggested difficulty: ${personalization.recommendedDifficulty}`}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Avg score {personalization.avgScore}% across {personalization.completedGamesCount} completed games
+                  {personalization.completedGamesCount > 0
+                    ? `Average activity score ${personalization.avgScore}% across ${personalization.completedGamesCount} accepted results`
+                    : "No accepted activity results yet; progression has not been informed by reviewed play data."}
                 </p>
                 <p className="mt-2 text-xs text-muted-foreground">
                   Active goals: {child.therapyGoals.filter((goal) => goal.status === "active").map((goal) => goal.domain).join(", ") || "none yet"}
@@ -437,12 +523,77 @@ export default function ChildList() {
                     Add Goal
                   </button>
                 </div>
-                <div className="mt-3 space-y-1">
-                  {child.therapyGoals.slice(0, 3).map((goal) => (
-                    <p key={goal.id} className="text-xs text-foreground">
-                      {goal.title} ({goal.domain})
-                    </p>
-                  ))}
+                <div className="mt-3 space-y-3">
+                  {child.therapyGoals.map((goal) => {
+                    const draft = goalDefinitionDrafts[goal.id] || {
+                      operationalDefinition: goal.operationalDefinition || "",
+                      measurementMethod: goal.measurementMethod || "",
+                      baselineDescription: goal.baselineDescription || "",
+                      successCriteria: goal.successCriteria || "",
+                    };
+                    return (
+                      <div key={goal.id} className="rounded-lg border border-border bg-card p-3">
+                        <p className="text-xs font-semibold text-foreground">{goal.title} ({goal.domain})</p>
+                        <p className="mt-1 text-[10px] text-muted-foreground">Status: {goal.status} · Target level {goal.targetLevel} is a planning field, not an observed outcome.</p>
+                        <div className="mt-2 grid grid-cols-1 gap-2">
+                          {([
+                            ["operationalDefinition", "Observable definition"],
+                            ["measurementMethod", "How it will be measured"],
+                            ["baselineDescription", "Baseline (record what is known)"],
+                            ["successCriteria", "Success criteria"],
+                          ] as const).map(([key, label]) => (
+                            <label key={key} className="text-[10px] font-medium text-muted-foreground">
+                              {label}
+                              <textarea value={draft[key]} onChange={(event) => setGoalDefinitionDrafts((current) => ({ ...current, [goal.id]: { ...draft, [key]: event.target.value } }))} rows={2} maxLength={2000} className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground" placeholder="Not recorded yet" />
+                            </label>
+                          ))}
+                          <button onClick={() => saveGoalDefinition(goal)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground">Save goal definition</button>
+                          <button onClick={() => openGoalEvidence(goal.id)} className="rounded-lg bg-primary/10 px-3 py-2 text-xs font-semibold text-foreground">View / record evidence</button>
+                        </div>
+                        {!goal.operationalDefinition || !goal.measurementMethod || !goal.baselineDescription || !goal.successCriteria ? <p className="mt-2 text-[10px] text-muted-foreground">Legacy / incomplete definition. Missing fields are not inferred from past activity.</p> : null}
+                        {evidenceGoalId === goal.id ? (
+                          <div className="mt-3 space-y-2 border-t border-border pt-3">
+                            <p className="text-xs font-semibold text-foreground">Evidence history</p>
+                            {goalEvidenceRows.map((entry) => (
+                              <label key={entry.id} className="flex gap-2 rounded-md bg-muted p-2 text-[10px] text-foreground">
+                                <input type="radio" name={`achievement-evidence-${goal.id}`} checked={achievementEvidenceId === entry.id} onChange={() => setAchievementEvidenceId(entry.id)} />
+                                <span><strong>{entry.evidenceType.replace(/_/g, " ")}</strong> · observed {new Date(entry.observedAt).toLocaleString()}<br />Recorded {entry.createdAt ? new Date(entry.createdAt).toLocaleString() : "date unavailable"} by {entry.actorRole || "clinic staff"}{entry.gameResultId ? ` · linked accepted result: ${entry.linkedGameId || "activity"}${typeof entry.linkedGameScore === "number" ? ` (score ${entry.linkedGameScore})` : ""}${entry.linkedGameCompletedAt ? ` at ${new Date(entry.linkedGameCompletedAt).toLocaleString()}` : ""}` : ""}<br />{entry.measure} · {entry.setting}<br />{entry.summary}</span>
+                              </label>
+                            ))}
+                            {goalEvidenceRows.length === 0 ? <p className="text-[10px] text-muted-foreground">No evidence recorded yet.</p> : null}
+                            <p className="pt-2 text-[10px] font-semibold text-foreground">Add an evidence entry</p>
+                            <select value={evidenceType} onChange={(event) => setEvidenceType(event.target.value as TherapyGoalEvidence["evidenceType"])} className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground">
+                              <option value="therapist_observation">Therapist observation</option>
+                              <option value="caregiver_report">Caregiver report (recorded by staff)</option>
+                              <option value="reviewed_activity">Reviewed app activity (accepted result)</option>
+                              <option value="other">Other source</option>
+                            </select>
+                            {evidenceType === "reviewed_activity" ? (
+                              <select value={evidenceGameResultId} onChange={(event) => setEvidenceGameResultId(event.target.value)} className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground">
+                                <option value="">Select accepted activity result</option>
+                                {assignments.filter((assignment) => assignment.childId === child.id).flatMap((assignment) => assignment.results.filter((result) => result.id && result.reviewStatus === "accepted").map((result) => ({ assignment, result }))).map(({ assignment, result }) => (
+                                  <option key={result.id} value={result.id}>{result.gameId} · {new Date(result.completedAt).toLocaleString()} · score {result.score} · {assignment.type}</option>
+                                ))}
+                              </select>
+                            ) : null}
+                            <input type="datetime-local" value={observedAt} onChange={(event) => setObservedAt(event.target.value)} className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground" />
+                            <input value={evidenceSetting} onChange={(event) => setEvidenceSetting(event.target.value)} maxLength={160} placeholder="Setting / context (e.g. clinic, home routine)" className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground" />
+                            <input value={evidenceMeasure} onChange={(event) => setEvidenceMeasure(event.target.value)} maxLength={240} placeholder="Measure (e.g. 4 of 5 opportunities; prompt level)" className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground" />
+                            <textarea value={evidenceSummary} onChange={(event) => setEvidenceSummary(event.target.value)} maxLength={2000} rows={3} placeholder="What was observed or reported? Include relevant support/context." className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground" />
+                            <button onClick={saveGoalEvidence} className="w-full rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground">Record evidence</button>
+                            {goal.status !== "achieved" ? (
+                              <div className="space-y-2 border-t border-border pt-2">
+                                <p className="text-xs font-semibold text-foreground">Mark goal achieved</p>
+                                <textarea value={achievementRationale} onChange={(event) => setAchievementRationale(event.target.value)} maxLength={2000} rows={2} placeholder="Therapist rationale (minimum 10 characters)" className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground" />
+                                <button disabled={!achievementEvidenceId || achievementRationale.trim().length < 10} onClick={() => markGoalAchieved(child.id)} className="w-full rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">Mark achieved using selected evidence</button>
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                  {child.therapyGoals.length === 0 ? <p className="text-xs text-muted-foreground">No goals recorded yet.</p> : null}
                 </div>
               </div>
 

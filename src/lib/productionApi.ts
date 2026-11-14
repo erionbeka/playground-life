@@ -116,6 +116,19 @@ export interface ApiGoalPayload {
   title: string;
   targetLevel: number;
   notes?: string;
+  operationalDefinition?: string;
+  measurementMethod?: string;
+  baselineDescription?: string;
+  successCriteria?: string;
+}
+
+export interface ApiGoalEvidencePayload {
+  evidenceType: "therapist_observation" | "caregiver_report" | "reviewed_activity" | "other";
+  gameResultId?: string;
+  observedAt: string;
+  setting: string;
+  measure: string;
+  summary: string;
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -248,10 +261,15 @@ export const productionApi = {
     });
   },
 
-  recordChildEvent(childId: string, type: string, detail?: string) {
+  recordChildEvent(
+    childId: string,
+    type: string,
+    detail?: string,
+    context?: { assignmentId?: string; gameId?: string }
+  ) {
     return request<{ ok: true }>(`/api/children/${childId}/events`, {
       method: "POST",
-      body: JSON.stringify({ type, detail }),
+      body: JSON.stringify({ type, detail, ...context }),
     });
   },
 
@@ -328,10 +346,33 @@ export const productionApi = {
     });
   },
 
-  updateGoalStatus(id: string, status: "active" | "paused" | "achieved") {
+  updateGoalDefinition(id: string, payload: {
+    operationalDefinition: string;
+    measurementMethod: string;
+    baselineDescription: string;
+    successCriteria: string;
+  }) {
+    return request<{ id: string }>(`/api/goals/${id}/definition`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  listGoalEvidence(id: string) {
+    return request<{ evidence: unknown[] }>(`/api/goals/${id}/evidence`);
+  },
+
+  addGoalEvidence(id: string, payload: ApiGoalEvidencePayload) {
+    return request<{ id: string }>(`/api/goals/${id}/evidence`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateGoalStatus(id: string, status: "active" | "paused" | "achieved", rationale?: string, evidenceId?: string) {
     return request<{ id: string; status: "active" | "paused" | "achieved" }>(`/api/goals/${id}/status`, {
       method: "PATCH",
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, rationale, evidenceId }),
     });
   },
 

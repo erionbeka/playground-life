@@ -19,6 +19,28 @@ export interface TherapyGoal {
   targetLevel: number;
   status: "active" | "paused" | "achieved";
   notes: string;
+  operationalDefinition?: string;
+  measurementMethod?: string;
+  baselineDescription?: string;
+  successCriteria?: string;
+}
+
+export type GoalEvidenceType = "therapist_observation" | "caregiver_report" | "reviewed_activity" | "other";
+
+export interface TherapyGoalEvidence {
+  id: string;
+  goalId: string;
+  evidenceType: GoalEvidenceType;
+  observedAt: string;
+  setting: string;
+  measure: string;
+  summary: string;
+  actorRole?: "admin" | "therapist";
+  gameResultId?: string;
+  linkedGameId?: string;
+  linkedGameScore?: number;
+  linkedGameCompletedAt?: string;
+  createdAt: string;
 }
 
 export interface FamilyMember {
@@ -259,16 +281,19 @@ export interface AppState {
   removeChild: (id: string) => MaybePromise<void>;
   updateChild: (id: string, updates: Partial<Child>) => MaybePromise<void>;
   recordClinicalAssessment: (childId: string, ratings: ClinicalRatings) => MaybePromise<void>;
-  recordChildEvent: (childId: string, type: string, detail?: string) => MaybePromise<void>;
+  recordChildEvent: (childId: string, type: string, detail?: string, context?: { assignmentId?: string; gameId?: string }) => MaybePromise<void>;
   issueFamilyInvite: (childId: string, familyMemberId: string) => MaybePromise<string | null>;
   resetFamilyCredentials: (childId: string, familyMemberId: string, temporaryPassword: string, activate?: boolean) => MaybePromise<boolean>;
-  updateGoalStatus: (childId: string, goalId: string, status: TherapyGoal["status"]) => MaybePromise<void>;
+  updateGoalStatus: (childId: string, goalId: string, status: TherapyGoal["status"], rationale?: string, evidenceId?: string) => MaybePromise<void>;
   addGoal: (childId: string, goal: Omit<TherapyGoal, "id">) => MaybePromise<void>;
+  updateGoalDefinition: (goalId: string, definition: Pick<TherapyGoal, "operationalDefinition" | "measurementMethod" | "baselineDescription" | "successCriteria">) => MaybePromise<void>;
+  addGoalEvidence: (goalId: string, evidence: Omit<TherapyGoalEvidence, "id" | "goalId" | "actorRole" | "createdAt">) => MaybePromise<string>;
+  listGoalEvidence: (goalId: string) => MaybePromise<TherapyGoalEvidence[]>;
   assignments: HomeworkAssignment[];
   createAssignment: (assignment: Omit<HomeworkAssignment, "id" | "createdAt" | "status" | "completedGames" | "results" | "therapistApproval" | "approvedAt" | "approvedBy">) => MaybePromise<void>;
   approveAssignment: (assignmentId: string, approval: "approved" | "adjusted", difficulty?: Difficulty) => MaybePromise<void>;
   reviewGameResult: (assignmentId: string, resultId: string, decision: "accepted" | "rejected" | "correction_requested", rationale?: string) => MaybePromise<void>;
-  completeGame: (assignmentId: string, result: Omit<GameResult, "assignmentId" | "skillScores">) => MaybePromise<void>;
+  completeGame: (assignmentId: string, result: Omit<GameResult, "assignmentId" | "skillScores">) => MaybePromise<{ status: "saved" | "queued" }>;
   removeGameFromAssignment: (assignmentId: string, gameId: string) => MaybePromise<void>;
   saveChildRewards: (childId: string, rewards: { stars: number; stickers: string[]; plays: number }) => MaybePromise<void>;
   getChildRewards: (childId: string) => MaybePromise<{ stars: number; stickers: string[]; plays: number } | null>;

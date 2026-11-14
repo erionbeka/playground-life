@@ -3,6 +3,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import express, { Request, Response, NextFunction } from "express";
 import request from "supertest";
 import { createHash } from "node:crypto";
+import { config } from "../config.ts";
 
 const queryMock = vi.fn();
 const writeAuditMock = vi.fn();
@@ -44,6 +45,7 @@ function buildApp() {
 }
 
 beforeEach(() => {
+  config.RESEARCH_EXPORT_ENABLED = true;
   queryMock.mockReset();
   writeAuditMock.mockReset();
 });
@@ -57,6 +59,13 @@ describe("research export", () => {
           {
             assignment_id: "assignment-1",
             child_id: "child-1",
+            submission_id: "submission-1",
+            game_id: "game-1",
+            review_status: "accepted",
+            submitted_by_role: "parent",
+            reviewer_role: "therapist",
+            reviewed_at: "2026-01-02T00:00:00Z",
+            child_birth_date: "2020-01-01",
             completed_at: "2026-01-01T00:00:00Z",
             duration_seconds: 60,
             score: 80,
@@ -66,8 +75,7 @@ describe("research export", () => {
           },
         ],
       })
-      .mockResolvedValueOnce({ rows: [{ id: "child-1", birth_date: "2020-01-01", notes: "clinical note", diagnosis: "x" }] })
-      .mockResolvedValueOnce({ rows: [] });
+      .mockResolvedValueOnce({ rows: [{ id: "export-1" }] });
 
     return request(app).post("/research/export").send({ clinicId: "clinic-1" });
   }
@@ -81,9 +89,9 @@ describe("research export", () => {
     expect(gameResultsCall[0]).not.toContain("'child-1'");
     expect(gameResultsCall[1]).toEqual(["clinic-1", ["child-1"]]);
 
-    const childrenCall = queryMock.mock.calls[2];
-    expect(childrenCall[0]).toContain("= ANY($2::uuid[])");
-    expect(childrenCall[0]).not.toContain("'child-1'");
+    const childrenCall = queryMock.mock.calls[0];
+    expect(childrenCall[0]).not.toContain("c.notes");
+    expect(childrenCall[0]).not.toContain("c.diagnosis");
   });
 
   it("derives the participant id from a secret key, not from a public salt", async () => {
@@ -108,10 +116,9 @@ describe("research export", () => {
     const first = await exportOnce(app);
 
     queryMock
-      .mockResolvedValueOnce({ rows: [{ id: "child-2", birth_date: "2020-01-01", notes: null, diagnosis: null }] })
+      .mockResolvedValueOnce({ rows: [{ id: "child-2", birth_date: "2020-01-01" }] })
       .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({ rows: [{ id: "child-2", birth_date: "2020-01-01", notes: null, diagnosis: null }] })
-      .mockResolvedValueOnce({ rows: [] });
+      .mockResolvedValueOnce({ rows: [{ id: "export-2" }] });
 
     const second = await request(app).post("/research/export").send({ clinicId: "clinic-1" });
 

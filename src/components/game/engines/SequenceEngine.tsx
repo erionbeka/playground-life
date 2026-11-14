@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { GameConfig } from "@/data/games";
 import { motion } from "framer-motion";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
+import { emojiFor } from "@/lib/gameAssets";
 
 interface Props {
   game: GameConfig;
@@ -20,11 +21,11 @@ const themeSymbols: Record<string, string[]> = {
   "musical notes": ["Do", "Re", "Mi", "Fa"],
   emotions: ["Happy", "Surprised", "Sad", "Excited"],
   actions: ["Run", "Jump", "Roll", "Walk"],
-  vehicles: ["Car", "Bike", "Train", "Rocket"],
-  foods: ["Apple", "Banana", "Berry", "Carrot"],
+  vehicles: ["Car", "Bike", "Train", "Rocket", "Bus"],
+  foods: ["Apple", "Banana", "Berry", "Carrot", "Bread"],
   seasons: ["Spring", "Summer", "Fall", "Winter"],
-  "daily routine": ["Wake", "Brush", "Dress", "Eat"],
-  "story order": ["Start", "Problem", "Magic", "Finish"],
+  "daily routine": ["Wake", "Wash", "Dress", "Eat", "Leave"],
+  "story order": ["Start", "Problem", "Try", "Solution", "Finish"],
   "morning routine": ["Wake", "Wash", "Dress", "Eat"],
   "getting dressed": ["Shirt", "Pants", "Socks", "Shoes"],
   "brushing teeth": ["Brush", "Paste", "Scrub", "Rinse"],
@@ -40,10 +41,13 @@ const themeSymbols: Record<string, string[]> = {
 
 export default function SequenceEngine({ game, onInteraction, onComplete }: Props) {
   const { supportLevel, readinessStage } = getAdaptiveGameConfig(game);
-  const length = Number(game.config.length || game.config.steps || 4);
+  const requestedLength = Number(game.config.length || game.config.steps || 4);
   const theme = String(game.config.theme || "default");
   const base = themeSymbols[theme] || themeSymbols.default;
-  const sequence = useMemo(() => Array.from({ length }, (_, index) => base[index % base.length]), [base, length]);
+  // Never repeat a theme item merely to satisfy an overlong catalog length.
+  // Some themes (for example seasons) have only four distinct concepts.
+  const length = Math.min(Math.max(1, Math.floor(requestedLength)), base.length);
+  const sequence = useMemo(() => base.slice(0, length), [base, length]);
   const [phase, setPhase] = useState<"watch" | "repeat">("watch");
   const [progress, setProgress] = useState(0);
   const [mistakes, setMistakes] = useState(0);
@@ -94,10 +98,17 @@ export default function SequenceEngine({ game, onInteraction, onComplete }: Prop
           {sequence.map((symbol, index) => (
             <motion.div
               key={`${symbol}-${index}`}
+              data-testid="sequence-symbol"
+              data-sequence-symbol={symbol}
               animate={phase === "watch" && index === flashIndex ? { scale: 1.2, opacity: 1 } : { scale: 1, opacity: phase === "watch" && index > flashIndex ? 0.3 : 0.8 }}
-              className="text-4xl"
+              className="flex min-w-14 flex-col items-center gap-1"
             >
-              {phase === "watch" || index < progress || supportLevel === "high" ? symbol : "•"}
+              {phase === "watch" || index < progress || supportLevel === "high" ? (
+                <>
+                  <span className="text-4xl" aria-hidden="true">{emojiFor(symbol) || symbol}</span>
+                  <span className="text-xs font-bold text-foreground">{symbol}</span>
+                </>
+              ) : "•"}
             </motion.div>
           ))}
         </div>
@@ -105,8 +116,9 @@ export default function SequenceEngine({ game, onInteraction, onComplete }: Prop
         {phase === "repeat" && (
           <div className="grid grid-cols-4 gap-3">
             {base.map((symbol) => (
-              <button key={symbol} onClick={() => handlePick(symbol)} className="bg-card border-2 border-border rounded-xl p-4 text-3xl touch-target hover:border-primary transition-colors">
-                {symbol}
+              <button key={symbol} onClick={() => handlePick(symbol)} className="bg-card border-2 border-border rounded-xl p-3 text-3xl touch-target hover:border-primary transition-colors flex flex-col items-center gap-1">
+                <span aria-hidden="true">{emojiFor(symbol) || symbol}</span>
+                <span className="text-xs font-bold text-foreground">{symbol}</span>
               </button>
             ))}
           </div>

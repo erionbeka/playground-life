@@ -419,20 +419,6 @@ router.post("/:id/results", requireAuth, requireRole("parent", "therapist", "adm
       client
     );
 
-    if (user.role === "therapist" || user.role === "admin") {
-      await client.query(
-        `INSERT INTO therapist_sessions (clinic_id, therapist_id, child_id, session_type, title, notes)
-         VALUES ($1, $2, $3, 'therapy', $4, $5)`,
-        [
-          user.clinicId,
-          user.id,
-          assignmentRow.child_id,
-          `Game: ${parsed.data.gameId}`,
-          `Score: ${parsed.data.score}`,
-        ]
-      );
-    }
-
     return {
       status: 201,
       body: {

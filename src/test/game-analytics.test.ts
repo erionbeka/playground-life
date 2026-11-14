@@ -36,8 +36,8 @@ describe("game analytics", () => {
     expect(independenceRate(trials)).toBe(50);
   });
 
-  it("treats an empty trace as fully independent rather than dividing by zero", () => {
-    expect(independenceRate([])).toBe(100);
+  it("does not infer independence when a trace contains no scored trials", () => {
+    expect(independenceRate([])).toBeUndefined();
   });
 
   it("takes the median of correct-trial latencies only", () => {

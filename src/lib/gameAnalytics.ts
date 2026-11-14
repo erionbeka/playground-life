@@ -141,8 +141,8 @@ export function median(values: number[]): number {
   return sorted.length % 2 === 1 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
 }
 
-export function independenceRate(trials: TrialRecord[]): number {
-  if (!trials.length) return 100;
+export function independenceRate(trials: TrialRecord[]): number | undefined {
+  if (!trials.length) return undefined;
   const independent = trials.filter((trial) => trial.correct && !trial.prompted).length;
   return Math.round((independent / trials.length) * 100);
 }
@@ -187,7 +187,7 @@ export function longStallCount(trials: TrialRecord[], thresholdMs = 15000): numb
 }
 
 export interface TraceSummary {
-  independenceRate: number;
+  independenceRate?: number;
   medianLatencyMs: number;
   insights: Insight[];
 }
@@ -198,9 +198,9 @@ export function summarizeTrace(trace: SessionTrace): TraceSummary {
   const latency = medianCorrectLatency(trials);
   const insights: Insight[] = [];
 
-  if (trials.length === 0) {
+  if (rate === undefined) {
     insights.push({ kind: "engagement", tone: "info", label: "Exploratory session", detail: "Free exploration with no scored trials recorded." });
-    return { independenceRate: rate, medianLatencyMs: latency, insights };
+    return { medianLatencyMs: latency, insights };
   }
 
   insights.push({

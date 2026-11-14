@@ -12,7 +12,12 @@ childDataRoutes.use(requireAuth, requireRole("admin", "therapist", "parent"));
 const MOOD_VALUES = ["great", "okay", "meh", "worried", "overwhelmed"] as const;
 
 const moodSchema = z.object({ mood: z.enum(MOOD_VALUES) });
-const eventSchema = z.object({ type: z.string().min(1).max(60), detail: z.string().max(200).optional() });
+const eventSchema = z.object({
+  type: z.string().min(1).max(60),
+  detail: z.string().max(200).optional(),
+  assignmentId: z.string().uuid().optional(),
+  gameId: z.string().min(1).max(128).optional(),
+}).refine((event) => !event.gameId || Boolean(event.assignmentId));
 const prefsSchema = z.object({
   soundOn: z.boolean().optional(),
   voiceOn: z.boolean().optional(),
@@ -138,9 +143,41 @@ childDataRoutes.post("/children/:childId/events", async (req, res) => {
     const clinicId = await lockActiveChild(client, req.params.childId, req.user);
     if (!clinicId) return false;
 
+    if (parsed.data.assignmentId) {
+      const assignment = await client.query<{ id: string }>(
+        `SELECT id
+         FROM assignments
+         WHERE id = $1
+           AND child_id = $2
+           AND clinic_id = $3
+           AND ($4::text IS NULL OR game_ids @> ARRAY[$4]::text[])
+         FOR UPDATE`,
+        [
+          parsed.data.assignmentId,
+          req.params.childId,
+          clinicId,
+          parsed.data.gameId ?? null,
+        ]
+      );
+      if (!assignment.rows[0]) return false;
+    }
+
     await client.query(
-      "INSERT INTO child_events (clinic_id, child_id, event_type, detail) VALUES ($1, $2, $3, $4)",
-      [clinicId, req.params.childId, parsed.data.type, parsed.data.detail]
+      `INSERT INTO child_events (
+         clinic_id, child_id, event_type, detail,
+         actor_user_id, actor_role, assignment_id, game_id
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        clinicId,
+        req.params.childId,
+        parsed.data.type,
+        parsed.data.detail,
+        req.user?.id ?? null,
+        req.user?.role ?? null,
+        parsed.data.assignmentId ?? null,
+        parsed.data.gameId ?? null,
+      ]
     );
     return true;
   });
@@ -162,7 +199,7 @@ childDataRoutes.get("/children/:childId/events", async (req, res) => {
     where += ` AND event_type = $${params.length}`;
   }
   const rows = await query(
-    `SELECT event_type, detail, recorded_at FROM child_events
+    `SELECT event_type, detail, recorded_at, actor_role, assignment_id, game_id FROM child_events
      WHERE ${where} ORDER BY recorded_at DESC LIMIT ${limit}`,
     params
   );

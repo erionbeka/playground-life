@@ -122,15 +122,15 @@ export interface LearningCurve {
 }
 
 /**
- * Learning velocity: independence-rate (or score fallback) regressed on session
- * index. Slope is percentage-points gained per session; R² says how trustworthy
- * the trend is.
+ * Learning velocity: recorded independence-rate values regressed on session
+ * index. Activity scores are a different measure and are never substituted.
  */
 export function learningCurve(history: Array<{ independenceRate?: number; score: number }>): LearningCurve {
-  const points = history.map((entry, index) => ({
-    x: index + 1,
-    y: entry.independenceRate ?? entry.score,
-  }));
+  const points = history.flatMap((entry, index) =>
+    typeof entry.independenceRate === "number"
+      ? [{ x: index + 1, y: entry.independenceRate }]
+      : []
+  );
 
   if (points.length < 3) {
     return { points, regression: null, slopeLabel: "Not enough sessions yet", tone: "info", perSessionDelta: 0 };

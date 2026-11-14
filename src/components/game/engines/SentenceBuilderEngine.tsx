@@ -27,6 +27,69 @@ export interface SentenceFrame {
   options: SentenceOption[];
 }
 
+const STORY_STARTER_FRAMES: SentenceFrame[] = [
+  {
+    lead: "The little dog is",
+    trail: ".",
+    answer: "sleeping",
+    options: [
+      { label: "sleeping", emoji: "😴" },
+      { label: "a banana", emoji: "🍌" },
+      { label: "under", emoji: "⬇️" },
+    ],
+  },
+  {
+    lead: "I found a",
+    trail: "in the garden.",
+    answer: "treasure",
+    options: [
+      { label: "treasure", emoji: "💎" },
+      { label: "quickly", emoji: "💨" },
+      { label: "because", emoji: "💬" },
+    ],
+  },
+  {
+    lead: "The bird can",
+    trail: "over the trees.",
+    answer: "fly",
+    options: [
+      { label: "fly", emoji: "🪽" },
+      { label: "blue", emoji: "🔵" },
+      { label: "between", emoji: "↔️" },
+    ],
+  },
+  {
+    lead: "We went to the",
+    trail: "to play.",
+    answer: "park",
+    options: [
+      { label: "park", emoji: "🛝" },
+      { label: "happy", emoji: "😊" },
+      { label: "running", emoji: "🏃" },
+    ],
+  },
+  {
+    lead: "The baby is",
+    trail: "in the cot.",
+    answer: "sleeping",
+    options: [
+      { label: "sleeping", emoji: "🛏️" },
+      { label: "a book", emoji: "📘" },
+      { label: "under", emoji: "⬇️" },
+    ],
+  },
+  {
+    lead: "She opened the",
+    trail: "and walked inside.",
+    answer: "door",
+    options: [
+      { label: "door", emoji: "🚪" },
+      { label: "quickly", emoji: "💨" },
+      { label: "because", emoji: "💬" },
+    ],
+  },
+];
+
 const FALLBACK_FRAMES: SentenceFrame[] = [
   {
     lead: "I want",
@@ -50,7 +113,9 @@ const FALLBACK_FRAMES: SentenceFrame[] = [
 
 function readFrames(game: GameConfig): SentenceFrame[] {
   const authored = Array.isArray(game.config.frames) ? (game.config.frames as SentenceFrame[]) : [];
-  return authored.length > 0 ? authored : FALLBACK_FRAMES;
+  if (authored.length > 0) return authored;
+  if (String(game.config.theme || "").toLowerCase() === "story starters") return STORY_STARTER_FRAMES;
+  return FALLBACK_FRAMES;
 }
 
 export default function SentenceBuilderEngine({ game, onInteraction, onComplete }: Props) {
@@ -62,16 +127,21 @@ export default function SentenceBuilderEngine({ game, onInteraction, onComplete 
   const [roundIndex, setRoundIndex] = useState(0);
   const [built, setBuilt] = useState<SentenceOption | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [roundHadError, setRoundHadError] = useState(false);
+  const [errors, setErrors] = useState(0);
   const completedRef = useRef(false);
   const transitionLockedRef = useRef(false);
   const transitionTimerRef = useRef<number | null>(null);
   const [transitionPending, setTransitionPending] = useState(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const frame = frames[roundIndex];
-  const options = useMemo(
-    () => (frame ? shuffleItems(frame.options).slice(0, optionLimit) : []),
-    [frame, optionLimit],
-  );
+  const options = useMemo(() => {
+    if (!frame) return [];
+    const correct = frame.options.find((option) => option.label === frame.answer);
+    const distractors = shuffleItems(frame.options.filter((option) => option.label !== frame.answer))
+      .slice(0, Math.max(0, optionLimit - (correct ? 1 : 0)));
+    return shuffleItems(correct ? [correct, ...distractors] : frame.options.slice(0, optionLimit));
+  }, [frame, optionLimit]);
 
   useEffect(() => {
     return () => {
@@ -91,19 +161,19 @@ export default function SentenceBuilderEngine({ game, onInteraction, onComplete 
     if (completedRef.current) return;
     completedRef.current = true;
     onComplete(
-      100,
-      roundCount,
+      Math.round((roundCount / (roundCount + errors)) * 100),
+      undefined,
       withTrace(
         rec,
         buildCompletionMetrics({
-          trials: roundCount,
+          trials: roundCount + errors,
           correctTrials: roundCount,
-          errors: 0,
+          errors,
           masteryThreshold: masteryForSupport(supportLevel),
-          attemptsBySkill: { sentence_building: roundCount },
+          attemptsBySkill: { sentence_building: roundCount + errors },
           observations: [
-            "Sentence-strip activity: every symbol choice produces a valid sentence, so there is no wrong answer.",
-            "The adult models the full sentence after each choice.",
+            "Sentence-strip activity: only the configured answer completes the authored sentence.",
+            "Incorrect selections are recorded and the child can try another symbol.",
           ],
         }),
       ),
@@ -112,21 +182,30 @@ export default function SentenceBuilderEngine({ game, onInteraction, onComplete 
 
   const handleOption = (option: SentenceOption) => {
     if (!frame || completedRef.current || transitionLockedRef.current) return;
+    onInteraction();
+    const isCorrect = option.label === frame.answer;
+    rec.trial({
+      stimulus: [frame.lead, "___", frame.trail].filter(Boolean).join(" ").trim(),
+      correct: isCorrect,
+      positionIndex: options.findIndex((entry) => entry.label === option.label),
+      choiceCount: options.length,
+      prompted: roundHadError,
+      options: options.map((entry) => entry.label),
+    });
+
+    if (!isCorrect) {
+      setErrors((value) => value + 1);
+      setRoundHadError(true);
+      setFeedback("Not quite. Let's try another picture.");
+      speak("Let's try another picture.");
+      return;
+    }
+
     transitionLockedRef.current = true;
     setTransitionPending(true);
-    onInteraction();
     const sentence = [frame.lead, option.label, frame.trail].filter(Boolean).join(" ");
     setBuilt(option);
     setFeedback(`You built: “${sentence}”`);
-    rec.trial({
-      stimulus: `${frame.lead} ___ ${frame.trail}`.trim(),
-      correct: true,
-      latencyMs: 0,
-      positionIndex: options.findIndex((entry) => entry.label === option.label),
-      choiceCount: options.length,
-      prompted: supportLevel === "high",
-      options: options.map((entry) => entry.label),
-    });
     speak(sentence);
 
     transitionTimerRef.current = window.setTimeout(() => {
@@ -137,6 +216,7 @@ export default function SentenceBuilderEngine({ game, onInteraction, onComplete 
         finish();
       } else {
         setRoundIndex((value) => value + 1);
+        setRoundHadError(false);
         transitionLockedRef.current = false;
         setTransitionPending(false);
       }
@@ -177,14 +257,14 @@ export default function SentenceBuilderEngine({ game, onInteraction, onComplete 
             : null}
         </div>
         <p className="mt-3 text-center text-xs text-muted-foreground">
-          Pick a symbol to finish the sentence. All of these choices make a sentence.
+          Choose the picture that completes the sentence.
         </p>
         <p aria-live="polite" className="mt-2 min-h-[1.25rem] text-center text-sm font-semibold text-foreground">
           {feedback || " "}
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="sentence-options">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="sentence-options" data-correct-answer={frame.answer}>
         {options.map((option) => (
           <motion.button
             key={option.label}

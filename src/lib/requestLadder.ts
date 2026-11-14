@@ -10,6 +10,9 @@ export const MAX_LADDER_RUNG = 3;
 
 export function buildRequestLadder(coreWord: string): string[] {
   const word = coreWord.trim() || "that";
+  if (word.toLowerCase() === "favorite" || word.toLowerCase() === "favourite") {
+    return ["this one", "want this one", "I want this one", "I choose this one"];
+  }
   return [word, `want ${word}`, `I want ${word}`, `I want the ${word}`];
 }
 

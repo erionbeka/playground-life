@@ -61,6 +61,7 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
 
   const [roundIndex, setRoundIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
+  const [stepHadError, setStepHadError] = useState(false);
   const [errors, setErrors] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [lastChoice, setLastChoice] = useState<string | null>(null);
@@ -93,7 +94,7 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
     const score = Math.max(40, 100 - finalErrors * 10);
     onComplete(
       score,
-      direction.steps.length,
+      undefined,
       withTrace(
         rec,
         buildCompletionMetrics({
@@ -101,7 +102,6 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
           correctTrials: Math.max(0, totalSteps - finalErrors),
           errors: finalErrors,
           masteryThreshold: masteryForSupport(supportLevel),
-          promptsNeeded: supportLevel === "high" ? 1 : 0,
           attemptsBySkill: { listening: totalSteps, directions: roundCount },
           observations: ["Receptive direction game; the child selects named symbols in order."],
         }),
@@ -118,17 +118,15 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
     if (option.label !== expected) {
       const nextErrors = errors + 1;
       setErrors(nextErrors);
-      setFeedback(`Let's listen again. ${direction.say}`);
+      setStepHadError(true);
+      setFeedback("Not quite. Try again, or use the sound button to hear the direction.");
       if (feedbackTimerRef.current !== null) window.clearTimeout(feedbackTimerRef.current);
       rec.trial({
         stimulus: direction.say,
         correct: false,
-        latencyMs: 0,
         positionIndex: direction.options.findIndex((entry) => entry.label === option.label),
         choiceCount: direction.options.length,
-        prompted: true,
       });
-      speak(`Let's listen again. ${direction.say}`);
       feedbackTimerRef.current = window.setTimeout(() => {
         feedbackTimerRef.current = null;
         setFeedback(null);
@@ -139,10 +137,9 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
     rec.trial({
       stimulus: direction.say,
       correct: true,
-      latencyMs: 0,
       positionIndex: direction.options.findIndex((entry) => entry.label === option.label),
       choiceCount: direction.options.length,
-      prompted: stepIndex > 0,
+      prompted: stepHadError,
     });
     transitionLockedRef.current = true;
     setTransitionPending(true);
@@ -162,16 +159,17 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
         } else {
           setRoundIndex((value) => value + 1);
           setStepIndex(0);
+          setStepHadError(false);
           setLastChoice(null);
           transitionLockedRef.current = false;
           setTransitionPending(false);
         }
       } else {
         setStepIndex(nextStep);
+        setStepHadError(false);
         setLastChoice(null);
         transitionLockedRef.current = false;
         setTransitionPending(false);
-        speak(direction.say);
       }
     }, supportLevel === "high" ? 1000 : 700);
   };
@@ -196,6 +194,8 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
         <button
           type="button"
           onClick={() => {
+            rec.mark();
+            rec.event("instruction_replayed", direction.say);
             speak(direction.say);
             onInteraction();
           }}

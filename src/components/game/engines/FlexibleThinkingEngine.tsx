@@ -120,7 +120,6 @@ export default function FlexibleThinkingEngine({ game, onInteraction, onComplete
       trials: scenarios.length,
       correctTrials: scenarios.length,
       errors: 0,
-      promptsNeeded: 0,
       masteryThreshold: masteryForSupport(supportLevel),
       attemptsBySkill: { "flexible-thinking": scenarios.length, "self-advocacy": choices.length },
       observations: [

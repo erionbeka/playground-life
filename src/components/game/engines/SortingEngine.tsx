@@ -33,7 +33,7 @@ export const SORT_ITEM_MAP: Record<string, string[]> = {
   indoor: ["🛋️", "🛏️", "📺", "🪴"],
   outdoor: ["🌳", "🛝", "⚽", "🌤️"],
   happy: ["😊", "😄", "🥳", "😁"],
-  sad: ["😢", "☔", "😞", "💧"],
+  sad: ["😢", "😭", "😞", "😔"],
   sink: ["🪨", "🔑", "🧱", "🥄"],
   float: ["🛟", "🪵", "🎈", "🧽"],
   wild: ["🦁", "🐘", "🦊", "🐻"],
@@ -82,11 +82,15 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
   const [items, setItems] = useState(() => createItems(normalized, itemsPerCategory, authoredMap));
   const [index, setIndex] = useState(0);
   const [correct, setCorrect] = useState(0);
+  const [errors, setErrors] = useState(0);
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     setItems(createItems(normalized, itemsPerCategory, authoredMap));
     setIndex(0);
     setCorrect(0);
+    setErrors(0);
+    setFeedback(null);
   }, [categoriesKey, itemsPerCategory, normalized, authoredMap]);
 
   const current = items[index];
@@ -94,11 +98,18 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
   const handleChoice = (choice: number) => {
     if (!current) return;
     onInteraction();
-    const nextCorrect = correct + (choice === current.categoryIndex ? 1 : 0);
+    if (choice !== current.categoryIndex) {
+      setErrors((value) => value + 1);
+      setFeedback("Not quite. Let's look again and try another choice.");
+      return;
+    }
+
+    const nextCorrect = correct + 1;
     const nextIndex = index + 1;
+    setFeedback("That's it. You found the right group.");
 
     if (nextIndex >= items.length) {
-      onComplete(Math.round((nextCorrect / items.length) * 100));
+      onComplete(Math.max(0, 100 - errors * 10));
       return;
     }
 
@@ -113,10 +124,13 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
       <p className="mb-3 text-sm text-muted-foreground">Sort item {index + 1} of {items.length}</p>
       <p className="mb-4 text-xs text-muted-foreground">Support: {supportLevel} · Stage: {readinessStage}</p>
       <div className="bg-muted rounded-2xl p-8 mb-4">
-        <div className="text-7xl mb-5">{current.emoji}</div>
+        <div className="text-7xl mb-5" data-testid="sorting-current-item" data-category-index={current.categoryIndex}>{current.emoji}</div>
+        <p aria-live="polite" role="status" className="mb-4 min-h-6 text-sm font-semibold text-foreground">
+          {feedback || "Look at the item. Which group does it belong to?"}
+        </p>
         <div className="grid grid-cols-2 gap-3">
           {categories.map((label, categoryIndex) => (
-            <button key={label} onClick={() => handleChoice(categoryIndex)} className="bg-card border-2 border-border rounded-xl p-4 font-semibold text-foreground touch-target hover:border-primary transition-colors">
+            <button key={label} data-testid={`sorting-category-${categoryIndex}`} onClick={() => handleChoice(categoryIndex)} className="bg-card border-2 border-border rounded-xl p-4 font-semibold text-foreground touch-target hover:border-primary transition-colors">
               {label}
             </button>
           ))}

@@ -73,6 +73,15 @@ describe("choice request engine", () => {
     expect(screen.queryByText(/point to|find the|which one/i)).toBeNull();
   });
 
+  it("does not offer the nonfunctional show-my-snack-card choice", () => {
+    const game = requestGames.find((entry) => entry.name === "Choose A Snack");
+    expect(game).toBeTruthy();
+    renderRequestGame(game!);
+    expect(screen.queryByText("Show my snack card")).toBeNull();
+    expect(screen.getByText("I want crackers, please")).toBeTruthy();
+    expect(screen.getByText("Apple, please")).toBeTruthy();
+  });
+
   it("never times out on its own and always offers a request on screen", async () => {
     const game = requestGames[0];
     const onComplete = vi.fn();

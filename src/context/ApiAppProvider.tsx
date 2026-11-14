@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { AppContext, AppState, AuditEntry, AuthSession, Child, FamilyMember, GameResult, HomeworkAssignment, SkillDomain, TherapyGoal, AdminUser, TherapistUser } from "@/context/AppContext";
+import { AppContext, AppState, AuditEntry, AuthSession, Child, FamilyMember, GameResult, HomeworkAssignment, SkillDomain, TherapyGoal, TherapyGoalEvidence, AdminUser, TherapistUser } from "@/context/AppContext";
 import { ApiError, type ApiSessionUser, productionApi } from "@/lib/productionApi";
 import type { Insight, SessionTrace } from "@/lib/gameAnalytics";
 import { registerPublishedGames, clearCustomGames, initCustomCatalog } from "@/lib/customCatalog";
@@ -253,6 +253,28 @@ function mapGoal(row: Record<string, unknown>): TherapyGoal {
     targetLevel: Number(row.target_level ?? row.targetLevel ?? 0),
     status: (row.status as TherapyGoal["status"]) || "active",
     notes: String(row.notes || ""),
+    operationalDefinition: typeof row.operational_definition === "string" ? row.operational_definition : undefined,
+    measurementMethod: typeof row.measurement_method === "string" ? row.measurement_method : undefined,
+    baselineDescription: typeof row.baseline_description === "string" ? row.baseline_description : undefined,
+    successCriteria: typeof row.success_criteria === "string" ? row.success_criteria : undefined,
+  };
+}
+
+function mapGoalEvidence(row: Record<string, unknown>): TherapyGoalEvidence {
+  return {
+    id: String(row.id),
+    goalId: String(row.goal_id || row.goalId),
+    evidenceType: String(row.evidence_type || row.evidenceType) as TherapyGoalEvidence["evidenceType"],
+    observedAt: String(row.observed_at || row.observedAt),
+    setting: String(row.setting || ""),
+    measure: String(row.measure || ""),
+    summary: String(row.summary || ""),
+    actorRole: row.actor_role === "admin" || row.actor_role === "therapist" ? row.actor_role : undefined,
+    gameResultId: typeof row.game_result_id === "string" ? row.game_result_id : undefined,
+    linkedGameId: typeof row.linked_game_id === "string" ? row.linked_game_id : undefined,
+    linkedGameScore: row.linked_game_score == null ? undefined : Number(row.linked_game_score),
+    linkedGameCompletedAt: row.linked_game_completed_at == null ? undefined : String(row.linked_game_completed_at),
+    createdAt: String(row.created_at || row.createdAt || ""),
   };
 }
 
@@ -833,8 +855,8 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     recordChildMood: async (childId, mood) => {
       await productionApi.recordChildMood(childId, mood).catch(() => undefined);
     },
-    recordChildEvent: async (childId, type, detail) => {
-      await productionApi.recordChildEvent(childId, type, detail).catch(() => undefined);
+    recordChildEvent: async (childId, type, detail, context) => {
+      await productionApi.recordChildEvent(childId, type, detail, context);
     },
     issueFamilyInvite: async (childId, userId) => {
       const { inviteCode } = await productionApi.issueFamilyInvite(userId);
@@ -848,8 +870,8 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       await refreshAudit();
       return true;
     },
-    updateGoalStatus: async (_childId, goalId, status: TherapyGoal["status"]) => {
-      await productionApi.updateGoalStatus(goalId, status);
+    updateGoalStatus: async (_childId, goalId, status: TherapyGoal["status"], rationale, evidenceId) => {
+      await productionApi.updateGoalStatus(goalId, status, rationale, evidenceId);
       await refreshClinicData();
       await refreshAudit();
     },
@@ -863,6 +885,25 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       });
       await refreshClinicData();
       await refreshAudit();
+    },
+    updateGoalDefinition: async (goalId, definition) => {
+      await productionApi.updateGoalDefinition(goalId, {
+        operationalDefinition: definition.operationalDefinition || "",
+        measurementMethod: definition.measurementMethod || "",
+        baselineDescription: definition.baselineDescription || "",
+        successCriteria: definition.successCriteria || "",
+      });
+      await refreshClinicData();
+      await refreshAudit();
+    },
+    addGoalEvidence: async (goalId, evidence) => {
+      const result = await productionApi.addGoalEvidence(goalId, evidence);
+      await refreshAudit();
+      return result.id;
+    },
+    listGoalEvidence: async (goalId) => {
+      const result = await productionApi.listGoalEvidence(goalId);
+      return result.evidence.map((entry) => mapGoalEvidence(entry as Record<string, unknown>));
     },
     assignments,
     createAssignment: async (assignment) => {
@@ -896,7 +937,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     completeGame: async (assignmentId, result: Omit<GameResult, "assignmentId" | "skillScores">) => {
       const payload = {
         assignmentId,
-        submissionId: globalThis.crypto.randomUUID(),
+        submissionId: result.submissionId || globalThis.crypto.randomUUID(),
         gameId: result.gameId,
         durationSeconds: result.durationSeconds,
         score: result.score,
@@ -904,38 +945,40 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
         metrics: result,
         skillScores: buildSkillScoresFromResult(result.gameId, result.score),
       };
+
       try {
         await productionApi.recordGameResult(assignmentId, payload);
-        await refreshClinicData();
-        await refreshAudit();
       } catch (error) {
-        if (error instanceof ApiError && error.code === "network") {
-          if (!session?.userId) {
-            throw new Error("Cannot queue a game result without an authenticated user.");
-          }
-
-          let queue: unknown;
-          try {
-            queue = JSON.parse(localStorage.getItem("pendingGameResults") || "[]");
-          } catch {
-            throw new Error("The pending game-result queue is unreadable; the result was not safely queued.");
-          }
-
-          if (!Array.isArray(queue)) {
-            throw new Error("The pending game-result queue has an invalid format; the result was not safely queued.");
-          }
-
-          queue.push({
-            userId: session.userId,
-            assignmentId,
-            payload,
-            status: "pending",
-          });
-          localStorage.setItem("pendingGameResults", JSON.stringify(queue));
-          return;
+        if (!(error instanceof ApiError) || error.code !== "network") throw error;
+        if (!session?.userId) {
+          throw new Error("Cannot queue a game result without an authenticated user.");
         }
-        throw error;
+
+        let queue: unknown;
+        try {
+          queue = JSON.parse(localStorage.getItem("pendingGameResults") || "[]");
+        } catch {
+          throw new Error("The pending game-result queue is unreadable; the result was not safely queued.");
+        }
+
+        if (!Array.isArray(queue)) {
+          throw new Error("The pending game-result queue has an invalid format; the result was not safely queued.");
+        }
+
+        queue.push({
+          userId: session.userId,
+          assignmentId,
+          payload,
+          status: "pending",
+        });
+        localStorage.setItem("pendingGameResults", JSON.stringify(queue));
+        return { status: "queued" as const };
       }
+
+      // A successful result write is authoritative. Dashboard refresh failures
+      // must never turn a saved result into an offline queue entry.
+      await Promise.allSettled([refreshClinicData(), refreshAudit()]);
+      return { status: "saved" as const };
     },
     removeGameFromAssignment: async (assignmentId, gameId) => {
       await productionApi.removeGameFromAssignment(assignmentId, gameId);

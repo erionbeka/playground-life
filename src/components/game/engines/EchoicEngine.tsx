@@ -55,6 +55,8 @@ export default function EchoicEngine({ game, onInteraction, onComplete }: Props)
   const sayModel = () => {
     if (!model) return;
     onInteraction();
+    rec.mark();
+    rec.event("model_replayed", model.say);
     setTries((value) => value + 1);
     setFeedback("Listen and copy the sound.");
     speak(model.say);
@@ -65,7 +67,7 @@ export default function EchoicEngine({ game, onInteraction, onComplete }: Props)
     completedRef.current = true;
     onComplete(
       100,
-      finalAttempts,
+      undefined,
       withTrace(
         rec,
         buildCompletionMetrics({
@@ -92,7 +94,6 @@ export default function EchoicEngine({ game, onInteraction, onComplete }: Props)
     rec.trial({
       stimulus: `echoic:${model.say}`,
       correct: true,
-      latencyMs: 0,
       positionIndex: 0,
       choiceCount: 1,
       prompted: tries > 0,
