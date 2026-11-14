@@ -61,6 +61,7 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
 
   const [roundIndex, setRoundIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
+  const [stepHadError, setStepHadError] = useState(false);
   const [errors, setErrors] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [lastChoice, setLastChoice] = useState<string | null>(null);
@@ -101,7 +102,6 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
           correctTrials: Math.max(0, totalSteps - finalErrors),
           errors: finalErrors,
           masteryThreshold: masteryForSupport(supportLevel),
-          promptsNeeded: supportLevel === "high" ? 1 : 0,
           attemptsBySkill: { listening: totalSteps, directions: roundCount },
           observations: ["Receptive direction game; the child selects named symbols in order."],
         }),
@@ -118,6 +118,7 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
     if (option.label !== expected) {
       const nextErrors = errors + 1;
       setErrors(nextErrors);
+      setStepHadError(true);
       setFeedback("Not quite. Try again, or use the sound button to hear the direction.");
       if (feedbackTimerRef.current !== null) window.clearTimeout(feedbackTimerRef.current);
       rec.trial({
@@ -139,7 +140,7 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
       correct: true,
       positionIndex: direction.options.findIndex((entry) => entry.label === option.label),
       choiceCount: direction.options.length,
-      prompted: stepIndex > 0,
+      prompted: stepHadError,
     });
     transitionLockedRef.current = true;
     setTransitionPending(true);
@@ -159,12 +160,14 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
         } else {
           setRoundIndex((value) => value + 1);
           setStepIndex(0);
+          setStepHadError(false);
           setLastChoice(null);
           transitionLockedRef.current = false;
           setTransitionPending(false);
         }
       } else {
         setStepIndex(nextStep);
+        setStepHadError(false);
         setLastChoice(null);
         transitionLockedRef.current = false;
         setTransitionPending(false);
@@ -192,6 +195,8 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
         <button
           type="button"
           onClick={() => {
+            rec.mark();
+            rec.event("instruction_replayed", direction.say);
             speak(direction.say);
             onInteraction();
           }}
