@@ -297,8 +297,8 @@ export default function ChildList() {
               <Field label="Regulation Supports"><input value={regulationSupports} onChange={(event) => setRegulationSupports(event.target.value)} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground" placeholder="deep breaths, first-then, movement break" /></Field>
             </div>
             <div className="mt-4 rounded-xl border border-border bg-card p-4">
-              <p className="text-sm font-semibold text-foreground">Clinical baseline scales</p>
-              <p className="mt-1 text-xs text-muted-foreground">Rate current support need from 1 to 5. Lower scores mean more independence and easier regulation.</p>
+              <p className="text-sm font-semibold text-foreground">Therapist-entered support ratings</p>
+              <p className="mt-1 text-xs text-muted-foreground">Internal planning context only — not a standardized or validated assessment. Agree on observable rating anchors with participating therapists before comparing ratings over time.</p>
               <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
                 <Field label="Communication">
                   <select value={communicationSupport} onChange={(event) => setCommunicationSupport(event.target.value)} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground">
@@ -392,7 +392,7 @@ export default function ChildList() {
                 <TagRow label="Triggers" values={child.personalizationProfile.triggerPatterns} />
                 <TagRow label="Regulation" values={child.personalizationProfile.regulationSupports} />
                 <div className="mt-3 rounded-lg bg-card p-2">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Clinical scales</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Therapist support ratings</p>
                   {verifiedAssessmentCount > 0 ? (
                     <div className="mt-2 grid grid-cols-1 gap-1 text-[11px] text-muted-foreground">
                       {ratingLabels.map(({ key, label }) => (
@@ -405,7 +405,7 @@ export default function ChildList() {
                     <p className="mt-2 text-[11px] text-muted-foreground">Not assessed. Default values are not shown as clinical observations.</p>
                   )}
                   <p className="mt-2 text-[10px] text-muted-foreground">
-                    {verifiedAssessmentCount} staff-confirmed assessment{verifiedAssessmentCount === 1 ? "" : "s"}
+                    {verifiedAssessmentCount} staff-confirmed rating review{verifiedAssessmentCount === 1 ? "" : "s"}
                   </p>
                 </div>
               </div>
