@@ -248,10 +248,15 @@ export const productionApi = {
     });
   },
 
-  recordChildEvent(childId: string, type: string, detail?: string) {
+  recordChildEvent(
+    childId: string,
+    type: string,
+    detail?: string,
+    context?: { assignmentId?: string; gameId?: string }
+  ) {
     return request<{ ok: true }>(`/api/children/${childId}/events`, {
       method: "POST",
-      body: JSON.stringify({ type, detail }),
+      body: JSON.stringify({ type, detail, ...context }),
     });
   },
 
