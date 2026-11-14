@@ -57,7 +57,7 @@ export default function ChildList() {
   const [evidenceGoalId, setEvidenceGoalId] = useState<string | null>(null);
   const [goalEvidenceRows, setGoalEvidenceRows] = useState<TherapyGoalEvidence[]>([]);
   const [evidenceType, setEvidenceType] = useState<TherapyGoalEvidence["evidenceType"]>("therapist_observation");
-  const [observedAt, setObservedAt] = useState(new Date().toISOString().slice(0, 16));
+  const [observedAt, setObservedAt] = useState(new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16));
   const [evidenceSetting, setEvidenceSetting] = useState("");
   const [evidenceMeasure, setEvidenceMeasure] = useState("");
   const [evidenceSummary, setEvidenceSummary] = useState("");
