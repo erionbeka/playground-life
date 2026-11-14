@@ -139,6 +139,9 @@ const DATA_DICTIONARY = {
 };
 
 researchRoutes.post("/export", async (req: Request, res: Response) => {
+  if (!config.RESEARCH_EXPORT_ENABLED) {
+    return res.status(503).json({ error: "Research export is disabled until pilot approvals are complete" });
+  }
   if (!req.body?.clinicId) {
     return res.status(400).json({ error: "clinicId is required" });
   }
