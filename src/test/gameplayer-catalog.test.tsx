@@ -113,6 +113,16 @@ describe("built-in game catalog quality", () => {
       "game-185": "Waiting For Turn",
       "game-186": "Sharing Toys",
       "game-191": "Vehicle Puzzle",
+      "game-227": "Plan B Practice",
+      "game-228": "Change of Plans",
+      "game-229": "A New Way To Do It",
+      "game-230": "When Things Change",
+      "game-231": "Try A Different Way",
+      "game-238": "Group Instruction: Follow Along",
+      "game-239": "Action Words: Move & Copy",
+      "game-240": "AAC: Symbol Selection",
+      "game-241": "AAC: Scanning Choice",
+      "game-242": "AAC: Commenting",
     };
 
     for (const [id, expectedName] of Object.entries(archivedNames)) {
