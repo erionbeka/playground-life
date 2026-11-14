@@ -35,6 +35,9 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   const [startTime] = useState(Date.now());
   const [interactions, setInteractions] = useState(0);
   const [celebrationVisible, setCelebrationVisible] = useState(false);
+  const [completionError, setCompletionError] = useState(false);
+  const [resultQueued, setResultQueued] = useState(false);
+  const pendingCompletionRef = useRef<{ submissionId: string; score: number; result: Omit<import("@/context/AppContext").GameResult, "assignmentId" | "skillScores"> } | null>(null);
   const [quitVisible, setQuitVisible] = useState(false);
   const [breathingVisible, setBreathingVisible] = useState(false);
   const breathingOpenedAt = useRef<number | null>(null);
@@ -163,11 +166,50 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
     playCelebrationSound();
   }, [celebrationVisible, playCelebrationSound]);
 
+  const persistCompletion = useCallback(async () => {
+    const pending = pendingCompletionRef.current;
+    if (!pending) return;
+
+    setCompletionError(false);
+    try {
+      const outcome = await completeGame(assignment.id, pending.result);
+      setResultQueued(outcome.status === "queued");
+
+      // Rewards are secondary to the activity record. A reward API failure
+      // must not misrepresent the result submission as failed.
+      if (outcome.status === "saved") {
+        try {
+          const current = await getChildRewards(assignment.childId);
+          const { next } = applyResultToRewardState(
+            current ?? { stars: 0, stickers: [], plays: 0 },
+            gameId,
+            pending.score,
+            pending.score >= 70
+          );
+          await saveChildRewards(assignment.childId, next);
+        } catch (error) {
+          console.warn("The activity was saved, but reward progress could not be updated.", error);
+        }
+      }
+
+      pendingCompletionRef.current = null;
+      setCelebrationVisible(true);
+    } catch (error) {
+      console.error("Failed to save game completion:", error);
+      setCompletionError(true);
+    }
+  }, [assignment.id, assignment.childId, completeGame, gameId, getChildRewards, saveChildRewards]);
+
   const handleGameComplete = useCallback(
     async (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => {
+      if (pendingCompletionRef.current) return;
       const durationSeconds = Math.round((Date.now() - startTime) / 1000);
-      try {
-        await completeGame(assignment.id, {
+      const submissionId = globalThis.crypto.randomUUID();
+      pendingCompletionRef.current = {
+        submissionId,
+        score,
+        result: {
+          submissionId,
           gameId,
           completedAt: new Date().toISOString().slice(0, 10),
           durationSeconds,
@@ -189,21 +231,11 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
                 insights: metrics.insights,
               }
             : {}),
-        });
-        const current = await getChildRewards(assignment.childId);
-        const { next } = applyResultToRewardState(
-          current ?? { stars: 0, stickers: [], plays: 0 },
-          gameId,
-          score,
-          score >= 70
-        );
-        await saveChildRewards(assignment.childId, next);
-      } catch (error) {
-        console.error("Failed to persist game completion:", error);
-      }
-      setCelebrationVisible(true);
+        },
+      };
+      await persistCompletion();
     },
-    [assignment.id, assignment.childId, completeGame, gameId, getChildRewards, interactions, saveChildRewards, startTime]
+    [gameId, interactions, persistCompletion, startTime]
   );
 
   if (!game) {
@@ -336,6 +368,19 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
 
       <div className="relative p-4" ref={playRef}>
         <GameEngineView {...engineProps} />
+
+        {completionError ? (
+          <div role="alert" className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-lg rounded-2xl border border-destructive/40 bg-card p-4 text-center shadow-xl">
+            <p className="font-semibold text-foreground">This activity has not been confirmed as saved.</p>
+            <p className="mt-1 text-sm text-muted-foreground">The activity data is still available here. Check the connection, then retry saving.</p>
+            <button
+              onClick={() => void persistCompletion()}
+              className="mt-3 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground"
+            >
+              Retry saving
+            </button>
+          </div>
+        ) : null}
 
         <AnimatePresence>
           {celebrationVisible && child ? (
