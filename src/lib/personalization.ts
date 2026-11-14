@@ -39,10 +39,10 @@ export interface PersonalizationSummary {
 
 export interface ChildReadinessState {
   stage: "stabilize" | "build" | "generalize" | "stretch";
-  supportNeed: "high" | "moderate" | "light";
-  communicationReadiness: "supported" | "developing" | "independent";
-  regulationRisk: "high" | "moderate" | "low";
-  transitionReadiness: "supported" | "developing" | "independent";
+  supportNeed: "high" | "moderate" | "light" | "unknown";
+  communicationReadiness: "supported" | "developing" | "independent" | "not-assessed";
+  regulationRisk: "high" | "moderate" | "low" | "unknown";
+  transitionReadiness: "supported" | "developing" | "independent" | "not-assessed";
   generalizationNeed: "high" | "moderate" | "low";
   recommendationReasons: string[];
   therapistSummary: string;
@@ -93,6 +93,10 @@ function getChildResults(assignments: HomeworkAssignment[], childId: string): Ga
   return getChildAssignments(assignments, childId)
     .flatMap(getAcceptedGameResults)
     .sort((left, right) => left.completedAt.localeCompare(right.completedAt));
+}
+
+function hasStaffConfirmedClinicalAssessment(child: Child): boolean {
+  return child.personalizationProfile.clinicalRatingHistory.some((entry) => Boolean(entry.recordedBy));
 }
 
 function getCompletedGameIds(assignments: HomeworkAssignment[], childId: string) {
@@ -157,15 +161,15 @@ function getPreferredCategoriesFromNotes(child: Child): GameCategory[] {
     matches.add("daily-living");
     matches.add("sequences");
   }
-  if (child.personalizationProfile.clinicalRatings.transitionSupport >= 4) {
+  if (hasStaffConfirmedClinicalAssessment(child) && child.personalizationProfile.clinicalRatings.transitionSupport >= 4) {
     matches.add("daily-living");
     matches.add("sequences");
   }
-  if (child.personalizationProfile.clinicalRatings.communicationSupport >= 4) {
+  if (hasStaffConfirmedClinicalAssessment(child) && child.personalizationProfile.clinicalRatings.communicationSupport >= 4) {
     matches.add("language");
     matches.add("social");
   }
-  if (child.personalizationProfile.clinicalRatings.promptDependence >= 4) {
+  if (hasStaffConfirmedClinicalAssessment(child) && child.personalizationProfile.clinicalRatings.promptDependence >= 4) {
     matches.add("matching");
     matches.add("colors-shapes");
   }
@@ -180,10 +184,13 @@ function getPreferredCategoriesFromNotes(child: Child): GameCategory[] {
 function getDifficultyForChild(child: Child, assignments: HomeworkAssignment[]): Difficulty {
   const results = getChildResults(assignments, child.id);
   const { communicationSupport, transitionSupport, promptDependence, regulationSupport } = child.personalizationProfile.clinicalRatings;
-  const averageSupportNeed = (communicationSupport + transitionSupport + promptDependence + regulationSupport) / 4;
+  const hasAssessment = hasStaffConfirmedClinicalAssessment(child);
+  const averageSupportNeed = hasAssessment
+    ? (communicationSupport + transitionSupport + promptDependence + regulationSupport) / 4
+    : null;
   if (results.length === 0) {
-    if (averageSupportNeed >= 4.2) return "easy";
-    if (averageSupportNeed <= 2.2) return child.progressionSettings.recommendedDifficulty;
+    if (averageSupportNeed !== null && averageSupportNeed >= 4.2) return "easy";
+    if (averageSupportNeed !== null && averageSupportNeed <= 2.2) return child.progressionSettings.recommendedDifficulty;
     return "easy";
   }
 
@@ -194,9 +201,9 @@ function getDifficultyForChild(child: Child, assignments: HomeworkAssignment[]):
   if (results.length >= 6 && recentAverage >= 88) difficulty = "hard";
   else if (recentAverage >= 72) difficulty = "medium";
 
-  if (averageSupportNeed >= 4.2) return "easy";
-  if (averageSupportNeed >= 3.6 && difficulty === "hard") return "medium";
-  if (promptDependence >= 4 && difficulty !== "easy") return "medium";
+  if (averageSupportNeed !== null && averageSupportNeed >= 4.2) return "easy";
+  if (averageSupportNeed !== null && averageSupportNeed >= 3.6 && difficulty === "hard") return "medium";
+  if (hasAssessment && promptDependence >= 4 && difficulty !== "easy") return "medium";
   return difficulty;
 }
 
@@ -250,6 +257,7 @@ function getProgressionStage(recommendedDifficulty: Difficulty): Personalization
 }
 
 function getSupportNeed(child: Child): ChildReadinessState["supportNeed"] {
+  if (!hasStaffConfirmedClinicalAssessment(child)) return "unknown";
   const { communicationSupport, transitionSupport, promptDependence, regulationSupport } = child.personalizationProfile.clinicalRatings;
   const averageSupportNeed = (communicationSupport + transitionSupport + promptDependence + regulationSupport) / 4;
 
@@ -259,6 +267,7 @@ function getSupportNeed(child: Child): ChildReadinessState["supportNeed"] {
 }
 
 function getCommunicationReadiness(child: Child): ChildReadinessState["communicationReadiness"] {
+  if (!hasStaffConfirmedClinicalAssessment(child)) return "not-assessed";
   const level = child.personalizationProfile.communicationLevel;
   const support = child.personalizationProfile.clinicalRatings.communicationSupport;
 
@@ -268,6 +277,7 @@ function getCommunicationReadiness(child: Child): ChildReadinessState["communica
 }
 
 function getTransitionReadiness(child: Child): ChildReadinessState["transitionReadiness"] {
+  if (!hasStaffConfirmedClinicalAssessment(child)) return "not-assessed";
   const difficulty = child.personalizationProfile.transitionDifficulty;
   const support = child.personalizationProfile.clinicalRatings.transitionSupport;
 
@@ -277,12 +287,15 @@ function getTransitionReadiness(child: Child): ChildReadinessState["transitionRe
 }
 
 function getRegulationRisk(child: Child, results: GameResult[]): ChildReadinessState["regulationRisk"] {
-  const baselineSupport = child.personalizationProfile.clinicalRatings.regulationSupport;
+  const hasAssessment = hasStaffConfirmedClinicalAssessment(child);
+  const baselineSupport = hasAssessment ? child.personalizationProfile.clinicalRatings.regulationSupport : null;
   const recentResults = results.slice(-5);
-  const lowRegulationCount = recentResults.filter((result) => (result.emotionalRegulation ?? 7) <= 4 || (result.frustrationEvents ?? 0) >= 2).length;
+  const hasObservedRegulation = recentResults.some((result) => result.emotionalRegulation != null || result.frustrationEvents != null);
+  if (baselineSupport === null && !hasObservedRegulation) return "unknown";
+  const lowRegulationCount = recentResults.filter((result) => (result.emotionalRegulation != null && result.emotionalRegulation <= 4) || (result.frustrationEvents ?? 0) >= 2).length;
 
-  if (baselineSupport >= 4 || lowRegulationCount >= 2) return "high";
-  if (baselineSupport >= 3 || lowRegulationCount >= 1) return "moderate";
+  if ((baselineSupport !== null && baselineSupport >= 4) || lowRegulationCount >= 2) return "high";
+  if ((baselineSupport !== null && baselineSupport >= 3) || lowRegulationCount >= 1) return "moderate";
   return "low";
 }
 
@@ -344,12 +357,20 @@ export function getChildReadinessState(child: Child, assignments: HomeworkAssign
     reasons.push("The child is succeeding in familiar formats, so it is time to test the same skill in new game types.");
   }
 
+  if (!hasStaffConfirmedClinicalAssessment(child)) {
+    reasons.push("No staff-confirmed clinical baseline is recorded; support-level recommendations remain provisional.");
+  }
+
   if (results.length === 0) {
-    reasons.push("There is not enough play data yet, so the system is starting with a safer baseline plan.");
+    reasons.push("There are no accepted activity results yet, so the system has no reviewed play evidence for progression.");
   }
 
   const therapistSummary =
-    stage === "stabilize"
+    !hasStaffConfirmedClinicalAssessment(child) && results.length === 0
+      ? "No staff-confirmed baseline or accepted activity results are available yet. Confirm support needs and goals before relying on progression suggestions."
+      : !hasStaffConfirmedClinicalAssessment(child)
+        ? "Accepted activity results are available, but no staff-confirmed clinical baseline is recorded. Review session context before relying on progression suggestions."
+        : stage === "stabilize"
       ? "Prioritize regulation, predictable routines, and high-support tasks before advancing challenge."
       : stage === "generalize"
         ? "Keep the skill target steady, but rotate game formats to check whether learning carries across contexts."
@@ -358,7 +379,9 @@ export function getChildReadinessState(child: Child, assignments: HomeworkAssign
           : "Build consistency with moderate support, then widen difficulty and independence gradually.";
 
   const familySummary =
-    stage === "stabilize"
+    !hasStaffConfirmedClinicalAssessment(child) && results.length === 0
+      ? "Follow the therapist’s guidance while the child explores activities at a comfortable pace."
+      : stage === "stabilize"
       ? "Keep things calm, short, and predictable this week."
       : stage === "generalize"
         ? "Use familiar encouragement while trying the skill in a few new ways."
