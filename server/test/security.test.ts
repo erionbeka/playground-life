@@ -3,6 +3,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import express, { Request, Response, NextFunction } from "express";
 import request from "supertest";
 import { createHash } from "node:crypto";
+import { config } from "../config.ts";
 
 const queryMock = vi.fn();
 const writeAuditMock = vi.fn();
@@ -44,6 +45,7 @@ function buildApp() {
 }
 
 beforeEach(() => {
+  config.RESEARCH_EXPORT_ENABLED = true;
   queryMock.mockReset();
   writeAuditMock.mockReset();
 });
