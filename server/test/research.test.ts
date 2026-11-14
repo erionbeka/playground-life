@@ -173,6 +173,10 @@ describe("Research export endpoint", () => {
 
     const res = await request(app).post("/research/export").send({ clinicId: "clinic-1" });
 
+    const childSql = String(vi.mocked(query).mock.calls[0][0]);
+    expect(childSql).not.toContain("c.notes");
+    expect(childSql).not.toContain("c.diagnosis");
+
     const metrics = res.body.gameResults[0].metrics;
     expect(metrics.observations).toBeUndefined();
     expect(metrics.trace.events[0].detail).toBeUndefined();
@@ -193,6 +197,9 @@ describe("Research export endpoint", () => {
       .send({ clinicId: "clinic-1", includeFreeText: true });
 
     expect(res.status).toBe(200);
+    const childSql = String(vi.mocked(query).mock.calls[0][0]);
+    expect(childSql).toContain("c.notes");
+    expect(childSql).toContain("c.diagnosis");
     expect(res.body.gameResults[0].metrics.observations).toEqual(["private observation"]);
     expect(res.body.gameResults[0].metrics.trace.events[0].detail).toBe("private event detail");
     expect(res.body.children[0].freeText).toBe("private caregiver note");
