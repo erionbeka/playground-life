@@ -552,6 +552,7 @@ describe("regressions", () => {
     await advance(700);
     expect(onComplete).toHaveBeenCalledTimes(1);
     const metrics = onComplete.mock.calls[0][2];
+    expect(onComplete.mock.calls[0][1]).toBeUndefined();
     expect(metrics.promptsNeeded).toBeUndefined();
     expect(metrics.trace.trials.map((trial: { prompted: boolean }) => trial.prompted)).toEqual([false, true, false]);
     expect(metrics.trace.events.some((event: { type: string }) => event.type === "instruction_replayed")).toBe(true);
@@ -697,6 +698,7 @@ describe("regressions", () => {
     await advance(1200);
 
     const metrics = onComplete.mock.calls[0][2];
+    expect(onComplete.mock.calls[0][1]).toBeUndefined();
     expect(metrics.trace.events.some((event: { type: string }) => event.type === "model_replayed")).toBe(true);
     expect(metrics.trace.trials[0].latencyMs).toBeGreaterThanOrEqual(600);
   });
@@ -735,6 +737,7 @@ describe("regressions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Choose What" }));
     await advance(1000);
 
+    expect(onComplete.mock.calls[0][1]).toBeUndefined();
     const metrics = onComplete.mock.calls[0][2];
     expect(metrics.trace.trials[0].latencyMs).toBeGreaterThanOrEqual(650);
   });
@@ -858,7 +861,7 @@ describe("regressions", () => {
     act(() => vi.advanceTimersByTime(1500));
     expect(onComplete).toHaveBeenCalledWith(
        50,
-      1,
+      undefined,
       expect.objectContaining({
         errors: 1,
         correctTrials: 1,
