@@ -186,7 +186,6 @@ export default function SentenceBuilderEngine({ game, onInteraction, onComplete 
     rec.trial({
       stimulus: [frame.lead, "___", frame.trail].filter(Boolean).join(" ").trim(),
       correct: isCorrect,
-      latencyMs: 0,
       positionIndex: options.findIndex((entry) => entry.label === option.label),
       choiceCount: options.length,
       prompted: supportLevel === "high",
