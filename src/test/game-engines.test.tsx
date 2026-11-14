@@ -1269,6 +1269,19 @@ describe("regressions", () => {
     expect(container.textContent).toContain("Plate");
   });
 
+  it("renders shadow-matching targets as silhouettes distinct from reference shapes", () => {
+    const game = allGames.find((entry) => entry.name === "Froebel Shadow Forms");
+    expect(game).toBeDefined();
+    const { container } = renderGame(game!);
+
+    const references = container.querySelectorAll('button[data-card-role="reference"]');
+    const shadows = container.querySelectorAll('button[data-card-role="shadow"]');
+    expect(references).toHaveLength(4);
+    expect(shadows).toHaveLength(4);
+    expect(references[0].querySelector('span[aria-hidden="true"]')).not.toHaveClass("brightness-0");
+    expect(shadows[0].querySelector('span[aria-hidden="true"]')).toHaveClass("brightness-0", "opacity-40");
+  });
+
   it("building shape games require the next correct piece", () => {
     const game: GameConfig = {
       id: "shape-build",
