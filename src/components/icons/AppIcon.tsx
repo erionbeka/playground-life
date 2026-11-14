@@ -141,6 +141,7 @@ export function PersonIcon({ label, avatar, size = "md" }: { label: string; avat
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
 export const therapistNavIcons: Record<string, typeof Shapes> = {
   overview: BarChart3,
   children: UsersRound,

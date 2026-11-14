@@ -4,6 +4,7 @@ import { isVoiceEnabled, setVoiceEnabled, speak } from "@/lib/speech";
 import { useState } from "react";
 import InputModeSettings from "@/components/input/InputModeSettings";
 
+// eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
 export function useVoiceToggle() {
   const [voiceOn, setVoiceOn] = useState(() => isVoiceEnabled());
   const toggle = () => {

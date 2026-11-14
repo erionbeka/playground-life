@@ -163,15 +163,14 @@ export default function PatternNextEngine({ game, onInteraction, onComplete }: P
   const adaptive = useAdaptiveSupport({ baseDelay: 5500 });
 
   const round = rounds[roundIndex];
-  const extras = POOL_EXTRA[theme] || [];
-
   const options = useMemo<string[]>(() => {
     if (!round) return [];
+    const extras = POOL_EXTRA[theme] || [];
     const baseDecoys = supportLevel === "high" ? 1 : 2;
     const decoyCount = Math.max(1, Math.min(3, baseDecoys + adaptive.distractorAdjust));
     const decoys = shuffleItems(extras.filter((symbol) => !round.unit.includes(symbol))).slice(0, decoyCount);
     return shuffleItems([round.answer, ...decoys]);
-  }, [adaptive.distractorAdjust, extras, round, supportLevel]);
+  }, [adaptive.distractorAdjust, round, supportLevel, theme]);
 
   const hintVisible = useHintLadder({
     enabled: supportLevel === "high" || adaptive.errorStreak >= 1,

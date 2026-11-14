@@ -19,6 +19,7 @@ const PARTICLE_OFFSETS = [
   { x: 30, y: -98 },
 ];
 
+// eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
 export function useBursts() {
   const [bursts, setBursts] = useState<Burst[]>([]);
   const idRef = useRef(0);
@@ -35,6 +36,7 @@ export function useBursts() {
   return { bursts, fireBurst };
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
 export function pointFromEvent(event: { clientX: number; clientY: number }, host: HTMLElement | null) {
   if (!host) return { x: 50, y: 50 };
   const rect = host.getBoundingClientRect();
@@ -93,6 +95,7 @@ export function ComboBadge({ combo }: { combo: number }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
 export function useWobble() {
   const controls = useAnimationControls();
   const { calmMode } = useSensory();
