@@ -21,11 +21,11 @@ const themeSymbols: Record<string, string[]> = {
   "musical notes": ["Do", "Re", "Mi", "Fa"],
   emotions: ["Happy", "Surprised", "Sad", "Excited"],
   actions: ["Run", "Jump", "Roll", "Walk"],
-  vehicles: ["Car", "Bike", "Train", "Rocket"],
-  foods: ["Apple", "Banana", "Berry", "Carrot"],
+  vehicles: ["Car", "Bike", "Train", "Rocket", "Bus"],
+  foods: ["Apple", "Banana", "Berry", "Carrot", "Bread"],
   seasons: ["Spring", "Summer", "Fall", "Winter"],
-  "daily routine": ["Wake", "Brush", "Dress", "Eat"],
-  "story order": ["Start", "Problem", "Magic", "Finish"],
+  "daily routine": ["Wake", "Wash", "Dress", "Eat", "Leave"],
+  "story order": ["Start", "Problem", "Try", "Solution", "Finish"],
   "morning routine": ["Wake", "Wash", "Dress", "Eat"],
   "getting dressed": ["Shirt", "Pants", "Socks", "Shoes"],
   "brushing teeth": ["Brush", "Paste", "Scrub", "Rinse"],
@@ -41,10 +41,13 @@ const themeSymbols: Record<string, string[]> = {
 
 export default function SequenceEngine({ game, onInteraction, onComplete }: Props) {
   const { supportLevel, readinessStage } = getAdaptiveGameConfig(game);
-  const length = Number(game.config.length || game.config.steps || 4);
+  const requestedLength = Number(game.config.length || game.config.steps || 4);
   const theme = String(game.config.theme || "default");
   const base = themeSymbols[theme] || themeSymbols.default;
-  const sequence = useMemo(() => Array.from({ length }, (_, index) => base[index % base.length]), [base, length]);
+  // Never repeat a theme item merely to satisfy an overlong catalog length.
+  // Some themes (for example seasons) have only four distinct concepts.
+  const length = Math.min(Math.max(1, Math.floor(requestedLength)), base.length);
+  const sequence = useMemo(() => base.slice(0, length), [base, length]);
   const [phase, setPhase] = useState<"watch" | "repeat">("watch");
   const [progress, setProgress] = useState(0);
   const [mistakes, setMistakes] = useState(0);
