@@ -405,7 +405,7 @@ describe("regressions", () => {
     const settingTable = dailyRoutines.find((game) => game.name === "Setting the Table");
     expect(settingTable).toBeDefined();
     renderGame(settingTable!);
-    await advance(3500);
+    for (let step = 0; step < 5; step += 1) await advance(700);
     expect(screen.getByText("Repeat the pattern: 0/4")).toBeInTheDocument();
   });
 
@@ -442,7 +442,7 @@ describe("regressions", () => {
     expect(speak).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Choose book" }));
     expect(speak).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("status")).toHaveTextContent(/use the sound button/i);
+    expect(screen.getByText(/Not quite\. Try again, or use the sound button/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Choose cup" }));
     await advance(700);
