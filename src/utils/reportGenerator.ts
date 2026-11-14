@@ -50,6 +50,8 @@ export function generateReport(data: ReportData) {
   y += 8;
   addText("Activity & Therapist Review Summary", 15, y, { fontSize: 14, fontStyle: "bold" });
   y += 7;
+  addText("Accepted results are app-submitted records reviewed by a therapist; acceptance does not independently verify every metric or establish clinical progress. Compare with direct observations and agreed goal criteria.", 15, y, { fontSize: 8, color: [100, 100, 100], maxWidth: 180 });
+  y += 10;
   addText(`Generated: ${new Date().toLocaleDateString()} | Child: ${data.childName} | Type: ${data.filterType}`, 15, y, { fontSize: 9, color: [120, 120, 120] });
   y += 5;
   addLine(y);
