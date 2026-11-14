@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { GameConfig } from "@/data/games";
 import { shuffleItems } from "@/lib/shuffle";
 import { emojiFor } from "@/lib/gameAssets";
+import { createSessionRecorder } from "@/lib/gameAnalytics";
+import { buildCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
+import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 
 interface Props {
   game: GameConfig;
   onInteraction: () => void;
-  onComplete: (score: number) => void;
+  onComplete: (score: number, socialScore?: number, metrics?: import("../gameCompletion").GameCompletionMetrics) => void;
 }
 
 const emojiSets: Record<string, string[]> = {
@@ -106,6 +109,13 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
   const [matchedCount, setMatchedCount] = useState(0);
   const [resolving, setResolving] = useState(false);
   const completedRef = useRef(false);
+  const [errors, setErrors] = useState(0);
+  const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
+  const { supportLevel } = getAdaptiveGameConfig(game);
+
+  useEffect(() => {
+    rec.mark();
+  }, [rec]);
 
   useEffect(() => {
     const authorList = Array.isArray(pairList) ? (pairList as string[]) : [];
@@ -117,6 +127,7 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
     setSelected([]);
     setMoves(0);
     setMatchedCount(0);
+    setErrors(0);
     setResolving(false);
     completedRef.current = false;
   }, [pairGroups, pairList, emojis, pairs, seed, cardsVisible, variant]);
@@ -141,6 +152,14 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
 
     const [firstIndex, secondIndex] = nextSelected;
     const isMatch = nextCards[firstIndex].pairId === nextCards[secondIndex].pairId;
+    rec.trial({
+      stimulus: `matching-pair:${nextCards[firstIndex].label}`,
+      correct: isMatch,
+      positionIndex: secondIndex,
+      choiceCount: cards.length,
+      prompted: false,
+      options: cards.map((entry) => entry.label),
+    });
 
     if (isMatch) {
       window.setTimeout(() => {
@@ -153,8 +172,19 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
           const updatedMatchedCount = currentMatchedCount + 1;
           if (updatedMatchedCount >= totalPairs && !completedRef.current) {
             completedRef.current = true;
-            const score = Math.max(20, 100 - Math.max(0, moves + 1 - totalPairs) * 5);
-            onComplete(Math.min(100, score));
+            const totalTrials = moves + 1;
+            const metrics = buildCompletionMetrics({
+              trials: totalTrials,
+              correctTrials: totalPairs,
+              errors,
+              masteryThreshold: masteryForSupport(supportLevel),
+              attemptsBySkill: { visualMatching: totalTrials },
+              observations: [
+                `Matched ${totalPairs} pairs in ${totalTrials} attempts.`,
+                errors > 0 ? `Made ${errors} incorrect pair attempt${errors === 1 ? "" : "s"}.` : "Matched every pair without an incorrect pair attempt.",
+              ],
+            });
+            onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
           }
           return updatedMatchedCount;
         });
@@ -164,6 +194,8 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
       return;
     }
 
+    setErrors((value) => value + 1);
+    rec.event("incorrect_response", `Selected two different cards: ${nextCards[firstIndex].label} and ${nextCards[secondIndex].label}.`);
     window.setTimeout(() => {
       setCards((currentCards) =>
         currentCards.map((entry, entryIndex) =>
@@ -199,6 +231,7 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
             disabled={resolving}
             aria-label={`${card.label} card`}
             data-pair-id={card.pairId}
+            data-card-role={card.role}
             className={`touch-target flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl border-2 text-3xl transition-all ${
               card.matched
                 ? "border-secondary bg-secondary/30"
@@ -209,7 +242,10 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
           >
             {variant === "shadow" ? (
               <>
-                <span className="text-4xl" aria-hidden="true">
+                <span
+                  className={`text-4xl ${card.role === "shadow" ? "brightness-0 opacity-40" : ""}`}
+                  aria-hidden="true"
+                >
                   {emojiFor(card.label) || card.label}
                 </span>
                 <span
@@ -258,6 +294,13 @@ function CategoryBoard({ game, onInteraction, onComplete }: Props) {
   const [status, setStatus] = useState<"idle" | "correct" | "wrong">("idle");
   const [resolving, setResolving] = useState(false);
   const completedRef = useRef(false);
+  const [errors, setErrors] = useState(0);
+  const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
+  const { supportLevel } = getAdaptiveGameConfig(game);
+
+  useEffect(() => {
+    rec.mark();
+  }, [rec]);
 
   const handleItem = (label: string) => {
     if (resolving || placed.includes(label)) return;
@@ -274,14 +317,36 @@ function CategoryBoard({ game, onInteraction, onComplete }: Props) {
 
     onInteraction();
 
-    if (item.category === category) {
+    const isCorrect = item.category === category;
+    rec.trial({
+      stimulus: `category-match:${item.label}`,
+      correct: isCorrect,
+      positionIndex: categories.indexOf(category),
+      choiceCount: categories.length,
+      prompted: false,
+      options: categories,
+    });
+
+    if (isCorrect) {
       setResolving(true);
       const updatedPlaced = [...placed, item.label];
       setPlaced(updatedPlaced);
       setStatus("correct");
       if (updatedPlaced.length >= total && !completedRef.current) {
         completedRef.current = true;
-        onComplete(100);
+        const trials = total + errors;
+        const metrics = buildCompletionMetrics({
+          trials,
+          correctTrials: total,
+          errors,
+          masteryThreshold: masteryForSupport(supportLevel),
+          attemptsBySkill: { categoryMatching: trials },
+          observations: [
+            `Placed ${total} items into ${categories.length} categories.`,
+            errors > 0 ? `Made ${errors} incorrect category choice${errors === 1 ? "" : "s"}.` : "Placed every item in the correct category on the first attempt.",
+          ],
+        });
+        onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
       }
       window.setTimeout(() => {
         setSelectedItem(null);
@@ -289,6 +354,8 @@ function CategoryBoard({ game, onInteraction, onComplete }: Props) {
         setResolving(false);
       }, 600);
     } else {
+      setErrors((value) => value + 1);
+      rec.event("incorrect_response", `Placed ${item.label} in ${category}; expected ${item.category}.`);
       setStatus("wrong");
       window.setTimeout(() => setStatus("idle"), 300);
     }

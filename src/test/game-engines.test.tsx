@@ -167,8 +167,14 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       break;
     }
     case "memory": {
-      await advance(2000);
-      fireEvent.click(screen.getAllByRole("button")[0]);
+      await advance(2500);
+      let safety = 0;
+      while (!onComplete.mock.calls.length && safety < 6) {
+        const available = screen.getAllByRole("button").filter((button) => !(button as HTMLButtonElement).disabled);
+        if (!available.length) break;
+        fireEvent.click(available[0]);
+        safety += 1;
+      }
       break;
     }
     case "choice-request": {
@@ -300,6 +306,190 @@ afterEach(() => {
 });
 
 describe("game engine smoke coverage", () => {
+  it("keeps odd-one-out choices in the same positions after an incorrect answer", () => {
+    const game: GameConfig = {
+      id: "odd-one-out-stable-options",
+      name: "Odd One Out",
+      emoji: "🔍",
+      category: "thinking",
+      engine: "odd-one-out",
+      description: "",
+      skills: ["reasoning"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "animals" },
+    };
+    const { container } = renderGame(game);
+    const before = Array.from(container.querySelectorAll('[data-testid="odd-one-out-option"]'))
+      .map((button) => button.getAttribute("data-option"));
+
+    const wrongChoice = container.querySelector('[data-testid="odd-one-out-option"][data-option="🐈"]');
+    expect(wrongChoice).toBeTruthy();
+    fireEvent.click(wrongChoice!);
+
+    const after = Array.from(container.querySelectorAll('[data-testid="odd-one-out-option"]'))
+      .map((button) => button.getAttribute("data-option"));
+    expect(after).toEqual(before);
+    expect(wrongChoice).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent(/look again/i);
+  });
+
+  it("calculates odd-one-out accuracy from all correct and incorrect choices", () => {
+    const game: GameConfig = {
+      id: "odd-one-out-evidence",
+      name: "Odd One Out",
+      emoji: "🔍",
+      category: "thinking",
+      engine: "odd-one-out",
+      description: "",
+      skills: ["reasoning"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "animals" },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    const pick = (emoji: string) => {
+      const button = Array.from(document.querySelectorAll("button")).find((entry) => entry.textContent?.trim() === emoji);
+      expect(button).toBeDefined();
+      fireEvent.click(button!);
+    };
+    pick("🐈");
+    pick("🚗");
+    pick("🍕");
+    pick("🪑");
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(75);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 4,
+      correctTrials: 3,
+      errors: 1,
+      accuracy: 75,
+      promptsNeeded: undefined,
+    }));
+  });
+
+  it("records wrong choices as errors, not adult prompts, in What's Missing", async () => {
+    const game: GameConfig = {
+      id: "whats-missing-evidence",
+      name: "What's Missing?",
+      emoji: "🔍",
+      category: "memory",
+      engine: "whats-missing",
+      description: "",
+      skills: ["visual memory"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "animals" },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    await advance(2500);
+    fireEvent.click(screen.getAllByRole("button", { name: /choice/ })[0]);
+    expect(onComplete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "choice 🐰" }));
+
+    for (let round = 1; round < 3; round += 1) {
+      await advance(2500);
+      fireEvent.click(screen.getByRole("button", { name: "choice 🐰" }));
+    }
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 4,
+      correctTrials: 3,
+      errors: 1,
+      accuracy: 75,
+      promptsNeeded: undefined,
+    }));
+  });
+
+  it("replays sound memory after repeated errors instead of marking an unplayed melody complete", async () => {
+    const game: GameConfig = {
+      id: "sound-memory-replay",
+      name: "Rainbow Sound Memory",
+      emoji: "🔔",
+      category: "memory",
+      engine: "sound-memory",
+      description: "",
+      skills: ["auditory memory"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "rainbow", startLevel: "easy" },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    await advance(2000);
+    fireEvent.click(screen.getByRole("button", { name: "bell 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "bell 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "bell 2" }));
+
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(screen.getByText(/Listen…/)).toBeInTheDocument();
+
+    await advance(2000);
+    expect(screen.getByText(/Your turn/)).toBeInTheDocument();
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it("keeps memory choices stable, allows a retry, and records the actual attempts", async () => {
+    const game: GameConfig = {
+      id: "memory-retry",
+      name: "Animal Memory Cards",
+      emoji: "🧠",
+      category: "memory",
+      engine: "memory",
+      description: "",
+      skills: ["visual memory"],
+      difficulty: "medium",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "animals", items: 4 },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+    await advance(2000);
+
+    const firstOptions = screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
+    const wrong = screen.getAllByRole("button").find((button) => button.getAttribute("aria-label") !== "Choose rabbit");
+    expect(wrong).toBeDefined();
+    fireEvent.click(wrong!);
+
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent(/try another picture/i);
+    expect(wrong).toBeDisabled();
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(firstOptions);
+
+    fireEvent.click(screen.getByRole("button", { name: "Choose rabbit" }));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][1]).toBeUndefined();
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 2,
+      correctTrials: 1,
+      errors: 1,
+      accuracy: 50,
+      trace: expect.objectContaining({
+        trials: expect.arrayContaining([
+          expect.objectContaining({ correct: false, prompted: false }),
+          expect.objectContaining({ correct: true, prompted: false }),
+        ]),
+      }),
+    }));
+  });
+
   for (const game of allGames) {
     it(`completes ${game.id} ${game.name}`, async () => {
       const { container, onComplete } = renderGame(game);
@@ -514,7 +704,7 @@ describe("regressions", () => {
     expect(settingTable).toBeDefined();
     renderGame(settingTable!);
     for (let step = 0; step < 5; step += 1) await advance(700);
-    expect(screen.getByText("Repeat the pattern: 0/4")).toBeInTheDocument();
+    expect(screen.getByText("Step 1 of 4")).toBeInTheDocument();
   });
 
   it("reads each direction once and only repeats it when the sound button is pressed", async () => {
@@ -592,7 +782,46 @@ describe("regressions", () => {
       fireEvent.click(screen.getByRole("button", { name: token }));
     }
 
-    expect(onComplete).toHaveBeenCalledWith(100);
+    expect(onComplete.mock.calls[0][0]).toBe(100);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 3,
+      correctTrials: 3,
+      errors: 0,
+      accuracy: 100,
+    }));
+  });
+
+  it("counts every repeated matching target in recognition activities", () => {
+    const game: GameConfig = {
+      id: "triangle-hunt-repeated-targets",
+      name: "Triangle Hunt",
+      emoji: "🔺",
+      category: "colors-shapes",
+      engine: "recognition",
+      description: "",
+      skills: ["shape recognition"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "triangle hunt" },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    fireEvent.click(screen.getByRole("button", { name: "Square" }));
+    for (const triangle of screen.getAllByRole("button", { name: "Triangle" })) {
+      fireEvent.click(triangle);
+    }
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(75);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 4,
+      correctTrials: 3,
+      errors: 1,
+      accuracy: 75,
+    }));
   });
 
   it("sorting keeps a stable deck order while the player advances", () => {
@@ -651,6 +880,55 @@ describe("regressions", () => {
   });
 
 
+  it("records sorting retries and reports observed accuracy to therapist review", () => {
+    const game: GameConfig = {
+      id: "sorting-evidence",
+      name: "Sort Farm vs City",
+      emoji: "📦",
+      category: "sorting",
+      engine: "sorting",
+      description: "",
+      skills: ["categorization"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { categories: ["Farm", "City"] },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    const first = screen.getByTestId("sorting-current-item");
+    const firstCorrect = Number(first.getAttribute("data-category-index"));
+    fireEvent.click(screen.getByTestId(`sorting-category-${firstCorrect === 0 ? 1 : 0}`));
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent(/not quite/i);
+    fireEvent.click(screen.getByTestId(`sorting-category-${firstCorrect}`));
+
+    let safety = 0;
+    while (!onComplete.mock.calls.length && safety < 10) {
+      const current = screen.getByTestId("sorting-current-item");
+      const correctCategory = Number(current.getAttribute("data-category-index"));
+      fireEvent.click(screen.getByTestId(`sorting-category-${correctCategory}`));
+      safety += 1;
+    }
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][1]).toBeUndefined();
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 9,
+      correctTrials: 8,
+      errors: 1,
+      accuracy: 89,
+      trace: expect.objectContaining({
+        trials: expect.arrayContaining([
+          expect.objectContaining({ correct: false, prompted: false }),
+          expect.objectContaining({ correct: true, prompted: false }),
+        ]),
+      }),
+    }));
+  });
+
   it("sorting does not advance or award success for an incorrect category", () => {
     const game: GameConfig = {
       id: "sorting-correction",
@@ -682,6 +960,40 @@ describe("regressions", () => {
 
     fireEvent.click(screen.getByTestId(`sorting-category-${correctCategory}`));
     expect(screen.getByTestId("sorting-current-item").textContent).not.toBe(initialItem);
+  });
+
+  it("includes incorrect pattern choices in therapist accuracy", () => {
+    const game: GameConfig = {
+      id: "pattern-next-evidence",
+      name: "What Comes Next?",
+      emoji: "🔮",
+      category: "thinking",
+      engine: "pattern-next",
+      description: "",
+      skills: ["pattern prediction"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "colors" },
+    };
+    const onComplete = vi.fn();
+    const view = renderGame(game, onComplete);
+
+    fireEvent.click(view.container.querySelectorAll("button")[0]);
+    fireEvent.click(Array.from(view.container.querySelectorAll("button")).find((button) => button.textContent?.trim() === "🔴")!);
+    fireEvent.click(Array.from(view.container.querySelectorAll("button")).find((button) => button.textContent?.trim() === "🟡")!);
+    fireEvent.click(Array.from(view.container.querySelectorAll("button")).find((button) => button.textContent?.trim() === "🟣")!);
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(75);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 4,
+      correctTrials: 3,
+      errors: 1,
+      accuracy: 75,
+      promptsNeeded: 1,
+    }));
   });
 
   it("records a replayed echoic model before measuring the next response", async () => {
@@ -807,6 +1119,53 @@ describe("regressions", () => {
     expect(new Set(symbols).size).toBe(symbols.length);
   });
 
+  it("records sequence errors and the child's successful repetitions", async () => {
+    const game = allGames.find((entry) => entry.name === "Seasons Sequence");
+    expect(game).toBeDefined();
+    const onComplete = vi.fn();
+    renderGame(game!, onComplete);
+
+    // Flush each reveal timer separately so React can schedule the next effect.
+    for (let step = 0; step < 5; step += 1) {
+      await advance(700);
+    }
+    fireEvent.click(screen.getByRole("button", { name: /Fall/ }));
+    expect(onComplete).not.toHaveBeenCalled();
+
+    for (const symbol of ["Spring", "Summer", "Fall", "Winter"]) {
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(symbol) }));
+    }
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][1]).toBeUndefined();
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 5,
+      correctTrials: 4,
+      errors: 1,
+      accuracy: 80,
+    }));
+  });
+
+  it("falls back to a valid sequence length when catalog configuration is malformed", () => {
+    const game: GameConfig = {
+      id: "sequence-invalid-length",
+      name: "Color Sequence",
+      emoji: "🎨",
+      category: "sequences",
+      engine: "sequence",
+      description: "",
+      skills: ["sequencing"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "colors", length: "not-a-number" },
+    };
+    renderGame(game);
+
+    expect(screen.getAllByTestId("sequence-symbol")).toHaveLength(4);
+  });
+
   it("uses the four real seasons instead of repeating spring as a fifth item", () => {
     const game = allGames.find((entry) => entry.name === "Seasons Sequence");
     expect(game).toBeDefined();
@@ -815,6 +1174,49 @@ describe("regressions", () => {
     const symbols = screen.getAllByTestId("sequence-symbol").map((node) => node.getAttribute("data-sequence-symbol"));
     expect(symbols).toEqual(["Spring", "Summer", "Fall", "Winter"]);
     expect(new Set(symbols).size).toBe(symbols.length);
+  });
+
+  it("records category-matching errors and successful placements for therapist review", async () => {
+    const source = allGames.find((entry) => entry.name === "Category Match: Farm & City");
+    expect(source).toBeDefined();
+    const game: GameConfig = { ...source!, config: { ...source!.config, cardsVisible: 5 } };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cow card" }));
+    fireEvent.click(screen.getByRole("button", { name: "City category" }));
+    expect(onComplete).not.toHaveBeenCalled();
+    await advance(350);
+    fireEvent.click(screen.getByRole("button", { name: "Farm category" }));
+    await advance(650);
+
+    for (const [label, category] of [
+      ["Pig", "Farm"],
+      ["Tractor", "Farm"],
+      ["Bus", "City"],
+      ["Train", "City"],
+    ]) {
+      fireEvent.click(screen.getByRole("button", { name: `${label} card` }));
+      fireEvent.click(screen.getByRole("button", { name: `${category} category` }));
+      await advance(650);
+    }
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(83);
+    expect(onComplete.mock.calls[0][1]).toBeUndefined();
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 6,
+      correctTrials: 5,
+      errors: 1,
+      accuracy: 83,
+      promptsNeeded: undefined,
+      trace: expect.objectContaining({
+        trials: expect.arrayContaining([
+          expect.objectContaining({ correct: false, prompted: false }),
+          expect.objectContaining({ correct: true, prompted: false }),
+        ]),
+      }),
+    }));
   });
 
   it("shows picture symbols beside labels in category-matching cards", () => {
@@ -915,6 +1317,99 @@ describe("regressions", () => {
       expect(labelNode.parentElement?.textContent).toContain(emoji);
     }
     expect(container.textContent).toContain("Plate");
+  });
+
+  it("renders shadow-matching targets as silhouettes distinct from reference shapes", () => {
+    const game = allGames.find((entry) => entry.name === "Froebel Shadow Forms");
+    expect(game).toBeDefined();
+    const { container } = renderGame(game!);
+
+    const references = container.querySelectorAll('button[data-card-role="reference"]');
+    const shadows = container.querySelectorAll('button[data-card-role="shadow"]');
+    expect(references).toHaveLength(4);
+    expect(shadows).toHaveLength(4);
+    expect(references[0].querySelector('span[aria-hidden="true"]')).not.toHaveClass("brightness-0");
+    expect(shadows[0].querySelector('span[aria-hidden="true"]')).toHaveClass("brightness-0", "opacity-40");
+  });
+
+  it("keeps the correct listening symbol available in a reduced high-support choice field", async () => {
+    const game: GameConfig = {
+      id: "listen-high-support-target",
+      name: "Listen Target",
+      emoji: "👂",
+      category: "language",
+      engine: "listen",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: {
+        supportLevel: "high",
+        rounds: 1,
+        directions: [{
+          say: "Touch the cup",
+          steps: ["cup"],
+          options: [
+            { label: "ball", emoji: "⚽" },
+            { label: "shoe", emoji: "👟" },
+            { label: "cup", emoji: "🥤" },
+          ],
+        }],
+      },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    expect(screen.getByTestId("listen-options").querySelectorAll("button")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Choose cup" }));
+    await advance(1100);
+
+    expect(onComplete).toHaveBeenCalledWith(
+      100,
+      undefined,
+      expect.objectContaining({ trials: 1, correctTrials: 1, errors: 0 }),
+    );
+  });
+
+  it("records only answered flexible-thinking scenarios when the child chooses to stop", () => {
+    const game: GameConfig = {
+      id: "flexible-early-stop-evidence",
+      name: "When Plans Change",
+      emoji: "🔀",
+      category: "social",
+      engine: "flexible",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: true,
+      supportsMultiplayer: false,
+      config: { theme: "plan-b", scenarioCount: 2, supportLevel: "high" },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    fireEvent.click(screen.getByRole("button", { name: "give space" }));
+    fireEvent.click(screen.getByRole("button", { name: "I need to stop" }));
+
+    expect(onComplete).toHaveBeenCalledWith(
+      100,
+      undefined,
+      expect.objectContaining({
+        trials: 1,
+        correctTrials: 1,
+        errors: 0,
+        attemptsBySkill: { "flexible-thinking": 1, "self-advocacy": 1 },
+        observations: expect.arrayContaining([
+          expect.stringContaining("Completed 1 of 2 changed-plan scenarios"),
+        ]),
+        trace: expect.objectContaining({
+          trials: [expect.objectContaining({ correct: true, stimulus: expect.stringContaining("blocks") })],
+        }),
+      }),
+    );
   });
 
   it("building shape games require the next correct piece", () => {

@@ -164,12 +164,18 @@ export default function OddOneOutEngine({ game, onInteraction, onComplete }: Pro
   });
   const row = rounds[roundIndex];
 
+  const optionsByRoundRef = useRef(new Map<number, string[]>());
   const options = useMemo(() => {
     if (!row) return [];
+    const existing = optionsByRoundRef.current.get(roundIndex);
+    if (existing) return existing;
+
     const baseGroupSize = supportLevel === "high" ? 2 : 3;
     const groupSize = Math.max(2, baseGroupSize + Math.min(0, adaptive.distractorAdjust));
-    return shuffleItems([...row.group.slice(0, groupSize), row.odd]);
-  }, [adaptive.distractorAdjust, row, supportLevel]);
+    const nextOptions = shuffleItems([...row.group.slice(0, groupSize), row.odd]);
+    optionsByRoundRef.current.set(roundIndex, nextOptions);
+    return nextOptions;
+  }, [adaptive.distractorAdjust, roundIndex, row, supportLevel]);
 
   useEffect(() => {
     speak("Which one does not belong?");
@@ -203,19 +209,19 @@ export default function OddOneOutEngine({ game, onInteraction, onComplete }: Pro
       if (nextRound >= rounds.length) {
         if (completedRef.current) return;
         completedRef.current = true;
-        const score = Math.max(60, 100 - prompts * 15);
-        onComplete(score, undefined, withTrace(rec, buildCompletionMetrics({
-          trials: rounds.length,
+        const metrics = buildCompletionMetrics({
+          trials: rounds.length + prompts,
           correctTrials: rounds.length,
           errors: prompts,
-          promptsNeeded: prompts,
           masteryThreshold: masteryForSupport(supportLevel),
-          attemptsBySkill: { reasoning: rounds.length, categorization: rounds.length },
+          attemptsBySkill: { reasoning: rounds.length + prompts, categorization: rounds.length + prompts },
           observations: [
             `Solved all ${rounds.length} odd-one-out puzzles.`,
-            prompts > 0 ? `Needed ${prompts} gentle retry prompt${prompts === 1 ? "" : "s"} before finding the difference.` : "Found every different item on the first try.",
+            prompts > 0 ? `Made ${prompts} incorrect choice${prompts === 1 ? "" : "s"} before finding the difference.` : "Found every different item on the first try.",
+            "The game provided a spoken retry cue after incorrect choices; adult prompting was not separately recorded.",
           ],
-        })));
+        });
+        onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
         return;
       }
       setRoundIndex(nextRound);
@@ -244,7 +250,7 @@ export default function OddOneOutEngine({ game, onInteraction, onComplete }: Pro
     <div className="mx-auto max-w-lg text-center">
       <LearningLabel game={game} />
       <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-primary">Odd One Out · Thinking</p>
-      <p className="mb-2 text-sm font-semibold text-foreground">{feedback}</p>
+      <p id="odd-one-out-feedback" className="mb-2 text-sm font-semibold text-foreground" role="status" aria-live="polite">{feedback}</p>
 
       <div ref={boardRef} className="relative rounded-[2rem] border border-border bg-gradient-to-br from-sky-50/80 to-violet-50/70 p-6 shadow-sm">
         <div className="mb-4 flex items-center justify-between">
@@ -264,6 +270,10 @@ export default function OddOneOutEngine({ game, onInteraction, onComplete }: Pro
                 whileTap={{ scale: 0.92 }}
                 onClick={() => handlePick(option)}
                 disabled={dimmed}
+                aria-label={`Choose ${option}`}
+                aria-describedby="odd-one-out-feedback"
+                data-testid="odd-one-out-option"
+                data-option={option}
                 className={`touch-target aspect-square rounded-3xl border-2 bg-card text-6xl shadow-sm transition-colors ${
                   hintVisible && option === row.odd && !dimmed
                     ? "animate-pulse border-amber-400 ring-4 ring-amber-300/60"

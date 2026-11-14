@@ -1,15 +1,17 @@
-import { useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { GameConfig } from "@/data/games";
 import { shuffleItems } from "@/lib/shuffle";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import LearningLabel from "../LearningLabel";
 import RoundProgress from "../RoundProgress";
 import { speak } from "@/lib/speech";
+import { createSessionRecorder } from "@/lib/gameAnalytics";
+import { buildCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
 
 interface Props {
   game: GameConfig;
   onInteraction: () => void;
-  onComplete: (score: number) => void;
+  onComplete: (score: number, socialScore?: number, metrics?: import("../gameCompletion").GameCompletionMetrics) => void;
 }
 
 const themeTargets: Record<string, { target: string; items: string[]; correctItems: string[] }> = {
@@ -46,16 +48,27 @@ export default function RecognitionEngine({ game, onInteraction, onComplete }: P
     return effective.correctItems;
   }, [effective.correctItems, personalized, supportLevel]);
   const correctSet = useMemo(() => new Set(correctItems), [correctItems]);
+  const targetItems = useMemo(
+    () => effective.items.filter((item) => correctSet.has(item)),
+    [correctSet, effective.items]
+  );
   const pool = useMemo(() => {
-    const wrongItems = effective.items.filter((item) => !effective.correctItems.includes(item));
+    const wrongItems = effective.items.filter((item) => !correctSet.has(item));
     const wrongLimit = personalized && supportLevel === "high" ? 2 : wrongItems.length;
-    return shuffleItems([...correctItems, ...wrongItems.slice(0, wrongLimit)]);
-  }, [correctItems, effective.correctItems, effective.items, personalized, supportLevel]);
+    return shuffleItems([...targetItems, ...wrongItems.slice(0, wrongLimit)]);
+  }, [correctSet, effective.items, personalized, supportLevel, targetItems]);
 
-  const totalCorrect = correctItems.length;
+  const totalCorrect = targetItems.length;
   const [selected, setSelected] = useState<number[]>([]);
   const [correctCount, setCorrectCount] = useState(0);
   const [mistakes, setMistakes] = useState(0);
+  const [feedback, setFeedback] = useState("Select all the matching items.");
+  const completedRef = useRef(false);
+  const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
+
+  useEffect(() => {
+    rec.mark();
+  }, [rec]);
 
   const handlePick = (index: number, value: string) => {
     if (selected.includes(index)) return;
@@ -69,10 +82,39 @@ export default function RecognitionEngine({ game, onInteraction, onComplete }: P
     setSelected(nextSelected);
     setCorrectCount(nextCorrect);
     setMistakes(nextMistakes);
+    rec.trial({
+      stimulus: "recognition:" + theme + ":" + value,
+      correct: isCorrect,
+      positionIndex: index,
+      choiceCount: pool.length,
+      prompted: false,
+      options: pool,
+    });
+    rec.mark();
 
-    if (nextCorrect >= totalCorrect) {
-      const score = Math.max(40, 100 - nextMistakes * 20);
-      onComplete(score);
+    if (!isCorrect) {
+      setFeedback("That one does not match. Keep looking.");
+      rec.event("incorrect_response", "Selected a non-target item.");
+      return;
+    }
+
+    setFeedback("Yes, that matches.");
+    if (nextCorrect >= totalCorrect && !completedRef.current) {
+      completedRef.current = true;
+      const trials = nextCorrect + nextMistakes;
+      const metrics = buildCompletionMetrics({
+        trials,
+        correctTrials: nextCorrect,
+        errors: nextMistakes,
+        masteryThreshold: masteryForSupport(supportLevel),
+        attemptsBySkill: { listenerResponding: trials, visualDiscrimination: trials },
+        observations: [
+          "Selected all " + totalCorrect + " target items from " + pool.length + " choices.",
+          nextMistakes > 0 ? "Selected " + nextMistakes + " non-target item" + (nextMistakes === 1 ? "" : "s") + " before completing the activity." : "Selected every target without selecting a non-target item.",
+          supportLevel === "high" || supportLevel === "moderate" ? "Visual star cues were displayed on target items." : "No visual target cue was displayed.",
+        ],
+      });
+      onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
     }
   };
 
@@ -97,6 +139,7 @@ export default function RecognitionEngine({ game, onInteraction, onComplete }: P
         </button>
       </div>
 
+      <p role="status" aria-live="polite" className="mb-3 text-sm text-muted-foreground">{feedback}</p>
       <div className="grid grid-cols-3 gap-3">
         {pool.map((item, index) => {
           const isSelected = selected.includes(index);

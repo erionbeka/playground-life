@@ -30,6 +30,15 @@ describe("validateAuthoredGame", () => {
   it("rejects matching pairList outside 2-12", () => {
     expect(validateAuthoredGame({ ...base, config: { pairList: ["🦕"] } })).toContain("pairList");
   });
+
+  it("rejects duplicate matching labels because identical cards cannot be distinguished", () => {
+    expect(validateAuthoredGame({ ...base, config: { pairList: ["Apple", "apple", "Pear"] } })).toContain("pairList");
+    expect(validateAuthoredGame({ ...base, config: { pairList: ["Apple", " Apple ", "Pear"] } })).toContain("pairList");
+  });
+
+  it("rejects blank matching labels", () => {
+    expect(validateAuthoredGame({ ...base, config: { pairList: ["🦕", "   "] } })).toContain("pairList");
+  });
   it("rejects odd memory cardItems", () => {
     expect(
       validateAuthoredGame({ ...base, engine: "memory", config: { cardItems: ["a", "b", "c"] } })

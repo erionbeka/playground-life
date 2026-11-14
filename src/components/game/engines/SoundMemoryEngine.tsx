@@ -52,7 +52,9 @@ const BELL_SETS: Record<string, { label: string; bells: Bell[] }> = {
   },
 };
 
-type Phase = "listen" | "repeat" | "handover";
+type Phase = "listen" | "repeat";
+
+const EMPTY_SEQUENCE: number[] = [];
 
 export default function SoundMemoryEngine({ game, onInteraction, onComplete }: Props) {
   const theme = String(game.config.theme || "rainbow");
@@ -79,7 +81,8 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
   const [playIndex, setPlayIndex] = useState(-1);
   const [inputIndex, setInputIndex] = useState(0);
   const [litBell, setLitBell] = useState<number | null>(null);
-  const [prompts, setPrompts] = useState(0);
+  const [totalErrors, setTotalErrors] = useState(0);
+  const [replayCount, setReplayCount] = useState(0);
   const [errorsThisRound, setErrorsThisRound] = useState(0);
   const [combo, setCombo] = useState(0);
   const comboRef = useRef(0);
@@ -88,7 +91,7 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
   const { playTone, playHitSound, playMissSound } = useGameAudio();
   const { controls, wobble } = useWobble();
 
-  const sequence = sequences[roundIndex] || [];
+  const sequence = sequences[roundIndex] ?? EMPTY_SEQUENCE;
 
   useEffect(() => {
     if (!sequence.length) return;
@@ -97,6 +100,10 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
     setErrorsThisRound(0);
 
     let index = 0;
+    const timers: number[] = [];
+    const schedule = (callback: () => void, delay: number) => {
+      timers.push(window.setTimeout(callback, delay));
+    };
     const stepMs = supportLevel === "high" ? 750 : 600;
     const playStep = () => {
       if (index >= sequence.length) {
@@ -109,57 +116,44 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
       setPlayIndex(index);
       setLitBell(sequence[index]);
       playTone({ frequency: set.bells[sequence[index]].frequency, duration: 0.28, volume: 0.05, type: "triangle" });
-      window.setTimeout(() => setPlayIndex(-1), stepMs * 0.6);
+      schedule(() => setPlayIndex(-1), stepMs * 0.6);
       index += 1;
-      window.setTimeout(playStep, stepMs);
+      schedule(playStep, stepMs);
     };
-    speak(`Listen to ${sequence.length} notes.`);
-    window.setTimeout(playStep, 500);
+    speak("Listen to " + sequence.length + " notes.");
+    rec.mark();
+    schedule(playStep, 500);
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rec, roundIndex]);
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [rec, replayCount, roundIndex, sequence, set.bells, supportLevel, playTone]);
 
-  const finishSequence = useCallback(
-    (prompted: boolean) => {
-      rec.trial({
-        stimulus: `melody:${theme}#${roundIndex}:${sequence.length}`,
-        correct: true,
-        prompted,
+  const finishSequence = useCallback(() => {
+    rec.trial({
+      stimulus: "melody:" + theme + "#" + roundIndex + ":" + sequence.length,
+      correct: true,
+      prompted: false,
+    });
+    comboRef.current += 1;
+    setCombo(comboRef.current);
+    if (roundIndex + 1 >= sequences.length) {
+      if (completedRef.current) return;
+      completedRef.current = true;
+      const metrics = buildCompletionMetrics({
+        trials: sequences.length + totalErrors,
+        correctTrials: sequences.length,
+        errors: totalErrors,
+        masteryThreshold: masteryForSupport(supportLevel),
+        attemptsBySkill: { "auditory-memory": sequences.length, sequencing: sequences.length },
+        observations: [
+          "Replayed " + sequences.length + " tone melodies (longest " + Math.max(...sequences.map((s) => s.length)) + " notes).",
+          totalErrors > 0 ? "Made " + totalErrors + " incorrect note attempts across the melodies." : "Replayed every melody without an incorrect note attempt.",
+        ],
       });
-      adaptiveRecord(prompted);
-      if (roundIndex + 1 >= sequences.length) {
-        if (completedRef.current) return;
-        completedRef.current = true;
-        const score = Math.max(60, 100 - prompts * 12);
-        onComplete(score, undefined, withTrace(rec, buildCompletionMetrics({
-          trials: sequences.length + prompts,
-          correctTrials: sequences.length,
-          errors: prompts,
-          promptsNeeded: prompts,
-          masteryThreshold: masteryForSupport(supportLevel),
-          attemptsBySkill: { "auditory-memory": sequences.length, sequencing: sequences.length },
-          observations: [
-            `Replayed ${sequences.length} tone melodies (longest ${Math.max(...sequences.map((s) => s.length))} notes).`,
-            prompted ? "Some melodies were handed over note-by-note after retries." : "Replayed every melody independently.",
-          ],
-        })));
-        return;
-      }
-      setCombo((value) => value + 1);
-      setRoundIndex((value) => value + 1);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [onComplete, prompts, rec, roundIndex, sequences, supportLevel, theme]
-  );
-
-  function adaptiveRecord(prompted: boolean) {
-    if (!prompted) {
-      comboRef.current += 1;
-      setCombo(comboRef.current);
-    } else {
-      setPrompts((value) => value + 1);
+      onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
+      return;
     }
-  }
+    setRoundIndex((value) => value + 1);
+  }, [onComplete, rec, roundIndex, sequence.length, sequences, supportLevel, theme, totalErrors]);
 
   const handleBellTap = (bellIndex: number) => {
     if (phase !== "repeat") return;
@@ -173,7 +167,7 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
       const next = inputIndex + 1;
       if (next >= sequence.length) {
         playHitSound(comboRef.current + 1);
-        finishSequence(errorsThisRound > 0);
+        finishSequence();
       } else {
         setInputIndex(next);
       }
@@ -189,14 +183,12 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
     playMissSound();
     const nextErrors = errorsThisRound + 1;
     setErrorsThisRound(nextErrors);
+    setTotalErrors((value) => value + 1);
     setInputIndex(0);
     if (nextErrors >= 3) {
-      setPhase("handover");
-      speak("Let me show you the melody. Listen and watch.");
-      window.setTimeout(() => {
-        setPrompts((value) => value + 1);
-        finishSequence(true);
-      }, 1200);
+      rec.event("sequence_replayed", "The tone sequence was replayed after three incorrect attempts.");
+      speak("Listen to the melody again.");
+      setReplayCount((value) => value + 1);
     } else {
       speak("Listen again in your head, then try my melody with me.");
     }
@@ -241,7 +233,7 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
         </motion.div>
 
         <p className="mt-5 text-center text-xs font-semibold text-muted-foreground">
-          {phase === "listen" ? "👂 Listen…" : phase === "handover" ? "🤝 Watch my fingers…" : "🎶 Your turn — tap the melody"}
+          {phase === "listen" ? "👂 Listen…" : "🎶 Your turn — tap the melody"}
         </p>
       </div>
     </div>
