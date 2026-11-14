@@ -70,7 +70,6 @@ function queueExportQueries(resultRows = [acceptedResult]) {
   vi.mocked(query)
     .mockResolvedValueOnce({ rows: [child] } as unknown as Awaited<ReturnType<typeof query>>)
     .mockResolvedValueOnce({ rows: resultRows } as unknown as Awaited<ReturnType<typeof query>>)
-    .mockResolvedValueOnce({ rows: [child] } as unknown as Awaited<ReturnType<typeof query>>)
     .mockResolvedValueOnce({ rows: [{ id: "44444444-4444-4444-8444-444444444444" }] } as unknown as Awaited<ReturnType<typeof query>>);
 }
 
