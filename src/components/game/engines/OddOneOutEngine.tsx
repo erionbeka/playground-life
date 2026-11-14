@@ -25,6 +25,7 @@ interface OddRow {
   reason: string;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
 export const ODD_SETS: Record<string, OddRow[]> = {
   animals: [
     { group: ["🐕", "🐈", "🐇"], odd: "🚗", reason: "a car is not an animal" },
