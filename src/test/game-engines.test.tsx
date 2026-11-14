@@ -668,6 +668,52 @@ describe("regressions", () => {
     expect(screen.getByTestId("sorting-current-item").textContent).not.toBe(initialItem);
   });
 
+  it("loads question-word prompts for the Question Starters catalog game", () => {
+    const game = allGames.find((entry) => entry.name === "Question Starters");
+    expect(game).toBeDefined();
+    renderGame(game!);
+
+    expect(screen.getByText("___ is your name?")).toBeInTheDocument();
+    expect(screen.getByTestId("intraverbal-options")).toHaveAttribute("data-correct-answer", "What");
+    expect(screen.getByRole("button", { name: "Choose What" })).toBeInTheDocument();
+    expect(screen.queryByText("Twinkle, twinkle, little ___")).toBeNull();
+  });
+
+  it("loads rhyme-completion prompts for the Rhyming Fun catalog game", () => {
+    const game = allGames.find((entry) => entry.name === "Rhyming Fun");
+    expect(game).toBeDefined();
+    renderGame(game!);
+
+    expect(screen.getByText("The cat sat on the ___")).toBeInTheDocument();
+    expect(screen.getByTestId("intraverbal-options")).toHaveAttribute("data-correct-answer", "mat");
+    expect(screen.getByRole("button", { name: "Choose mat" })).toBeInTheDocument();
+    expect(screen.queryByText("Twinkle, twinkle, little ___")).toBeNull();
+  });
+
+  it("ignores malformed authored intraverbal prompts instead of presenting an impossible answer", () => {
+    const game: GameConfig = {
+      id: "invalid-intraverbal-prompt",
+      name: "Question Starters",
+      emoji: "💬",
+      category: "language",
+      engine: "intraverbal",
+      description: "",
+      skills: ["language"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: {
+        theme: "question starters",
+        prompts: [{ prompt: "___ is your name?", answer: "What", options: [{ label: "Where", emoji: "📍" }, { label: "Who", emoji: "👤" }] }],
+      },
+    };
+    renderGame(game);
+
+    expect(screen.getByTestId("intraverbal-options")).toHaveAttribute("data-correct-answer", "What");
+    expect(screen.getByRole("button", { name: "Choose What" })).toBeInTheDocument();
+  });
+
   it("sentence builder retries incorrect symbols and records only the authored answer as correct", () => {
     const game: GameConfig = {
       id: "sentence-correction",
