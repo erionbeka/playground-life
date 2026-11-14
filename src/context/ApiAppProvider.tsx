@@ -271,6 +271,9 @@ function mapGoalEvidence(row: Record<string, unknown>): TherapyGoalEvidence {
     summary: String(row.summary || ""),
     actorRole: row.actor_role === "admin" || row.actor_role === "therapist" ? row.actor_role : undefined,
     gameResultId: typeof row.game_result_id === "string" ? row.game_result_id : undefined,
+    linkedGameId: typeof row.linked_game_id === "string" ? row.linked_game_id : undefined,
+    linkedGameScore: typeof row.linked_game_score === "number" ? row.linked_game_score : undefined,
+    linkedGameCompletedAt: typeof row.linked_game_completed_at === "string" ? row.linked_game_completed_at : undefined,
     createdAt: String(row.created_at || row.createdAt || ""),
   };
 }
