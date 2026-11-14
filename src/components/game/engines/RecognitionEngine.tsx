@@ -1,4 +1,4 @@
-import { useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { GameConfig } from "@/data/games";
 import { shuffleItems } from "@/lib/shuffle";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
@@ -48,19 +48,27 @@ export default function RecognitionEngine({ game, onInteraction, onComplete }: P
     return effective.correctItems;
   }, [effective.correctItems, personalized, supportLevel]);
   const correctSet = useMemo(() => new Set(correctItems), [correctItems]);
+  const targetItems = useMemo(
+    () => effective.items.filter((item) => correctSet.has(item)),
+    [correctSet, effective.items]
+  );
   const pool = useMemo(() => {
-    const wrongItems = effective.items.filter((item) => !effective.correctItems.includes(item));
+    const wrongItems = effective.items.filter((item) => !correctSet.has(item));
     const wrongLimit = personalized && supportLevel === "high" ? 2 : wrongItems.length;
-    return shuffleItems([...correctItems, ...wrongItems.slice(0, wrongLimit)]);
-  }, [correctItems, effective.correctItems, effective.items, personalized, supportLevel]);
+    return shuffleItems([...targetItems, ...wrongItems.slice(0, wrongLimit)]);
+  }, [correctSet, effective.items, personalized, supportLevel, targetItems]);
 
-  const totalCorrect = correctItems.length;
+  const totalCorrect = targetItems.length;
   const [selected, setSelected] = useState<number[]>([]);
   const [correctCount, setCorrectCount] = useState(0);
   const [mistakes, setMistakes] = useState(0);
   const [feedback, setFeedback] = useState("Select all the matching items.");
   const completedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
+
+  useEffect(() => {
+    rec.mark();
+  }, [rec]);
 
   const handlePick = (index: number, value: string) => {
     if (selected.includes(index)) return;
@@ -82,6 +90,7 @@ export default function RecognitionEngine({ game, onInteraction, onComplete }: P
       prompted: false,
       options: pool,
     });
+    rec.mark();
 
     if (!isCorrect) {
       setFeedback("That one does not match. Keep looking.");
