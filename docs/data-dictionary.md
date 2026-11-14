@@ -210,9 +210,9 @@ interface AdaptationDecision {
 
 ### 5.2 Inclusion and review rules
 
-- A child is eligible only when `research_consent=true`, a consent version is recorded, and `research_consent_at` is present.
-- Game-result exports include only rows with `review_status='accepted'`. Pending, rejected, correction-requested, and legacy-unreviewed records are excluded.
-- Each result carries its `gameId`, review status, submitter role, de-identified submission/assignment identifiers, and age at the session completion date.
+- A child is eligible only when `research_consent=true`, a consent version is recorded, and `research_consent_at` is present. Results completed before the currently recorded consent timestamp are excluded.
+- Game-result exports include only rows with `review_status='accepted'` and a matching append-only accepted review record. Pending, rejected, correction-requested, and legacy-unreviewed records are excluded.
+- Each result carries its `gameId`, review status, submitter role, accepting staff role/time, de-identified submission/assignment identifiers, and age at the session completion date.
 - Acceptance means a staff member reviewed the app-submitted record; it does not independently verify every metric or establish clinical progress.
 
 ### 5.3 De-identification and free-text rules
@@ -222,7 +222,7 @@ interface AdaptationDecision {
 | `children.id` / `game_results.child_id` | `participantId` | Stable HMAC-SHA256 under the server-held `RESEARCH_KEY` |
 | `game_results.assignment_id` | `assignmentId` | HMAC-SHA256 under the same server-held key, with an assignment prefix |
 | `game_results.submission_id` | `submissionId` | HMAC-SHA256 under the same server-held key, with a submission prefix |
-| `game_results.game_id` | `gameId` | Catalog activity identifier |
+| `game_results.game_id` | `gameId` | Catalog activity identifier |\n| `game_result_reviews` accepted decision | `reviewedByRole` / `reviewedAt` | Staff role and timestamp from the append-only accepted review record |
 | Known free-text metric fields | Omitted by default | Recursively removes `observations`, `detail`, `notes`, `freeText`, `comments`, `narrative`, and `description` keys |
 | Child notes and diagnosis | Omitted by default | Included only when `includeFreeText=true` |
 | Engine/content/schema provenance | `provenance` | Read from recorded trace provenance or metrics; `N/A` when absent |
