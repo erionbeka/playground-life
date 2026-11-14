@@ -118,6 +118,7 @@ function birthDateForAge(age: unknown): string | undefined {
   return `${new Date().getFullYear() - age}-01-01`;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
 export function mapAssignment(row: Record<string, unknown>): HomeworkAssignment {
   const gameIds = Array.isArray(row.game_ids) ? row.game_ids.map(String) : Array.isArray(row.gameIds) ? row.gameIds.map(String) : [];
   const skillFocus = Array.isArray(row.skill_focus) ? row.skill_focus.map(String) : Array.isArray(row.skillFocus) ? row.skillFocus.map(String) : [];
