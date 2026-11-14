@@ -22,11 +22,14 @@ const goalDefinitionSchema = z.object({
 });
 
 const evidenceSchema = z.object({
-  evidenceType: z.enum(["therapist_observation", "caregiver_report", "other"]),
+  evidenceType: z.enum(["therapist_observation", "caregiver_report", "reviewed_activity", "other"]),
+  gameResultId: z.string().uuid().optional(),
   observedAt: z.string().min(1).max(64).refine((value) => Number.isFinite(Date.parse(value))),
   setting: z.string().trim().min(1).max(160),
   measure: z.string().trim().min(1).max(240),
   summary: z.string().trim().min(1).max(2000),
+}).refine((value) => value.evidenceType === "reviewed_activity" ? Boolean(value.gameResultId) : !value.gameResultId, {
+  message: "A reviewed activity entry must link to one accepted game result.",
 });
 
 const goalStatusSchema = z.object({
@@ -135,20 +138,38 @@ router.post("/:id/evidence", requireAuth, requireRole("admin", "therapist"), asy
     );
     if (!goal.rows[0]) return null;
 
+    let assignmentId: string | null = null;
+    if (parsed.data.evidenceType === "reviewed_activity" && parsed.data.gameResultId) {
+      const acceptedResult = await client.query<{ assignment_id: string }>(
+        `SELECT gr.assignment_id
+         FROM game_results gr
+         JOIN assignments ON assignments.id = gr.assignment_id
+         WHERE gr.id = $1 AND gr.child_id = $2
+           AND assignments.clinic_id = $3
+           AND gr.review_status = 'accepted'
+         FOR SHARE OF gr, assignments`,
+        [parsed.data.gameResultId, goal.rows[0].child_id, req.user?.clinicId]
+      );
+      if (!acceptedResult.rows[0]) return "invalid_result" as const;
+      assignmentId = acceptedResult.rows[0].assignment_id;
+    }
+
     const inserted = await client.query<{ id: string }>(
       `INSERT INTO therapy_goal_evidence
-       (goal_id, child_id, clinic_id, evidence_type, observed_at, setting, measure, summary, actor_user_id, actor_role)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       (goal_id, child_id, clinic_id, evidence_type, observed_at, setting, measure, summary,
+        actor_user_id, actor_role, assignment_id, game_result_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        RETURNING id`,
       [goalId, goal.rows[0].child_id, req.user?.clinicId, parsed.data.evidenceType,
         parsed.data.observedAt, parsed.data.setting, parsed.data.measure, parsed.data.summary,
-        req.user?.id, req.user?.role]
+        req.user?.id, req.user?.role, assignmentId, parsed.data.gameResultId || null]
     );
     await writeAudit(req, "goal_evidence_recorded", "goal", goalId,
       { evidenceId: inserted.rows[0].id, evidenceType: parsed.data.evidenceType }, client);
     return inserted.rows[0].id;
   });
 
+  if (created === "invalid_result") return res.status(400).json({ error: "Linked activity must be an accepted result for this child and clinic." });
   if (!created) return res.status(404).json({ error: "Goal not found" });
   return res.status(201).json({ id: created });
 });
