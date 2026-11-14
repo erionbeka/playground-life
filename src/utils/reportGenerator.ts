@@ -27,11 +27,12 @@ export function generateReport(data: ReportData) {
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = 20;
 
-  const addText = (text: string, x: number, yPos: number, opts?: { fontSize?: number; fontStyle?: string; color?: [number, number, number] }) => {
+  const addText = (text: string, x: number, yPos: number, opts?: { fontSize?: number; fontStyle?: string; color?: [number, number, number]; maxWidth?: number }) => {
     doc.setFontSize(opts?.fontSize || 10);
     doc.setFont("helvetica", opts?.fontStyle || "normal");
     doc.setTextColor(...(opts?.color || [50, 50, 50]));
-    doc.text(text, x, yPos);
+    const content = opts?.maxWidth ? doc.splitTextToSize(text, opts.maxWidth) : text;
+    doc.text(content, x, yPos);
   };
 
   const addLine = (yPos: number) => {
