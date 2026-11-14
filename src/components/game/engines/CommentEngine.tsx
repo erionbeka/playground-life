@@ -120,7 +120,6 @@ export default function CommentEngine({ game, onInteraction, onComplete }: Props
       correct: true,
       positionIndex: activeScene.comments.findIndex((entry) => entry.label === comment.label),
       choiceCount: Math.min(optionLimit, activeScene.comments.length),
-      prompted: supportLevel === "high",
       options: activeScene.comments.map((entry) => entry.label),
     });
     speak(expansion);
