@@ -306,6 +306,37 @@ afterEach(() => {
 });
 
 describe("game engine smoke coverage", () => {
+  it("replays sound memory after repeated errors instead of marking an unplayed melody complete", async () => {
+    const game: GameConfig = {
+      id: "sound-memory-replay",
+      name: "Rainbow Sound Memory",
+      emoji: "🔔",
+      category: "memory",
+      engine: "sound-memory",
+      description: "",
+      skills: ["auditory memory"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "rainbow", startLevel: "easy" },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    await advance(2000);
+    fireEvent.click(screen.getByRole("button", { name: "bell 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "bell 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "bell 2" }));
+
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(screen.getByText(/Listen…/)).toBeInTheDocument();
+
+    await advance(2000);
+    expect(screen.getByText(/Your turn/)).toBeInTheDocument();
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
   it("keeps memory choices stable, allows a retry, and records the actual attempts", async () => {
     const game: GameConfig = {
       id: "memory-retry",
