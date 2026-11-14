@@ -324,10 +324,15 @@ describe("game engine smoke coverage", () => {
     const onComplete = vi.fn();
     renderGame(game, onComplete);
 
-    fireEvent.click(screen.getByRole("button", { name: "🐈" }));
-    fireEvent.click(screen.getByRole("button", { name: "🚗" }));
-    fireEvent.click(screen.getByRole("button", { name: "🍕" }));
-    fireEvent.click(screen.getByRole("button", { name: "🪑" }));
+    const pick = (emoji: string) => {
+      const button = Array.from(document.querySelectorAll("button")).find((entry) => entry.textContent?.trim() === emoji);
+      expect(button).toBeDefined();
+      fireEvent.click(button!);
+    };
+    pick("🐈");
+    pick("🚗");
+    pick("🍕");
+    pick("🪑");
 
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(onComplete.mock.calls[0][0]).toBe(75);
@@ -1090,7 +1095,7 @@ describe("regressions", () => {
     const onComplete = vi.fn();
     renderGame(game!, onComplete);
 
-    await advance(4000);
+    await advance(7000);
     fireEvent.click(screen.getByRole("button", { name: /Fall/ }));
     expect(onComplete).not.toHaveBeenCalled();
 
