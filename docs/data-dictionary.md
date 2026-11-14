@@ -191,7 +191,7 @@ interface AdaptationDecision {
 
 ---
 
-## 5. Research Export Schema (v1.0.0)
+## 5. Research Export Schema (v1.1.0)
 
 ### 5.1 Export Envelope
 
@@ -202,36 +202,44 @@ interface AdaptationDecision {
   "exportedAt": "2026-09-13T12:00:00.000Z",
   "protocolFlag": "pilot-2026",
   "includeFreeText": false,
-  "dataDictionary": { ... },
+  "dataDictionary": { "version": "1.1.0", "fields": { "...": "..." } },
   "children": [...],
   "gameResults": [...]
 }
 ```
 
-### 5.2 De-identification Rules
+### 5.2 Inclusion and review rules
+
+- A child is eligible only when `research_consent=true`, a consent version is recorded, and `research_consent_at` is present.
+- Game-result exports include only rows with `review_status='accepted'`. Pending, rejected, correction-requested, and legacy-unreviewed records are excluded.
+- Each result carries its `gameId`, review status, submitter role, de-identified submission/assignment identifiers, and age at the session completion date.
+- Acceptance means a staff member reviewed the app-submitted record; it does not independently verify every metric or establish clinical progress.
+
+### 5.3 De-identification and free-text rules
 
 | Original Field | Export Field | Transformation |
 |----------------|--------------|----------------|
-| `children.id` | `participantId` | `participant_<HMAC-SHA256(clinicSalt + childId)[:12]>` |
-| `game_results.child_id` | `participantId` | Same HMAC as above |
-| `game_results.assignment_id` | `assignmentId` | `assignment_<HMAC(...>[:12]>` |
-| `coordinates` | **omitted** | Stripped |
-| `observations` (free text) | **omitted** unless `includeFreeText=true` | Conditional |
-| `provenance` | **added** | `{engine, contentVersion, schemaVersion}` |
+| `children.id` / `game_results.child_id` | `participantId` | Stable HMAC-SHA256 under the server-held `RESEARCH_KEY` |
+| `game_results.assignment_id` | `assignmentId` | HMAC-SHA256 under the same server-held key, with an assignment prefix |
+| `game_results.submission_id` | `submissionId` | HMAC-SHA256 under the same server-held key, with a submission prefix |
+| `game_results.game_id` | `gameId` | Catalog activity identifier |
+| Known free-text metric fields | Omitted by default | Recursively removes `observations`, `detail`, `notes`, `freeText`, `comments`, `narrative`, and `description` keys |
+| Child notes and diagnosis | Omitted by default | Included only when `includeFreeText=true` |
+| Engine/content/schema provenance | `provenance` | Read from recorded trace provenance or metrics; `N/A` when absent |
 
-### 5.3 Clinic Boundary Enforcement
+Structured trial values such as stimulus labels, options, correctness, counts, and timing are retained. The free-text key list is explicit rather than a guarantee that every arbitrary future metric field is safe; new metrics must be classified and tested before inclusion.
 
-- Export queries include `WHERE clinic_id = $1`
-- HMAC salt is per-clinic (`clinic-${clinicId}-research-salt-v1`)
-- Cross-clinic exports return 403
+### 5.4 Clinic Boundary Enforcement
 
----
-
+- Child and result queries are restricted to the requested clinic.
+- Results must match both their assignment and child.
+- HMAC identifiers use a server-held secret; no public clinic salt is exported.
+- Cross-clinic exports return 403.
 ## 6. Version History
 
 | Version | Date | Changes |
 |---------|------|---------|
-| 1.0.0 | 2026-09-13 | Initial release: research events v1, game_results, children profiles, adaptation decisions, research export v1 |
+| 1.0.0 | 2026-09-13 | Initial release: research events v1, game_results, children profiles, adaptation decisions, research export v1 |\n| 1.1.0 | 2026-11-14 | Accepted-only result export, auditable consent timestamp filter, result provenance, age-at-session, and nested free-text redaction |
 
 ---
 
