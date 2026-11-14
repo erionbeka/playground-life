@@ -41,6 +41,8 @@ const acceptedResult = {
   game_id: "game-195",
   review_status: "accepted",
   submitted_by_role: "parent",
+  reviewer_role: "therapist",
+  reviewed_at: "2026-01-16T09:00:00.000Z",
   child_birth_date: child.birth_date,
   completed_at: "2026-01-15T12:00:00.000Z",
   duration_seconds: 90,
@@ -123,6 +125,8 @@ describe("Research export endpoint", () => {
       gameId: "game-195",
       reviewStatus: "accepted",
       submittedByRole: "parent",
+      reviewedByRole: "therapist",
+      reviewedAt: "2026-01-16T09:00:00.000Z",
       ageMonthsAtSession: 71,
       provenance: {
         engine: "matching",
@@ -132,7 +136,10 @@ describe("Research export endpoint", () => {
     });
     expect(res.body.gameResults[0].assignmentId).toMatch(/^assignment_/);
     expect(res.body.gameResults[0].submissionId).toMatch(/^submission_/);
-    expect(String(vi.mocked(query).mock.calls[1][0])).toContain("gr.review_status = 'accepted'");
+    const resultSql = String(vi.mocked(query).mock.calls[1][0]);
+    expect(resultSql).toContain("gr.review_status = 'accepted'");
+    expect(resultSql).toContain("gr.completed_at >= c.research_consent_at");
+    expect(resultSql).toContain("JOIN LATERAL");
   });
 
   it("removes known nested free text while retaining structured trial data by default", async () => {
