@@ -306,6 +306,40 @@ afterEach(() => {
 });
 
 describe("game engine smoke coverage", () => {
+  it("calculates odd-one-out accuracy from all correct and incorrect choices", () => {
+    const game: GameConfig = {
+      id: "odd-one-out-evidence",
+      name: "Odd One Out",
+      emoji: "🔍",
+      category: "thinking",
+      engine: "odd-one-out",
+      description: "",
+      skills: ["reasoning"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "animals" },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    fireEvent.click(screen.getByRole("button", { name: "🐈" }));
+    fireEvent.click(screen.getByRole("button", { name: "🚗" }));
+    fireEvent.click(screen.getByRole("button", { name: "🍕" }));
+    fireEvent.click(screen.getByRole("button", { name: "🪑" }));
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(75);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 4,
+      correctTrials: 3,
+      errors: 1,
+      accuracy: 75,
+      promptsNeeded: undefined,
+    }));
+  });
+
   it("records wrong choices as errors, not adult prompts, in What's Missing", async () => {
     const game: GameConfig = {
       id: "whats-missing-evidence",
