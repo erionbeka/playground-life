@@ -93,7 +93,7 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
           setMessage(null);
         } else {
           playCelebrationSound();
-          onComplete(scoreAcc, 95);
+          onComplete(scoreAcc);
         }
       }, 1400);
     } else {
