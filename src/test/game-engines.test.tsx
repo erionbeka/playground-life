@@ -977,6 +977,30 @@ describe("regressions", () => {
     expect(new Set(symbols).size).toBe(symbols.length);
   });
 
+  it("records sequence errors and the child's successful repetitions", async () => {
+    const game = allGames.find((entry) => entry.name === "Seasons Sequence");
+    expect(game).toBeDefined();
+    const onComplete = vi.fn();
+    renderGame(game!, onComplete);
+
+    await advance(4000);
+    fireEvent.click(screen.getByRole("button", { name: /Fall/ }));
+    expect(onComplete).not.toHaveBeenCalled();
+
+    for (const symbol of ["Spring", "Summer", "Fall", "Winter"]) {
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(symbol) }));
+    }
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][1]).toBeUndefined();
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 5,
+      correctTrials: 4,
+      errors: 1,
+      accuracy: 80,
+    }));
+  });
+
   it("uses the four real seasons instead of repeating spring as a fifth item", () => {
     const game = allGames.find((entry) => entry.name === "Seasons Sequence");
     expect(game).toBeDefined();
