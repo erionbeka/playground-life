@@ -309,6 +309,59 @@ describe("game engine smoke coverage", () => {
 });
 
 describe("regressions", () => {
+  it("shows real countable pictures and requires a correct retry before completion", async () => {
+    const game: GameConfig = {
+      id: "counting-apples-retry",
+      name: "Count Apples",
+      emoji: "🍎",
+      category: "counting",
+      engine: "counting",
+      description: "",
+      skills: ["counting"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "apples", max: 5 },
+    };
+    const onComplete = vi.fn();
+    vi.mocked(speak).mockClear();
+    renderGame(game, onComplete);
+
+    expect(screen.getAllByTestId("counting-item")).toHaveLength(3);
+    expect(screen.getAllByTestId("counting-item").every((item) => item.textContent === "🍎")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Hear counting prompt" }));
+    expect(speak).toHaveBeenCalledWith("Count the apples on the screen.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Count 2" }));
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(screen.getByText(/Count the pictures again/)).toBeInTheDocument();
+    await advance(600);
+    fireEvent.click(screen.getByRole("button", { name: "Count 3" }));
+    await advance(500);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(90);
+    expect(onComplete.mock.calls[0][1]).toBeDefined();
+  });
+
+  it("uses a real picture symbol for themed counting sets beyond the original twelve", () => {
+    const game: GameConfig = {
+      id: "counting-penguins-visual",
+      name: "Count Penguins",
+      emoji: "🐧",
+      category: "counting",
+      engine: "counting",
+      description: "",
+      skills: ["counting"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "penguins", max: 6 },
+    };
+    renderGame(game);
+    expect(screen.getAllByTestId("counting-item").every((item) => item.textContent === "🐧")).toBe(true);
+  });
   it("animates the swing visual after each prompted action", () => {
     const game: GameConfig = {
       id: "playground-swing-animation",
