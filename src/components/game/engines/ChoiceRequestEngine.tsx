@@ -40,7 +40,7 @@ const REQUEST_PACKS: Record<string, RequestScenario[]> = {
       options: [
         { label: "I want crackers, please", emoji: "🍘", strategy: "verbal", modality: "speech" },
         { label: "Apple, please", emoji: "🍎", strategy: "pointing", modality: "gesture" },
-        { label: "Show my snack card", emoji: "🃏", strategy: "card", modality: "visual" },
+
         { label: "Nod for crackers", emoji: "👌", strategy: "gesture", modality: "gesture" },
       ],
     },
