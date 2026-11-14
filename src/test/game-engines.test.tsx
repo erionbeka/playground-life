@@ -348,19 +348,19 @@ describe("regressions", () => {
       config: { categories: ["Farm", "City"] },
     };
 
-    const expected = shuffleItems(
-      ["farm", "city"].flatMap((category) => sortingItemMap[category])
-    );
+    const expected = new Set(["farm", "city"].flatMap((category) => sortingItemMap[category]));
+    const actual = new Set<string>();
     const onComplete = vi.fn();
     renderGame(game, onComplete);
 
-    for (const emoji of expected) {
+    for (let index = 0; index < expected.size; index += 1) {
       const current = screen.getByTestId("sorting-current-item");
-      expect(current).toHaveTextContent(emoji);
+      actual.add(current.textContent || "");
       const correctCategory = Number(current.getAttribute("data-category-index"));
       fireEvent.click(screen.getByTestId(`sorting-category-${correctCategory}`));
     }
 
+    expect(actual).toEqual(expected);
     expect(onComplete).toHaveBeenCalled();
   });
 
