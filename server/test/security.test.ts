@@ -75,7 +75,6 @@ describe("research export", () => {
           },
         ],
       })
-      .mockResolvedValueOnce({ rows: [{ id: "child-1", birth_date: "2020-01-01", notes: "clinical note", diagnosis: "x" }] })
       .mockResolvedValueOnce({ rows: [{ id: "export-1" }] });
 
     return request(app).post("/research/export").send({ clinicId: "clinic-1" });
@@ -90,9 +89,9 @@ describe("research export", () => {
     expect(gameResultsCall[0]).not.toContain("'child-1'");
     expect(gameResultsCall[1]).toEqual(["clinic-1", ["child-1"]]);
 
-    const childrenCall = queryMock.mock.calls[2];
-    expect(childrenCall[0]).toContain("= ANY($2::uuid[])");
-    expect(childrenCall[0]).not.toContain("'child-1'");
+    const childrenCall = queryMock.mock.calls[0];
+    expect(childrenCall[0]).not.toContain("c.notes");
+    expect(childrenCall[0]).not.toContain("c.diagnosis");
   });
 
   it("derives the participant id from a secret key, not from a public salt", async () => {
@@ -117,9 +116,8 @@ describe("research export", () => {
     const first = await exportOnce(app);
 
     queryMock
-      .mockResolvedValueOnce({ rows: [{ id: "child-2", birth_date: "2020-01-01", notes: null, diagnosis: null }] })
+      .mockResolvedValueOnce({ rows: [{ id: "child-2", birth_date: "2020-01-01" }] })
       .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({ rows: [{ id: "child-2", birth_date: "2020-01-01", notes: null, diagnosis: null }] })
       .mockResolvedValueOnce({ rows: [{ id: "export-2" }] });
 
     const second = await request(app).post("/research/export").send({ clinicId: "clinic-1" });
