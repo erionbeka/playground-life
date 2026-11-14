@@ -98,6 +98,8 @@ export default function SequenceEngine({ game, onInteraction, onComplete }: Prop
           {sequence.map((symbol, index) => (
             <motion.div
               key={`${symbol}-${index}`}
+              data-testid="sequence-symbol"
+              data-sequence-symbol={symbol}
               animate={phase === "watch" && index === flashIndex ? { scale: 1.2, opacity: 1 } : { scale: 1, opacity: phase === "watch" && index > flashIndex ? 0.3 : 0.8 }}
               className="flex min-w-14 flex-col items-center gap-1"
             >
