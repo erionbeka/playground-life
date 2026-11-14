@@ -310,6 +310,7 @@ describe("game engine smoke coverage", () => {
 
 describe("regressions", () => {
   it("reads each direction once and only repeats it when the sound button is pressed", async () => {
+    vi.mocked(speak).mockClear();
     const game: GameConfig = {
       id: "listen-no-auto-repeat",
       name: "Following Directions",
