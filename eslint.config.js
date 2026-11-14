@@ -4,6 +4,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
+// Shared utility exports are explicitly annotated at their declaration when they intentionally share a module with React components.
 export default tseslint.config(
   { ignores: ["dist/**", "android/**/build/**", "node_modules/**", "coverage/**"] },
   {
