@@ -91,6 +91,15 @@ describe("Research export endpoint", () => {
     expect(query).not.toHaveBeenCalled();
   });
 
+  it("rejects non-boolean free-text flags instead of treating truthy strings as consent", async () => {
+    const res = await request(app)
+      .post("/research/export")
+      .send({ clinicId: "clinic-1", includeFreeText: "false" });
+
+    expect(res.status).toBe(400);
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it("returns an empty export when no children have auditable active consent", async () => {
     vi.mocked(query).mockResolvedValueOnce({ rows: [] } as unknown as Awaited<ReturnType<typeof query>>);
 
