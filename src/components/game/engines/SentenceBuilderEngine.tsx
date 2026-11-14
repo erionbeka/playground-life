@@ -97,11 +97,11 @@ export default function SentenceBuilderEngine({ game, onInteraction, onComplete 
       withTrace(
         rec,
         buildCompletionMetrics({
-          trials: roundCount,
-          correctTrials: Math.max(0, roundCount - errors),
+          trials: roundCount + errors,
+          correctTrials: roundCount,
           errors,
           masteryThreshold: masteryForSupport(supportLevel),
-          attemptsBySkill: { sentence_building: roundCount },
+          attemptsBySkill: { sentence_building: roundCount + errors },
           observations: [
             "Sentence-strip activity: only the configured answer completes the authored sentence.",
             "Incorrect selections are recorded and the child can try another symbol.",
