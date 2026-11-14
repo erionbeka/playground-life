@@ -65,10 +65,13 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
   const completedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const prompt = prompts[roundIndex];
-  const options = useMemo(
-    () => (prompt ? shuffleItems(prompt.options).slice(0, optionLimit) : []),
-    [prompt, optionLimit],
-  );
+  const options = useMemo(() => {
+    if (!prompt) return [];
+    const correct = prompt.options.find((option) => option.label === prompt.answer);
+    const distractors = shuffleItems(prompt.options.filter((option) => option.label !== prompt.answer))
+      .slice(0, Math.max(0, optionLimit - (correct ? 1 : 0)));
+    return shuffleItems(correct ? [correct, ...distractors] : prompt.options.slice(0, optionLimit));
+  }, [prompt, optionLimit]);
 
   useEffect(() => {
     if (!prompt || completedRef.current) return;
@@ -164,7 +167,7 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="intraverbal-options">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="intraverbal-options" data-correct-answer={prompt.answer}>
         {options.map((option) => (
           <motion.button
             key={option.label}
