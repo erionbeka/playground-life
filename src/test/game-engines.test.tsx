@@ -126,8 +126,13 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
     }
     case "sorting": {
       let safety = 0;
-      while (!onComplete.mock.calls.length && safety < 16) {
-        fireEvent.click(screen.getAllByRole("button")[0]);
+      while (!onComplete.mock.calls.length && safety < 40) {
+        const item = container.querySelector('[data-testid="sorting-current-item"]');
+        if (!item) break;
+        const categoryIndex = Number(item.getAttribute("data-category-index"));
+        const category = container.querySelector(`[data-testid="sorting-category-${categoryIndex}"]`);
+        if (!category) break;
+        fireEvent.click(category);
         safety += 1;
       }
       break;
@@ -230,7 +235,13 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       const prefix = game.engine === "sentence-builder" ? "sentence-option-" : `${game.engine}-option-`;
       let safety = 0;
       while (!onComplete.mock.calls.length && safety < 40) {
-        const button = container.querySelector(`[data-testid^="${prefix}"]`);
+        const options = container.querySelector('[data-testid="sentence-options"]');
+        const answer = options?.getAttribute("data-correct-answer");
+        const button = answer
+          ? Array.from(container.querySelectorAll('[data-testid^="sentence-option-"]')).find(
+              (entry) => entry.getAttribute("data-testid") === `sentence-option-${answer}`,
+            )
+          : container.querySelector(`[data-testid^="${prefix}"]`);
         if (button) fireEvent.click(button);
         await advance(1800);
         safety += 1;
@@ -344,8 +355,10 @@ describe("regressions", () => {
     renderGame(game, onComplete);
 
     for (const emoji of expected) {
-      expect(screen.getByText(emoji)).toBeInTheDocument();
-      fireEvent.click(screen.getAllByRole("button", { name: /Farm|City/ })[0]);
+      const current = screen.getByTestId("sorting-current-item");
+      expect(current).toHaveTextContent(emoji);
+      const correctCategory = Number(current.getAttribute("data-category-index"));
+      fireEvent.click(screen.getByTestId(`sorting-category-${correctCategory}`));
     }
 
     expect(onComplete).toHaveBeenCalled();
