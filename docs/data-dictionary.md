@@ -222,7 +222,8 @@ interface AdaptationDecision {
 | `children.id` / `game_results.child_id` | `participantId` | Stable HMAC-SHA256 under the server-held `RESEARCH_KEY` |
 | `game_results.assignment_id` | `assignmentId` | HMAC-SHA256 under the same server-held key, with an assignment prefix |
 | `game_results.submission_id` | `submissionId` | HMAC-SHA256 under the same server-held key, with a submission prefix |
-| `game_results.game_id` | `gameId` | Catalog activity identifier |\n| `game_result_reviews` accepted decision | `reviewedByRole` / `reviewedAt` | Staff role and timestamp from the append-only accepted review record |
+| `game_results.game_id` | `gameId` | Catalog activity identifier |
+| `game_result_reviews` accepted decision | `reviewedByRole` / `reviewedAt` | Staff role and timestamp from the append-only accepted review record |
 | Known free-text metric fields | Omitted by default | Recursively removes `observations`, `detail`, `notes`, `freeText`, `comments`, `narrative`, and `description` keys |
 | Child notes and diagnosis | Omitted by default | Included only when `includeFreeText=true` |
 | Engine/content/schema provenance | `provenance` | Read from recorded trace provenance or metrics; `N/A` when absent |
@@ -239,7 +240,8 @@ Structured trial values such as stimulus labels, options, correctness, counts, a
 
 | Version | Date | Changes |
 |---------|------|---------|
-| 1.0.0 | 2026-09-13 | Initial release: research events v1, game_results, children profiles, adaptation decisions, research export v1 |\n| 1.1.0 | 2026-11-14 | Accepted-only result export, auditable consent timestamp filter, result provenance, age-at-session, and nested free-text redaction |
+| 1.0.0 | 2026-09-13 | Initial release: research events v1, game_results, children profiles, adaptation decisions, research export v1 |
+| 1.1.0 | 2026-11-14 | Accepted-only result export, auditable consent timestamp filter, result provenance, age-at-session, and nested free-text redaction |
 
 ---
 
