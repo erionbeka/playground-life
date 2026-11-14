@@ -341,7 +341,7 @@ describe("regressions", () => {
     await advance(500);
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(onComplete.mock.calls[0][0]).toBe(90);
-    expect(onComplete.mock.calls[0][1]).toBeDefined();
+    expect(onComplete.mock.calls[0][2]).toBeDefined();
   });
 
   it("uses a real picture symbol for themed counting sets beyond the original twelve", () => {
