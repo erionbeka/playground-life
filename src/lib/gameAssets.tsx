@@ -367,10 +367,12 @@ const KEYWORD_EMOJI: [string, string][] = [
   ["block", "🧱"],
 ];
 
+// eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
 export function getThemeVisual(theme: string): string {
   return THEME_EMOJI[theme.trim().toLowerCase()] || "⭐";
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
 export function emojiFor(label: string): string | undefined {
   const key = label.trim().toLowerCase().replace(/\s+/g, " ");
   const direct = LABEL_EMOJI[key];
@@ -390,6 +392,7 @@ const FALLBACK_PALETTE = [
   "bg-orange-200 text-orange-700 border-orange-300",
 ];
 
+// eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
 export function letterMedalClass(label: string): string {
   let hash = 0;
   for (let index = 0; index < label.length; index += 1) {
