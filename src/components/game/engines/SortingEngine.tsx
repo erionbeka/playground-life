@@ -140,7 +140,6 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
           errors > 0 ? `Made ${errors} incorrect categorization attempt${errors === 1 ? "" : "s"} before completing the activity.` : "Sorted every item correctly on the first attempt.",
         ],
       });
-      setIndex(nextIndex);
       onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
       return;
     }
