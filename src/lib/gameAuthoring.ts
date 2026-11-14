@@ -57,7 +57,7 @@ export function validateAuthoredGame(game: AuthoredGame, existingTitles?: string
   switch (game.engine) {
     case "matching": {
       const pairList = strList(cfg.pairList);
-      const normalizedPairs = pairList.map((value) => value.trim().toLocaleLowerCase());
+      const normalizedPairs = pairList.map((value) => value.trim().toLowerCase());
       const hasDuplicatePairs = new Set(normalizedPairs).size !== normalizedPairs.length;
       if (
         pairList.length < 2 ||
