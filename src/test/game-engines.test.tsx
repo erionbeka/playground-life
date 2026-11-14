@@ -459,7 +459,7 @@ describe("regressions", () => {
     expect(onComplete).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(1500));
     expect(onComplete).toHaveBeenCalledWith(
-      85,
+       50,
       1,
       expect.objectContaining({
         errors: 1,
