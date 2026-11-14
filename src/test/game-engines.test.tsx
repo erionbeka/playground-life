@@ -306,6 +306,36 @@ afterEach(() => {
 });
 
 describe("game engine smoke coverage", () => {
+  it("keeps odd-one-out choices in the same positions after an incorrect answer", () => {
+    const game: GameConfig = {
+      id: "odd-one-out-stable-options",
+      name: "Odd One Out",
+      emoji: "🔍",
+      category: "thinking",
+      engine: "odd-one-out",
+      description: "",
+      skills: ["reasoning"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "animals" },
+    };
+    const { container } = renderGame(game);
+    const before = Array.from(container.querySelectorAll('[data-testid="odd-one-out-option"]'))
+      .map((button) => button.getAttribute("data-option"));
+
+    const wrongChoice = container.querySelector('[data-testid="odd-one-out-option"][data-option="🚗"]');
+    expect(wrongChoice).toBeTruthy();
+    fireEvent.click(wrongChoice!);
+
+    const after = Array.from(container.querySelectorAll('[data-testid="odd-one-out-option"]'))
+      .map((button) => button.getAttribute("data-option"));
+    expect(after).toEqual(before);
+    expect(wrongChoice).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent(/look again/i);
+  });
+
   it("calculates odd-one-out accuracy from all correct and incorrect choices", () => {
     const game: GameConfig = {
       id: "odd-one-out-evidence",
@@ -1114,6 +1144,26 @@ describe("regressions", () => {
       errors: 1,
       accuracy: 80,
     }));
+  });
+
+  it("falls back to a valid sequence length when catalog configuration is malformed", () => {
+    const game: GameConfig = {
+      id: "sequence-invalid-length",
+      name: "Color Sequence",
+      emoji: "🎨",
+      category: "sequences",
+      engine: "sequence",
+      description: "",
+      skills: ["sequencing"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "colors", length: "not-a-number" },
+    };
+    renderGame(game);
+
+    expect(screen.getAllByTestId("sequence-symbol")).toHaveLength(4);
   });
 
   it("uses the four real seasons instead of repeating spring as a fifth item", () => {
