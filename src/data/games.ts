@@ -668,7 +668,7 @@ function makeGames(): GameConfig[] {
       estimatedMinutes: 5,
       supportsShared: true,
       supportsMultiplayer: false,
-      config: { theme: theme.toLowerCase(), steps: 6 },
+      config: { theme: theme.toLowerCase(), steps: 4 },
     });
   });
 
