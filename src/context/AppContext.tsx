@@ -25,7 +25,7 @@ export interface TherapyGoal {
   successCriteria?: string;
 }
 
-export type GoalEvidenceType = "therapist_observation" | "caregiver_report" | "other";
+export type GoalEvidenceType = "therapist_observation" | "caregiver_report" | "reviewed_activity" | "other";
 
 export interface TherapyGoalEvidence {
   id: string;
@@ -36,6 +36,7 @@ export interface TherapyGoalEvidence {
   measure: string;
   summary: string;
   actorRole?: "admin" | "therapist";
+  gameResultId?: string;
   createdAt: string;
 }
 
