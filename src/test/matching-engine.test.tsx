@@ -116,6 +116,30 @@ describe("matching engine configurability", () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
+
+  it("shows visual symbols alongside labels for tools, textures, seasons and body parts", () => {
+    for (const [theme, label, emoji] of [
+      ["tools", "Hammer", "🔨"],
+      ["textures", "Soft", "🧸"],
+      ["seasons", "Spring", "🌸"],
+      ["body parts", "Eye", "👁️"],
+      ["shapes", "Triangle", "🔺"],
+      ["clothes", "Shirt", "👕"],
+      ["music", "Guitar", "🎸"],
+    ] as const) {
+      const game = makeGame({ theme, pairs: 4, variant: "open" });
+      const { container } = render(
+        <MatchingEngine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />,
+      );
+      const card = screen.getByRole("button", { name: `${label} card` });
+      fireEvent.click(card);
+      expect(card.textContent).toContain(label);
+      expect(card.textContent).toContain(emoji);
+      cleanup();
+      void container;
+    }
+  });
+
   it("different shuffle seeds produce different card orders", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const firstSeed = makeGame({ shuffleSeed: 7 });
