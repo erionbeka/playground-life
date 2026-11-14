@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { GameConfig } from "@/data/games";
 import { shuffleItems } from "@/lib/shuffle";
+import { emojiFor } from "@/lib/gameAssets";
 
 interface Props {
   game: GameConfig;
@@ -18,13 +19,13 @@ const emojiSets: Record<string, string[]> = {
   colors: ["🔴", "🔵", "🟢", "🟡", "🟣", "🟠", "⬛", "⬜"],
   letters: ["A", "B", "C", "D", "E", "F", "G", "H"],
   numbers: ["1", "2", "3", "4", "5", "6", "7", "8"],
-  shapes: ["T", "S", "O", "D", "R", "H", "P", "C"],
+  shapes: ["Triangle", "Square", "Circle", "Diamond", "Rectangle", "Heart", "Oval", "Cube"],
   tools: ["Hammer", "Saw", "Wrench", "Brush", "Ruler", "Key", "Tape", "Nail"],
   textures: ["Soft", "Rough", "Smooth", "Bumpy", "Fuzzy", "Hard", "Wet", "Dry"],
   seasons: ["Spring", "Summer", "Fall", "Winter", "Rain", "Sun", "Snow", "Wind"],
   "body parts": ["Eye", "Ear", "Hand", "Foot", "Nose", "Mouth", "Arm", "Leg"],
-  music: ["🎸", "🎹", "🎻", "🥁", "🎤", "🎧", "🎵", "🎼"],
-  clothes: ["👕", "👖", "🧢", "🧤", "🧦", "👗", "👟", "🧥"],
+  music: ["Guitar", "Piano", "Violin", "Drum", "Microphone", "Headphones", "Music note", "Sheet music"],
+  clothes: ["Shirt", "Pants", "Hat", "Gloves", "Socks", "Dress", "Shoes", "Coat"],
   default: ["🔴", "🔵", "🟢", "🟡", "🟣", "🟠", "⬛", "⬜"],
 };
 
@@ -209,7 +210,7 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
             {variant === "shadow" ? (
               <>
                 <span className="text-4xl" aria-hidden="true">
-                  {card.label}
+                  {emojiFor(card.label) || card.label}
                 </span>
                 <span
                   className={
@@ -222,7 +223,12 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
                 </span>
               </>
             ) : card.flipped || card.matched ? (
-              card.label
+              <span className="flex flex-col items-center justify-center gap-1">
+                {emojiFor(card.label) ? (
+                  <span className="text-4xl" aria-hidden="true">{emojiFor(card.label)}</span>
+                ) : null}
+                <span className="text-xs font-bold leading-tight">{card.label}</span>
+              </span>
             ) : (
               "❓"
             )}
