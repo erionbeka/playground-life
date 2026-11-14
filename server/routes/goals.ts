@@ -22,7 +22,7 @@ const goalDefinitionSchema = z.object({
 });
 
 const evidenceSchema = z.object({
-  evidenceType: z.enum(["therapist_observation", "caregiver_report", "reviewed_activity", "other"]),
+  evidenceType: z.enum(["therapist_observation", "caregiver_report", "other"]),
   observedAt: z.string().min(1).max(64).refine((value) => Number.isFinite(Date.parse(value))),
   setting: z.string().trim().min(1).max(160),
   measure: z.string().trim().min(1).max(240),
