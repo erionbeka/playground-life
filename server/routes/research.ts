@@ -81,6 +81,37 @@ function metricProvenance(metrics: unknown) {
   };
 }
 
+async function recordResearchExport(
+  req: Request,
+  clinicId: string,
+  protocolFlag: string | undefined,
+  includeFreeText: boolean,
+  childCount: number,
+  gameResultCount: number,
+): Promise<string> {
+  const inserted = await query<{ id: string }>(
+    `INSERT INTO research_exports
+       (clinic_id, requested_by, consent_filter_version, include_free_text, record_count, status, completed_at)
+     VALUES ($1, $2, $3, $4, $5, 'completed', now())
+     RETURNING id`,
+    [
+      clinicId,
+      req.user!.id,
+      protocolFlag ?? null,
+      includeFreeText,
+      childCount + gameResultCount,
+    ],
+  );
+  const id = inserted.rows[0].id;
+  await writeAudit(req, "research_exported", "research", id, {
+    clinicId,
+    includeFreeText,
+    children: childCount,
+    gameResults: gameResultCount,
+  });
+  return `export_${id}`;
+}
+
 const DATA_DICTIONARY = {
   version: "1.1.0",
   fields: {
@@ -140,8 +171,11 @@ researchRoutes.post("/export", async (req: Request, res: Response) => {
   const exportedAt = new Date().toISOString();
 
   if (childIds.length === 0) {
+    const exportId = await recordResearchExport(
+      req, clinicId, protocolFlag, includeFreeText, 0, 0,
+    );
     return res.json({
-      exportId: `export_${Date.now()}`,
+      exportId,
       clinicId,
       exportedAt,
       protocolFlag,
@@ -246,28 +280,16 @@ researchRoutes.post("/export", async (req: Request, res: Response) => {
     provenance: metricProvenance(result.metrics),
   }));
 
-  // Every export is recorded. The research export leaves the clinic, so the
-  // record is what a later question about who took what data is answered
-  // with.
-  const exportId = `export_${Date.now()}`;
-  await query(
-    `INSERT INTO research_exports
-       (clinic_id, requested_by, consent_filter_version, include_free_text, record_count, status, completed_at)
-     VALUES ($1, $2, $3, $4, $5, 'completed', now())`,
-    [
-      clinicId,
-      req.user?.id ?? null,
-      protocolFlag ?? null,
-      includeFreeText,
-      deidentifiedChildren.length + deidentifiedResults.length,
-    ],
-  );
-  await writeAudit(req, "research_exported", "research", req.user?.id ?? "unknown", {
+  // Every export, including an empty export, is logged and receives the
+  // database record id as its stable export identifier.
+  const exportId = await recordResearchExport(
+    req,
     clinicId,
+    protocolFlag,
     includeFreeText,
-    children: deidentifiedChildren.length,
-    gameResults: deidentifiedResults.length,
-  });
+    deidentifiedChildren.length,
+    deidentifiedResults.length,
+  );
 
   return res.json({
     exportId,
