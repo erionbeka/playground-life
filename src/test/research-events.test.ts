@@ -5,7 +5,7 @@ import {
   researchEventSchema,
   validateResearchEvent,
 } from "@/lib/researchEvents";
-import { createSessionRecorder } from "@/lib/gameAnalytics";
+import { createSessionRecorder, independenceRate, summarizeTrace } from "@/lib/gameAnalytics";
 import { allGames } from "@/data/games";
 
 const matchingGame = allGames.find((game) => game.engine === "matching");
@@ -49,6 +49,26 @@ describe("research event schema v1", () => {
     expect(classifyEventSource({ ...baseEvent, category: "quit", type: "quit_mid_game" })).toBe("child");
     expect(classifyEventSource({ ...baseEvent, category: "caregiver-assist", type: "caregiver_assist", detail: "adult helped tap" })).toBe("caregiver");
     expect(classifyEventSource({ ...baseEvent, category: "technical-error", type: "network_error" })).toBe("system");
+  });
+
+  it("does not report an exploratory session as 100% independent", () => {
+    const game = allGames.find((entry) => entry.engine === "matching");
+    if (!game) throw new Error("no matching game in catalog");
+    const trace = createSessionRecorder(game.id).trace();
+
+    expect(independenceRate([])).toBeUndefined();
+    expect(summarizeTrace(trace).independenceRate).toBeUndefined();
+    expect(summarizeTrace(trace).insights[0]?.label).toBe("Exploratory session");
+  });
+
+  it("calculates independence only from scored trials", () => {
+    const game = allGames.find((entry) => entry.engine === "matching");
+    if (!game) throw new Error("no matching game in catalog");
+    const recorder = createSessionRecorder(game.id);
+    recorder.trial({ stimulus: "one", correct: true, prompted: false });
+    recorder.trial({ stimulus: "two", correct: true, prompted: true });
+
+    expect(independenceRate(recorder.trace().trials)).toBe(50);
   });
 
   it("records provenance and schema version in captured session traces", () => {
