@@ -6,6 +6,9 @@ import { shuffleItems } from "@/lib/shuffle";
 import { ENGINE_COMPONENTS } from "@/components/game/GameEngineView";
 import { getBuildTemplate } from "@/components/game/engines/BuildingEngine";
 import { TRACE_PATHS } from "@/components/game/engines/TracingEngine";
+import { speak } from "@/lib/speech";
+
+vi.mock("@/lib/speech", () => ({ speak: vi.fn() }));
 
 interface GameEngineProps {
   game: GameConfig;
@@ -306,6 +309,52 @@ describe("game engine smoke coverage", () => {
 });
 
 describe("regressions", () => {
+  it("reads each direction once and only repeats it when the sound button is pressed", async () => {
+    const game: GameConfig = {
+      id: "listen-no-auto-repeat",
+      name: "Following Directions",
+      emoji: "👂",
+      category: "language",
+      engine: "listen",
+      description: "",
+      skills: [],
+      difficulty: "medium",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: {
+        rounds: 1,
+        directions: [{
+          say: "Touch the cup, then the apple",
+          steps: ["cup", "apple"],
+          options: [
+            { label: "cup", emoji: "🥤" },
+            { label: "apple", emoji: "🍎" },
+            { label: "book", emoji: "📘" },
+          ],
+        }],
+      },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    expect(speak).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Choose book" }));
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status")).toHaveTextContent(/use the sound button/i);
+
+    fireEvent.click(screen.getByRole("button", { name: "Choose cup" }));
+    await advance(700);
+    expect(screen.getByText("Step 2 of 2")).toBeInTheDocument();
+    expect(speak).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId("listen-hear-again"));
+    expect(speak).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "Choose apple" }));
+    await advance(700);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
   it("recognition games complete after finding only the intended answers", () => {
     const game: GameConfig = {
       id: "recognition-round",
