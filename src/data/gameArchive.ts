@@ -98,7 +98,6 @@ const ARCHIVED_GAMES: Record<string, Omit<ArchiveInfo, "archived">> = {
   "game-231": { archiveReason: "Flexible-thinking activity was reported as having confusing prompts and mismatched answers; remove pending content redesign." },
   "game-232": { archiveReason: "Flexible-thinking activity was reported as having confusing prompts and mismatched answers; remove pending content redesign." },
   "game-238": { archiveReason: "Group instruction activity duplicates the stronger Following Directions activity." },
-  "game-239": { archiveReason: "Action Words activity duplicates the stronger receptive-direction language activity and lacks distinct evidence of motor imitation." },
   "game-240": { archiveReason: "AAC symbol-selection activity duplicates existing functional request activities; remove pending a distinct visual symbol set." },
   "game-241": { archiveReason: "AAC scanning activity was not useful in the tester review; remove pending a dedicated, validated switch-scanning interaction." },
   "game-242": { archiveReason: "AAC commenting activity duplicates the retained open-ended Conversation Starter activity." },
