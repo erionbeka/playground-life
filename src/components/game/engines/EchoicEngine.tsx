@@ -67,7 +67,7 @@ export default function EchoicEngine({ game, onInteraction, onComplete }: Props)
     completedRef.current = true;
     onComplete(
       100,
-      finalAttempts,
+      undefined,
       withTrace(
         rec,
         buildCompletionMetrics({
