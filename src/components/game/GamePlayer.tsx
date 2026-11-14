@@ -169,7 +169,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
       breathingOpenedAt.current = null;
     }
     setBreathingVisible(false);
-  }, [assignment.childId, recordChildEvent]);
+  }, [recordActivityEvent]);
 
   useEffect(() => {
     if (!celebrationVisible) return;
