@@ -235,11 +235,11 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       const prefix = game.engine === "sentence-builder" ? "sentence-option-" : `${game.engine}-option-`;
       let safety = 0;
       while (!onComplete.mock.calls.length && safety < 40) {
-        const options = container.querySelector('[data-testid="sentence-options"]');
+        const options = container.querySelector('[data-testid="sentence-options"], [data-testid="intraverbal-options"]');
         const answer = options?.getAttribute("data-correct-answer");
         const button = answer
-          ? Array.from(container.querySelectorAll('[data-testid^="sentence-option-"]')).find(
-              (entry) => entry.getAttribute("data-testid") === `sentence-option-${answer}`,
+          ? Array.from(container.querySelectorAll('[data-testid^="sentence-option-"], [data-testid^="intraverbal-option-"]')).find(
+              (entry) => entry.getAttribute("data-testid") === `${prefix}${answer}`,
             )
           : container.querySelector(`[data-testid^="${prefix}"]`);
         if (button) fireEvent.click(button);
