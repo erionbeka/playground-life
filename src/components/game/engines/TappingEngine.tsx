@@ -42,6 +42,7 @@ const themeVisuals: Record<string, { emoji: string; background: string; renderAs
   default: { emoji: "star", background: "from-sky-100/80 via-white/70 to-fuchsia-100/60" },
 };
 
+// eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
 export const FALL_THEMES = new Set([
   "catch the ball",
   "raindrops",
