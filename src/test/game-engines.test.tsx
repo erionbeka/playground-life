@@ -341,8 +341,14 @@ describe("regressions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Count 3" }));
     await advance(500);
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete.mock.calls[0][0]).toBe(90);
-    expect(onComplete.mock.calls[0][2]).toBeDefined();
+    expect(onComplete.mock.calls[0][0]).toBe(50);
+    expect(onComplete.mock.calls[0][1]).toBeUndefined();
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 2,
+      correctTrials: 1,
+      errors: 1,
+      accuracy: 50,
+    }));
   });
 
   it("uses a real picture symbol for themed counting sets beyond the original twelve", () => {
