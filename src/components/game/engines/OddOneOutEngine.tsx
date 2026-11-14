@@ -202,19 +202,19 @@ export default function OddOneOutEngine({ game, onInteraction, onComplete }: Pro
       if (nextRound >= rounds.length) {
         if (completedRef.current) return;
         completedRef.current = true;
-        const score = Math.max(60, 100 - prompts * 15);
-        onComplete(score, undefined, withTrace(rec, buildCompletionMetrics({
-          trials: rounds.length,
+        const metrics = buildCompletionMetrics({
+          trials: rounds.length + prompts,
           correctTrials: rounds.length,
           errors: prompts,
-          promptsNeeded: prompts,
           masteryThreshold: masteryForSupport(supportLevel),
-          attemptsBySkill: { reasoning: rounds.length, categorization: rounds.length },
+          attemptsBySkill: { reasoning: rounds.length + prompts, categorization: rounds.length + prompts },
           observations: [
             `Solved all ${rounds.length} odd-one-out puzzles.`,
-            prompts > 0 ? `Needed ${prompts} gentle retry prompt${prompts === 1 ? "" : "s"} before finding the difference.` : "Found every different item on the first try.",
+            prompts > 0 ? `Made ${prompts} incorrect choice${prompts === 1 ? "" : "s"} before finding the difference.` : "Found every different item on the first try.",
+            "The game provided a spoken retry cue after incorrect choices; adult prompting was not separately recorded.",
           ],
-        })));
+        });
+        onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
         return;
       }
       setRoundIndex(nextRound);
