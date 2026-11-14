@@ -32,8 +32,8 @@ const FALLBACK_SCENES: CommentScene[] = [
     comments: [
       { label: "yummy", emoji: "😋" },
       { label: "I like it", emoji: "❤️" },
+      { label: "not for me", emoji: "🙅" },
       { label: "wow", emoji: "😮" },
-      { label: "no thank you", emoji: "🙅" },
     ],
   },
   {
@@ -42,7 +42,7 @@ const FALLBACK_SCENES: CommentScene[] = [
     comments: [
       { label: "cute", emoji: "🥰" },
       { label: "I like it", emoji: "❤️" },
-      { label: "wow", emoji: "😮" },
+      { label: "not for me", emoji: "🙅" },
       { label: "look", emoji: "👀" },
     ],
   },
@@ -52,8 +52,8 @@ const FALLBACK_SCENES: CommentScene[] = [
     comments: [
       { label: "pretty", emoji: "✨" },
       { label: "I like it", emoji: "❤️" },
+      { label: "not for me", emoji: "🙅" },
       { label: "up", emoji: "⬆️" },
-      { label: "wow", emoji: "😮" },
     ],
   },
 ];
