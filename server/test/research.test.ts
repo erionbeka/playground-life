@@ -4,6 +4,7 @@ import request from "supertest";
 import { researchRoutes } from "../routes/research.ts";
 import { query } from "../db.ts";
 import { writeAudit } from "../audit.ts";
+import { config } from "../config.ts";
 
 vi.mock("../db.ts", () => ({
   query: vi.fn(),
@@ -74,12 +75,26 @@ function queueExportQueries(resultRows = [acceptedResult]) {
 }
 
 describe("Research export endpoint", () => {
+  const originalExportEnabled = config.RESEARCH_EXPORT_ENABLED;
+
   beforeEach(() => {
+    config.RESEARCH_EXPORT_ENABLED = true;
     vi.clearAllMocks();
   });
 
   afterEach(() => {
+    config.RESEARCH_EXPORT_ENABLED = originalExportEnabled;
     vi.resetAllMocks();
+  });
+
+  it("blocks research exports until the approval gate is explicitly enabled", async () => {
+    config.RESEARCH_EXPORT_ENABLED = false;
+
+    const res = await request(app).post("/research/export").send({ clinicId: "clinic-1" });
+
+    expect(res.status).toBe(503);
+    expect(res.body.error).toContain("pilot approvals");
+    expect(query).not.toHaveBeenCalled();
   });
 
   it("requires clinicId in request body", async () => {
