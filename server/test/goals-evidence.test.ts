@@ -145,6 +145,7 @@ describe("therapy goal evidence workflow", () => {
     const response = await request(app).get(`/api/goals/${goalId}/evidence`);
     expect(response.status).toBe(200);
     expect(response.body.evidence).toHaveLength(1);
+    expect(mocks.queryMock.mock.calls[0][0]).toMatch(/LEFT JOIN game_results gr/);
     expect(mocks.queryMock.mock.calls[0][0]).toMatch(/children\.clinic_id = \$2/);
     expect(mocks.queryMock.mock.calls[0][1]).toEqual([goalId, "clinic-1"]);
   });
