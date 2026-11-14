@@ -162,7 +162,7 @@ researchRoutes.post("/export", async (req: Request, res: Response) => {
   // diagnosis, clinical notes and skill profile into an export that calls
   // itself de-identified.
   const childrenResult = await query<{ id: string; birth_date: string | null; notes: string | null; diagnosis: string | null }>(
-    `SELECT c.id, c.birth_date, c.notes, c.diagnosis FROM children c
+    `SELECT c.id, c.birth_date${includeFreeText ? ", c.notes, c.diagnosis" : ""} FROM children c
      WHERE c.clinic_id = $1 AND c.archived_at IS NULL
        AND c.research_consent = true
        AND c.research_consent_version IS NOT NULL
@@ -242,18 +242,9 @@ researchRoutes.post("/export", async (req: Request, res: Response) => {
     [clinicId, childIds],
   );
 
-  const childrenProfiles = await query<{ id: string; birth_date: string | null; notes: string | null; diagnosis: string | null }>(
-    `SELECT c.id, c.birth_date, c.notes, c.diagnosis FROM children c
-     WHERE c.id = ANY($2::uuid[])
-       AND c.clinic_id = $1
-       AND c.archived_at IS NULL
-       AND c.research_consent = true
-       AND c.research_consent_version IS NOT NULL
-       AND c.research_consent_at IS NOT NULL`,
-    [clinicId, childIds],
-  );
-
-  const deidentifiedChildren = childrenProfiles.rows.map((child) => ({
+  // Reuse the consent-filtered profile rows. When free text is not requested,
+  // notes and diagnosis were never selected from the database.
+  const deidentifiedChildren = childrenResult.rows.map((child) => ({
     participantId: participantId(clinicId, child.id),
     ageMonths: ageInMonthsAt(child.birth_date, exportedAt),
     ...(includeFreeText ? { freeText: child.notes ?? null, diagnosis: child.diagnosis ?? null } : {}),
