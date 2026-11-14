@@ -37,6 +37,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   const [celebrationVisible, setCelebrationVisible] = useState(false);
   const [completionError, setCompletionError] = useState(false);
   const [resultQueued, setResultQueued] = useState(false);
+  const [eventPersistenceWarning, setEventPersistenceWarning] = useState(false);
   const pendingCompletionRef = useRef<{ submissionId: string; score: number; result: Omit<import("@/context/AppContext").GameResult, "assignmentId" | "skillScores"> } | null>(null);
   const [quitVisible, setQuitVisible] = useState(false);
   const [breathingVisible, setBreathingVisible] = useState(false);
@@ -112,19 +113,29 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
     setInteractions((prev) => prev + 1);
   }, [playTapSound]);
 
+  const recordActivityEvent = useCallback((type: string, detail?: string) => {
+    void recordChildEvent(assignment.childId, type, detail, {
+      assignmentId: assignment.id,
+      gameId,
+    }).catch((error) => {
+      console.error("Failed to persist child activity event:", error);
+      setEventPersistenceWarning(true);
+    });
+  }, [assignment.childId, assignment.id, gameId, recordChildEvent]);
+
   const handleNonScreenResponse = useCallback(
     (mode: ResponseMode) => {
       handleInteraction();
-      recordChildEvent(assignment.childId, "response_mode", mode, { assignmentId: assignment.id, gameId });
+      recordActivityEvent("response_mode", mode);
     },
-    [assignment.childId, handleInteraction, recordChildEvent]
+    [handleInteraction, recordActivityEvent]
   );
 
   const handleAacLog = useCallback(
     (type: string, detail?: string) => {
-      recordChildEvent(assignment.childId, type, detail, { assignmentId: assignment.id, gameId });
+      recordActivityEvent(type, detail);
     },
-    [assignment.childId, recordChildEvent]
+    [recordActivityEvent]
   );
 
   const leaveSession = useCallback(() => {
@@ -141,9 +152,9 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   }, [interactions, leaveSession, started, celebrationVisible]);
 
   const confirmQuit = useCallback(() => {
-    recordChildEvent(assignment.childId, "quit_mid_game", `after ${interactions} interactions`, { assignmentId: assignment.id, gameId });
+    recordActivityEvent("quit_mid_game", `after ${interactions} interactions`);
     leaveSession();
-  }, [assignment.childId, interactions, leaveSession, recordChildEvent]);
+  }, [interactions, leaveSession, recordActivityEvent]);
 
   const openBreathing = useCallback(() => {
     breathingOpenedAt.current = Date.now();
@@ -154,7 +165,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
     if (breathingOpenedAt.current !== null) {
       const elapsedMs = Date.now() - breathingOpenedAt.current;
       const seconds = Math.max(1, Math.round(elapsedMs / 1000));
-      recordChildEvent(assignment.childId, "breathing_break", `${seconds}s`, { assignmentId: assignment.id, gameId });
+      recordActivityEvent("breathing_break", `${seconds}s`);
       breathingOpenedAt.current = null;
     }
     setBreathingVisible(false);
@@ -367,6 +378,12 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
       </div>
 
       <div className="relative p-4" ref={playRef}>
+        {eventPersistenceWarning ? (
+          <div role="alert" className="mx-auto mt-3 max-w-2xl rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
+            Some activity context could not be saved. The activity result is separate, but this event history may be incomplete.
+          </div>
+        ) : null}
+
         <GameEngineView {...engineProps} />
 
         {completionError ? (
@@ -392,7 +409,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
               extensionPrompt={game.adultPrompt}
               regionRef={dialogRef}
               onContinue={() => {
-                recordChildEvent(assignment.childId, "celebration_closed", undefined, { assignmentId: assignment.id, gameId });
+                recordActivityEvent("celebration_closed");
                 setCelebrationVisible(false);
                 onComplete();
               }}
