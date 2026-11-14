@@ -44,6 +44,12 @@ Consent materials should explain:
 | Access review complete | Pending | Pending | `docs/access-review-least-privilege-procedure.md` |
 | Retention/deletion/export policy approved | Pending | Pending | `docs/data-retention-deletion-export-policy.md` |
 
+## Technical Enforcement Status
+
+- The research export API is disabled by default through `RESEARCH_EXPORT_ENABLED=false`. Keep it disabled until every applicable approval gate below has documented evidence and the pilot owners record a go decision.
+- The current application has consent database fields, but no in-app consent-recording or withdrawal workflow has been implemented. Do not manually set `research_consent=true` as a substitute for obtaining and recording approved consent.
+- Before enabling exports, implement and review a consent workflow that records the approved consent version, timestamp, responsible staff actor, and withdrawal/re-consent history. Verify that export eligibility follows the effective consent period.
+
 ## Pilot Launch Decision
 
 The pilot can launch only after the deployment owner, clinic/pilot owner, and privacy/security owner record a go decision.
