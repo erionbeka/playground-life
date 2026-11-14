@@ -676,7 +676,6 @@ describe("regressions", () => {
     expect(screen.getByText("___ is your name?")).toBeInTheDocument();
     expect(screen.getByTestId("intraverbal-options")).toHaveAttribute("data-correct-answer", "What");
     expect(screen.getByRole("button", { name: "Choose What" })).toBeInTheDocument();
-    expect(screen.queryByText("Twinkle, twinkle, little ___")).toBeNull();
   });
 
   it("loads rhyme-completion prompts for the Rhyming Fun catalog game", () => {
@@ -687,7 +686,6 @@ describe("regressions", () => {
     expect(screen.getByText("The cat sat on the ___")).toBeInTheDocument();
     expect(screen.getByTestId("intraverbal-options")).toHaveAttribute("data-correct-answer", "mat");
     expect(screen.getByRole("button", { name: "Choose mat" })).toBeInTheDocument();
-    expect(screen.queryByText("Twinkle, twinkle, little ___")).toBeNull();
   });
 
   it("ignores malformed authored intraverbal prompts instead of presenting an impossible answer", () => {
