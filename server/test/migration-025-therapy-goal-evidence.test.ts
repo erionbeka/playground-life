@@ -67,6 +67,14 @@ describe("migration 025 therapy goal evidence", () => {
     );
     expect(evidenceTypeConstraint.rows[0]?.definition).toContain("reviewed_activity");
 
+    const deferredLinks = await pool.query<{ conname: string; condeferrable: boolean }>(
+      `SELECT conname, condeferrable FROM pg_constraint
+       WHERE conrelid = 'therapy_goal_evidence'::regclass
+         AND conname IN ('therapy_goal_evidence_assignment_child_clinic_fk', 'therapy_goal_evidence_result_child_assignment_fk')`
+    );
+    expect(deferredLinks.rows).toHaveLength(2);
+    expect(deferredLinks.rows.every((constraint) => constraint.condeferrable)).toBe(true);
+
     const indexes = await pool.query<{ indexname: string }>(
       `SELECT indexname FROM pg_indexes WHERE tablename = 'therapy_goal_evidence'
        AND indexname IN ('therapy_goal_evidence_goal_observed_idx', 'therapy_goal_evidence_child_clinic_idx')`
