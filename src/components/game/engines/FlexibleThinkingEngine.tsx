@@ -115,16 +115,17 @@ export default function FlexibleThinkingEngine({ game, onInteraction, onComplete
   const scenario = done ? null : scenarios[Math.min(scenarioIndex, scenarios.length - 1)];
   const options = scenario ? scenario.options.slice(0, optionLimit) : [];
 
-  const finish = (safeExit: boolean) => {
+  const finish = (safeExit: boolean, finalChoices: string[]) => {
+    const completedScenarios = finalChoices.length;
     onComplete(100, undefined, withTrace(rec, buildCompletionMetrics({
-      trials: scenarios.length,
-      correctTrials: scenarios.length,
+      trials: completedScenarios,
+      correctTrials: completedScenarios,
       errors: 0,
       masteryThreshold: masteryForSupport(supportLevel),
-      attemptsBySkill: { "flexible-thinking": scenarios.length, "self-advocacy": choices.length },
+      attemptsBySkill: { "flexible-thinking": completedScenarios, "self-advocacy": completedScenarios },
       observations: [
-        `Faced ${scenarios.length} changed-plan scenario${scenarios.length === 1 ? "" : "s"}${safeExit ? " and then chose a safe stop" : ""}.`,
-        `Chose ${choices.length} entitled alternatives: ${choices.join(", ") || "none"}.`,
+        `Completed ${completedScenarios} of ${scenarios.length} changed-plan scenarios.${safeExit ? " The child chose to stop before finishing the activity." : ""}`,
+        `Chose ${completedScenarios} entitled alternatives: ${finalChoices.join(", ") || "none"}.`,
         "No alternative was ever treated as a wrong answer.",
       ],
     })));
@@ -136,13 +137,20 @@ export default function FlexibleThinkingEngine({ game, onInteraction, onComplete
     const chosen = ENTITLED_OPTIONS[action].label;
     speak(`${chosen}. That plan can work.`);
     rec.event("choice", `${scenario.context}|${action}`);
+    rec.trial({
+      stimulus: scenario.context,
+      correct: true,
+      positionIndex: scenario.options.indexOf(action),
+      choiceCount: scenario.options.length,
+      options: scenario.options.map((option) => ENTITLED_OPTIONS[option].label),
+    });
     const nextChoices = [...choices, action];
     setChoices(nextChoices);
     const nextIndex = scenarioIndex + 1;
     if (nextIndex >= scenarios.length) {
       setDone(true);
       setFeedback("Plans can change, and you found a way. Well done.");
-      finish(false);
+      finish(false, nextChoices);
     } else {
       setScenarioIndex(nextIndex);
       setFeedback(scenarios[nextIndex].context);
@@ -155,7 +163,7 @@ export default function FlexibleThinkingEngine({ game, onInteraction, onComplete
     speak("That is okay. We can stop anytime.");
     setDone(true);
     setFeedback("Stopping is always okay.");
-    finish(true);
+    finish(true, choices);
   };
 
   return (
