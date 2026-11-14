@@ -15,6 +15,7 @@ interface Props {
   onComplete: (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => void;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
 export const TRACE_PATHS: Record<string, { label: string; points: [number, number][] }> = {
   "trace lines": {
     label: "Straight line",
