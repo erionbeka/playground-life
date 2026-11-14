@@ -44,11 +44,51 @@ const FALLBACK_PROMPTS: IntraverbalPrompt[] = [
   },
 ];
 
+const QUESTION_STARTER_PROMPTS: IntraverbalPrompt[] = [
+  { prompt: "___ is your name?", answer: "What", options: [{ label: "What", emoji: "❓" }, { label: "Where", emoji: "📍" }, { label: "Who", emoji: "👤" }] },
+  { prompt: "___ do you live?", answer: "Where", options: [{ label: "Where", emoji: "📍" }, { label: "When", emoji: "🕒" }, { label: "How", emoji: "🧩" }] },
+  { prompt: "___ is your teacher?", answer: "Who", options: [{ label: "Who", emoji: "👤" }, { label: "What", emoji: "❓" }, { label: "Where", emoji: "📍" }] },
+  { prompt: "___ do you eat breakfast?", answer: "When", options: [{ label: "When", emoji: "🕒" }, { label: "Who", emoji: "👤" }, { label: "How", emoji: "🧩" }] },
+  { prompt: "___ do you open a jar?", answer: "How", options: [{ label: "How", emoji: "🧩" }, { label: "When", emoji: "🕒" }, { label: "What", emoji: "❓" }] },
+];
+
+const RHYMING_PROMPTS: IntraverbalPrompt[] = [
+  { prompt: "The cat sat on the ___", answer: "mat", options: [{ label: "mat", emoji: "🟫" }, { label: "cup", emoji: "🥤" }, { label: "sun", emoji: "☀️" }] },
+  { prompt: "A frog jumped onto a ___", answer: "log", options: [{ label: "log", emoji: "🪵" }, { label: "chair", emoji: "🪑" }, { label: "ball", emoji: "⚽" }] },
+  { prompt: "The fox found a box near the ___", answer: "rocks", options: [{ label: "rocks", emoji: "🪨" }, { label: "tree", emoji: "🌳" }, { label: "lake", emoji: "🌊" }] },
+  { prompt: "At night, I see the moonlight ___", answer: "glow", options: [{ label: "glow", emoji: "✨" }, { label: "jump", emoji: "🦘" }, { label: "read", emoji: "📖" }] },
+  { prompt: "A bee buzzed past a tall ___", answer: "tree", options: [{ label: "tree", emoji: "🌳" }, { label: "house", emoji: "🏠" }, { label: "car", emoji: "🚗" }] },
+];
+
+function isValidPrompt(entry: unknown): entry is IntraverbalPrompt {
+  if (!entry || typeof entry !== "object") return false;
+  const candidate = entry as Partial<IntraverbalPrompt>;
+  return typeof candidate.prompt === "string"
+    && candidate.prompt.trim().length > 0
+    && typeof candidate.answer === "string"
+    && candidate.answer.trim().length > 0
+    && Array.isArray(candidate.options)
+    && candidate.options.length >= 2
+    && candidate.options.every((option) =>
+      Boolean(option)
+      && typeof option.label === "string"
+      && option.label.trim().length > 0
+      && typeof option.emoji === "string"
+      && option.emoji.trim().length > 0
+    )
+    && candidate.options.some((option) => option.label === candidate.answer);
+}
+
 function readPrompts(game: GameConfig): IntraverbalPrompt[] {
-  const authored = Array.isArray(game.config.prompts) ? (game.config.prompts as IntraverbalPrompt[]) : [];
-  return authored.filter((entry) => entry && typeof entry.prompt === "string" && Array.isArray(entry.options)).length > 0
-    ? authored
-    : FALLBACK_PROMPTS;
+  const authored = Array.isArray(game.config.prompts)
+    ? (game.config.prompts as unknown[]).filter(isValidPrompt)
+    : [];
+  if (authored.length > 0) return authored;
+
+  const theme = String(game.config.theme || "").toLowerCase();
+  if (theme === "question starters") return QUESTION_STARTER_PROMPTS;
+  if (theme === "rhyming fun") return RHYMING_PROMPTS;
+  return FALLBACK_PROMPTS;
 }
 
 export default function IntraverbalEngine({ game, onInteraction, onComplete }: Props) {
