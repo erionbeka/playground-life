@@ -149,7 +149,6 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
     rec.trial({
       stimulus: prompt.prompt,
       correct: isCorrect,
-      latencyMs: 0,
       positionIndex: options.findIndex((entry) => entry.label === option.label),
       choiceCount: options.length,
       prompted: roundHadError,
