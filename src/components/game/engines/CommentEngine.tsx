@@ -118,7 +118,6 @@ export default function CommentEngine({ game, onInteraction, onComplete }: Props
     rec.trial({
       stimulus: activeScene.label,
       correct: true,
-      latencyMs: 0,
       positionIndex: activeScene.comments.findIndex((entry) => entry.label === comment.label),
       choiceCount: Math.min(optionLimit, activeScene.comments.length),
       prompted: supportLevel === "high",
