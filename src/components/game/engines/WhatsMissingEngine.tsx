@@ -66,7 +66,7 @@ export default function WhatsMissingEngine({ game, onInteraction, onComplete }: 
 
   const [roundIndex, setRoundIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>("show");
-  const [prompts, setPrompts] = useState(0);
+  const [errors, setErrors] = useState(0);
   const [combo, setCombo] = useState(0);
   const [wrongPicks, setWrongPicks] = useState<string[]>([]);
   const comboRef = useRef(0);
@@ -111,9 +111,9 @@ export default function WhatsMissingEngine({ game, onInteraction, onComplete }: 
         correct: true,
         positionIndex: round.choices.indexOf(option),
         choiceCount: round.choices.length,
-        prompted: wrongPicks.length > 0,
+        prompted: false,
       });
-      adaptive.recordSuccess(wrongPicks.length > 0);
+      adaptive.recordSuccess(false);
       comboRef.current += 1;
       setCombo(comboRef.current);
       playHitSound(comboRef.current);
@@ -124,19 +124,18 @@ export default function WhatsMissingEngine({ game, onInteraction, onComplete }: 
         if (completedRef.current) return;
         completedRef.current = true;
         speak("You found every missing friend!");
-        const score = Math.max(60, 100 - prompts * 15);
-        onComplete(score, undefined, withTrace(rec, buildCompletionMetrics({
-          trials: rounds.length + prompts,
+        const metrics = buildCompletionMetrics({
+          trials: rounds.length + errors,
           correctTrials: rounds.length,
-          errors: prompts,
-          promptsNeeded: prompts,
+          errors,
           masteryThreshold: masteryForSupport(supportLevel),
           attemptsBySkill: { "visual-closure": rounds.length, "working-memory": rounds.length },
           observations: [
             `Spotted all ${rounds.length} disappearing items.`,
-            prompts > 0 ? `Needed ${prompts} retry prompt${prompts === 1 ? "" : "s"} before spotting the difference.` : "Spotted every missing item on the first try.",
+            errors > 0 ? `Made ${errors} incorrect choice${errors === 1 ? "" : "s"} before identifying the missing item.` : "Spotted every missing item on the first try.",
           ],
-        })));
+        });
+        onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
         return;
       }
       playPopSound();
@@ -152,7 +151,7 @@ export default function WhatsMissingEngine({ game, onInteraction, onComplete }: 
       prompted: false,
     });
     adaptive.recordError();
-    setPrompts((value) => value + 1);
+    setErrors((value) => value + 1);
     setWrongPicks((current) => [...current, pickKey]);
     playMissSound();
     speak("Look again. Who disappeared?");
