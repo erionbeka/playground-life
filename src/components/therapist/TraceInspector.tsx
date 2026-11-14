@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import type { SessionTrace, TrialRecord } from "@/lib/gameAnalytics";
 
@@ -160,15 +160,20 @@ export default function TraceInspector({ trace }: Props) {
   const trials = trace.trials;
   const current: TrialRecord | undefined = trials[cursor];
 
-  useMemo(() => {
-    if (!playing || cursor >= trials.length) {
+  useEffect(() => {
+    if (!playing) return;
+    if (cursor >= trials.length) {
       setPlaying(false);
       return;
     }
-    const timer = setTimeout(() => setCursor((value) => value + 1), Math.min(1400, Math.max(350, (trials[cursor]?.latencyMs ?? 600) / 3)));
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, cursor]);
+
+    const timer = window.setTimeout(
+      () => setCursor((value) => value + 1),
+      Math.min(1400, Math.max(350, (trials[cursor]?.latencyMs ?? 600) / 3))
+    );
+
+    return () => window.clearTimeout(timer);
+  }, [playing, cursor, trials]);
 
   const views: { key: View; label: string }[] = [
     { key: "replay", label: "▶ Replay" },
