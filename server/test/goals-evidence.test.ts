@@ -85,7 +85,50 @@ describe("therapy goal evidence workflow", () => {
       goalId, "child-1", "clinic-1", "therapist_observation",
       "2026-11-14T09:30:00.000Z", "Clinic play room",
       "3 of 4 opportunities with gestural prompt",
-      "Observed during a familiar shared-play activity.", "staff-1", "therapist",
+      "Observed during a familiar shared-play activity.", "staff-1", "therapist", null, null,
+    ]);
+  });
+
+  it("rejects a reviewed activity unless its result is accepted for the same child and clinic", async () => {
+    mocks.transactionQueryMock
+      .mockResolvedValueOnce({ rows: [{ id: goalId, child_id: "child-1" }] })
+      .mockResolvedValueOnce({ rows: [] });
+    const response = await request(app).post(`/api/goals/${goalId}/evidence`).send({
+      evidenceType: "reviewed_activity",
+      gameResultId: "33333333-3333-4333-8333-333333333333",
+      observedAt: "2026-11-14T09:30:00.000Z",
+      setting: "Clinic play room",
+      measure: "Accepted activity record; score 72",
+      summary: "Therapist reviewed the accepted activity result.",
+    });
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatch(/accepted result for this child and clinic/i);
+    expect(mocks.transactionQueryMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("stores a linked accepted result and its assignment", async () => {
+    const gameResultId = "33333333-3333-4333-8333-333333333333";
+    const assignmentId = "44444444-4444-4444-8444-444444444444";
+    mocks.transactionQueryMock
+      .mockResolvedValueOnce({ rows: [{ id: goalId, child_id: "child-1" }] })
+      .mockResolvedValueOnce({ rows: [{ assignment_id: assignmentId }] })
+      .mockResolvedValueOnce({ rows: [{ id: evidenceId }] });
+    const response = await request(app).post(`/api/goals/${goalId}/evidence`).send({
+      evidenceType: "reviewed_activity", gameResultId,
+      observedAt: "2026-11-14T09:30:00.000Z",
+      setting: "Clinic play room",
+      measure: "Accepted activity record; score 72",
+      summary: "Therapist reviewed the accepted activity result.",
+    });
+    expect(response.status).toBe(201);
+    expect(mocks.transactionQueryMock.mock.calls[1][0]).toMatch(/review_status = 'accepted'/);
+    expect(mocks.transactionQueryMock.mock.calls[2][0]).toMatch(/assignment_id, game_result_id/);
+    expect(mocks.transactionQueryMock.mock.calls[2][1]).toEqual([
+      goalId, "child-1", "clinic-1", "reviewed_activity",
+      "2026-11-14T09:30:00.000Z", "Clinic play room",
+      "Accepted activity record; score 72",
+      "Therapist reviewed the accepted activity result.",
+      "staff-1", "therapist", assignmentId, gameResultId,
     ]);
   });
 
