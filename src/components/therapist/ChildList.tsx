@@ -333,7 +333,7 @@ export default function ChildList() {
                   onChange={(event) => setConfirmClinicalAssessment(event.target.checked)}
                   className="mt-0.5"
                 />
-                <span>I reviewed these five ratings and confirm they reflect the child's current support needs. Saving this confirmation records a dated assessment under my staff account.</span>
+                <span>I reviewed these five ratings and confirm they reflect the child's current support needs. Saving this confirmation records a dated staff rating review under my account.</span>
               </label>
             </div>
             <button onClick={saveChild} className="mt-4 touch-target rounded-lg bg-secondary px-6 py-2 text-sm font-semibold text-secondary-foreground">
