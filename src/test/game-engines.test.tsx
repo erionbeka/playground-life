@@ -325,7 +325,7 @@ describe("game engine smoke coverage", () => {
     const before = Array.from(container.querySelectorAll('[data-testid="odd-one-out-option"]'))
       .map((button) => button.getAttribute("data-option"));
 
-    const wrongChoice = container.querySelector('[data-testid="odd-one-out-option"][data-option="🚗"]');
+    const wrongChoice = container.querySelector('[data-testid="odd-one-out-option"][data-option="🐈"]');
     expect(wrongChoice).toBeTruthy();
     fireEvent.click(wrongChoice!);
 
@@ -704,7 +704,7 @@ describe("regressions", () => {
     expect(settingTable).toBeDefined();
     renderGame(settingTable!);
     for (let step = 0; step < 5; step += 1) await advance(700);
-    expect(screen.getByText("Repeat the pattern: 0/4")).toBeInTheDocument();
+    expect(screen.getByText("Step 1 of 4")).toBeInTheDocument();
   });
 
   it("reads each direction once and only repeats it when the sound button is pressed", async () => {
