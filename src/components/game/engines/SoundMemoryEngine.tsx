@@ -54,6 +54,8 @@ const BELL_SETS: Record<string, { label: string; bells: Bell[] }> = {
 
 type Phase = "listen" | "repeat";
 
+const EMPTY_SEQUENCE: number[] = [];
+
 export default function SoundMemoryEngine({ game, onInteraction, onComplete }: Props) {
   const theme = String(game.config.theme || "rainbow");
   const set = BELL_SETS[theme] || BELL_SETS.rainbow;
@@ -89,7 +91,7 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
   const { playTone, playHitSound, playMissSound } = useGameAudio();
   const { controls, wobble } = useWobble();
 
-  const sequence = sequences[roundIndex] || [];
+  const sequence = sequences[roundIndex] ?? EMPTY_SEQUENCE;
 
   useEffect(() => {
     if (!sequence.length) return;
