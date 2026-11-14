@@ -27,6 +27,69 @@ export interface SentenceFrame {
   options: SentenceOption[];
 }
 
+const STORY_STARTER_FRAMES: SentenceFrame[] = [
+  {
+    lead: "The little dog is",
+    trail: ".",
+    answer: "sleeping",
+    options: [
+      { label: "sleeping", emoji: "😴" },
+      { label: "a banana", emoji: "🍌" },
+      { label: "under", emoji: "⬇️" },
+    ],
+  },
+  {
+    lead: "I found a",
+    trail: "in the garden.",
+    answer: "treasure",
+    options: [
+      { label: "treasure", emoji: "💎" },
+      { label: "quickly", emoji: "💨" },
+      { label: "because", emoji: "💬" },
+    ],
+  },
+  {
+    lead: "The bird can",
+    trail: "over the trees.",
+    answer: "fly",
+    options: [
+      { label: "fly", emoji: "🪽" },
+      { label: "blue", emoji: "🔵" },
+      { label: "between", emoji: "↔️" },
+    ],
+  },
+  {
+    lead: "We went to the",
+    trail: "to play.",
+    answer: "park",
+    options: [
+      { label: "park", emoji: "🛝" },
+      { label: "happy", emoji: "😊" },
+      { label: "running", emoji: "🏃" },
+    ],
+  },
+  {
+    lead: "The baby is",
+    trail: "in the cot.",
+    answer: "sleeping",
+    options: [
+      { label: "sleeping", emoji: "🛏️" },
+      { label: "a book", emoji: "📘" },
+      { label: "under", emoji: "⬇️" },
+    ],
+  },
+  {
+    lead: "She opened the",
+    trail: "and walked inside.",
+    answer: "door",
+    options: [
+      { label: "door", emoji: "🚪" },
+      { label: "quickly", emoji: "💨" },
+      { label: "because", emoji: "💬" },
+    ],
+  },
+];
+
 const FALLBACK_FRAMES: SentenceFrame[] = [
   {
     lead: "I want",
@@ -50,7 +113,9 @@ const FALLBACK_FRAMES: SentenceFrame[] = [
 
 function readFrames(game: GameConfig): SentenceFrame[] {
   const authored = Array.isArray(game.config.frames) ? (game.config.frames as SentenceFrame[]) : [];
-  return authored.length > 0 ? authored : FALLBACK_FRAMES;
+  if (authored.length > 0) return authored;
+  if (String(game.config.theme || "").toLowerCase() === "story starters") return STORY_STARTER_FRAMES;
+  return FALLBACK_FRAMES;
 }
 
 export default function SentenceBuilderEngine({ game, onInteraction, onComplete }: Props) {
@@ -69,10 +134,13 @@ export default function SentenceBuilderEngine({ game, onInteraction, onComplete 
   const [transitionPending, setTransitionPending] = useState(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const frame = frames[roundIndex];
-  const options = useMemo(
-    () => (frame ? shuffleItems(frame.options).slice(0, optionLimit) : []),
-    [frame, optionLimit],
-  );
+  const options = useMemo(() => {
+    if (!frame) return [];
+    const correct = frame.options.find((option) => option.label === frame.answer);
+    const distractors = shuffleItems(frame.options.filter((option) => option.label !== frame.answer))
+      .slice(0, Math.max(0, optionLimit - (correct ? 1 : 0)));
+    return shuffleItems(correct ? [correct, ...distractors] : frame.options.slice(0, optionLimit));
+  }, [frame, optionLimit]);
 
   useEffect(() => {
     return () => {
