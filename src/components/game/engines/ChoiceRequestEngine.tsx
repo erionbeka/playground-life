@@ -311,7 +311,7 @@ export default function ChoiceRequestEngine({ game, onInteraction, onComplete }:
       if (current + 1 >= activeScenarios.length) {
         onComplete(
           100,
-          nextExplored,
+          undefined,
           withTrace(rec, buildCompletionMetrics({
             trials: activeScenarios.length,
             correctTrials: activeScenarios.length,
