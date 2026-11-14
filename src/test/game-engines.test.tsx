@@ -714,6 +714,26 @@ describe("regressions", () => {
     expect(screen.getByRole("button", { name: "Choose What" })).toBeInTheDocument();
   });
 
+  it("keeps semantic story-order steps distinct when the catalog requests five items", () => {
+    const game = allGames.find((entry) => entry.name === "Story Order Sequence");
+    expect(game).toBeDefined();
+    renderGame(game!);
+
+    const symbols = screen.getAllByTestId("sequence-symbol").map((node) => node.getAttribute("data-sequence-symbol"));
+    expect(symbols).toEqual(["Start", "Problem", "Try", "Solution", "Finish"]);
+    expect(new Set(symbols).size).toBe(symbols.length);
+  });
+
+  it("uses the four real seasons instead of repeating spring as a fifth item", () => {
+    const game = allGames.find((entry) => entry.name === "Seasons Sequence");
+    expect(game).toBeDefined();
+    renderGame(game!);
+
+    const symbols = screen.getAllByTestId("sequence-symbol").map((node) => node.getAttribute("data-sequence-symbol"));
+    expect(symbols).toEqual(["Spring", "Summer", "Fall", "Winter"]);
+    expect(new Set(symbols).size).toBe(symbols.length);
+  });
+
   it("sentence builder retries incorrect symbols and records only the authored answer as correct", () => {
     const game: GameConfig = {
       id: "sentence-correction",
