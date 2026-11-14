@@ -127,7 +127,7 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
     const score = Math.max(40, 100 - finalErrors * 15);
     onComplete(
       score,
-      finalCorrect,
+      undefined,
       withTrace(
         rec,
         buildCompletionMetrics({
