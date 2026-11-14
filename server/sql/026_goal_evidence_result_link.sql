@@ -1,3 +1,9 @@
+ALTER TABLE therapy_goal_evidence
+  DROP CONSTRAINT IF EXISTS therapy_goal_evidence_evidence_type_check,
+  ADD CONSTRAINT therapy_goal_evidence_evidence_type_check CHECK (
+    evidence_type IN ('therapist_observation', 'caregiver_report', 'reviewed_activity', 'other')
+  );
+
 CREATE UNIQUE INDEX IF NOT EXISTS assignments_id_child_clinic_uq
   ON assignments(id, child_id, clinic_id);
 CREATE UNIQUE INDEX IF NOT EXISTS game_results_id_child_assignment_uq
