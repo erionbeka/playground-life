@@ -1095,7 +1095,10 @@ describe("regressions", () => {
     const onComplete = vi.fn();
     renderGame(game!, onComplete);
 
-    await advance(7000);
+    // Flush each reveal timer separately so React can schedule the next effect.
+    for (let step = 0; step < 5; step += 1) {
+      await advance(700);
+    }
     fireEvent.click(screen.getByRole("button", { name: /Fall/ }));
     expect(onComplete).not.toHaveBeenCalled();
 
