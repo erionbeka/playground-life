@@ -51,7 +51,7 @@ const REQUEST_PACKS: Record<string, RequestScenario[]> = {
       options: [
         { label: "Water, please", emoji: "💧", strategy: "verbal", modality: "speech" },
         { label: "Point to my cup", emoji: "👉", strategy: "pointing", modality: "gesture" },
-        { label: "Drink card, please", emoji: "🃏", strategy: "card", modality: "visual" },
+        { label: "Drink card, please", emoji: "💧", strategy: "card", modality: "visual" },
       ],
     },
     {
@@ -60,7 +60,7 @@ const REQUEST_PACKS: Record<string, RequestScenario[]> = {
       emoji: "🍇",
       options: [
         { label: "More, please", emoji: "➕", strategy: "verbal", modality: "speech" },
-        { label: "Tap my 'more' card", emoji: "🃏", strategy: "card", modality: "visual" },
+        { label: "Tap my 'more' card", emoji: "➕", strategy: "card", modality: "visual" },
         { label: "Raise my hand", emoji: "🙋", strategy: "gesture", modality: "gesture" },
       ],
     },
@@ -72,7 +72,7 @@ const REQUEST_PACKS: Record<string, RequestScenario[]> = {
       emoji: "🫙",
       options: [
         { label: "Help, please", emoji: "🙋", strategy: "verbal", modality: "speech" },
-        { label: "Tap the help card", emoji: "🃏", strategy: "card", modality: "visual" },
+        { label: "Tap the help card", emoji: "🆘", strategy: "card", modality: "visual" },
         { label: "Hand me the jar", emoji: "🫳", strategy: "gesture", modality: "gesture" },
         { label: "Sign 'help'", emoji: "🤟", strategy: "sign", modality: "gesture" },
       ],
@@ -83,7 +83,7 @@ const REQUEST_PACKS: Record<string, RequestScenario[]> = {
       emoji: "👟",
       options: [
         { label: "Pull, please", emoji: "🧗", strategy: "verbal", modality: "speech" },
-        { label: "Show my shoe card", emoji: "🃏", strategy: "card", modality: "visual" },
+        { label: "Show my shoe card", emoji: "👟", strategy: "card", modality: "visual" },
         { label: "Point to my shoe", emoji: "👉", strategy: "pointing", modality: "gesture" },
       ],
     },
@@ -93,7 +93,7 @@ const REQUEST_PACKS: Record<string, RequestScenario[]> = {
       emoji: "🧸",
       options: [
         { label: "Up there, please", emoji: "☝️", strategy: "pointing", modality: "gesture" },
-        { label: "Use my 'help' card", emoji: "🃏", strategy: "card", modality: "visual" },
+        { label: "Use my 'help' card", emoji: "🆘", strategy: "card", modality: "visual" },
         { label: "Call me, please", emoji: "📣", strategy: "verbal", modality: "speech" },
       ],
     },
@@ -116,7 +116,7 @@ const REQUEST_PACKS: Record<string, RequestScenario[]> = {
       options: [
         { label: "Again, please", emoji: "🔁", strategy: "verbal", modality: "speech" },
         { label: "Nod 'yes' again", emoji: "👌", strategy: "gesture", modality: "gesture" },
-        { label: "Show my music card", emoji: "🃏", strategy: "card", modality: "visual" },
+        { label: "Show my music card", emoji: "🎵", strategy: "card", modality: "visual" },
       ],
     },
     {
@@ -139,7 +139,7 @@ const REQUEST_PACKS: Record<string, RequestScenario[]> = {
       options: [
         { label: "All done", emoji: "✅", strategy: "verbal", modality: "speech" },
         { label: "Push my plate away", emoji: "🍽️", strategy: "gesture", modality: "gesture" },
-        { label: "Tap my 'all done' card", emoji: "🃏", strategy: "card", modality: "visual" },
+        { label: "Tap my 'all done' card", emoji: "✅", strategy: "card", modality: "visual" },
       ],
     },
     {
@@ -149,7 +149,7 @@ const REQUEST_PACKS: Record<string, RequestScenario[]> = {
       options: [
         { label: "Finished", emoji: "🏁", strategy: "verbal", modality: "speech" },
         { label: "Cover my eyes", emoji: "🙈", strategy: "gesture", modality: "gesture" },
-        { label: "Show my 'all done' card", emoji: "🃏", strategy: "card", modality: "visual" },
+        { label: "Show my 'all done' card", emoji: "✅", strategy: "card", modality: "visual" },
       ],
     },
     {
@@ -171,7 +171,7 @@ const REQUEST_PACKS: Record<string, RequestScenario[]> = {
       emoji: "🌬️",
       options: [
         { label: "Break, please", emoji: "⏸️", strategy: "verbal", modality: "speech" },
-        { label: "Show my 'break' card", emoji: "🃏", strategy: "card", modality: "visual" },
+        { label: "Show my 'break' card", emoji: "⏸️", strategy: "card", modality: "visual" },
         { label: "Rest my head", emoji: "😌", strategy: "gesture", modality: "gesture" },
         { label: "Tap my shoulder", emoji: "🤚", strategy: "sign", modality: "gesture" },
       ],
@@ -194,40 +194,42 @@ const REQUEST_PACKS: Record<string, RequestScenario[]> = {
       options: [
         { label: "Walk, please", emoji: "🚶", strategy: "verbal", modality: "speech" },
         { label: "Stand up", emoji: "🧍", strategy: "gesture", modality: "gesture" },
-        { label: "Show my card", emoji: "🃏", strategy: "card", modality: "visual" },
+        { label: "Show my card", emoji: "🚶", strategy: "card", modality: "visual" },
       ],
     },
   ],
   favorite: [
     {
-      situation: "It is choice time and you get to pick your favorite thing.",
-      request: "share a favorite",
-      emoji: "⭐",
+      situation: "Which color do you choose?",
+      request: "choose a color",
+      emoji: "🎨",
       options: [
-        { label: "My favorite is blue", emoji: "🔵", strategy: "verbal", modality: "speech" },
-        { label: "Point to my color", emoji: "👉", strategy: "pointing", modality: "gesture" },
-        { label: "Show my blue card", emoji: "🃏", strategy: "card", modality: "visual" },
+        { label: "Blue", emoji: "🔵", strategy: "pointing", modality: "gesture" },
+        { label: "Red", emoji: "🔴", strategy: "pointing", modality: "gesture" },
+        { label: "Yellow", emoji: "🟡", strategy: "pointing", modality: "gesture" },
+        { label: "Green", emoji: "🟢", strategy: "pointing", modality: "gesture" },
       ],
     },
     {
-      situation: "Your favorite animal is visiting today.",
-      request: "share favorite animal",
-      emoji: "🐶",
+      situation: "Which animal do you choose?",
+      request: "choose an animal",
+      emoji: "🐾",
       options: [
-        { label: "Dogs are my favorite", emoji: "🐶", strategy: "verbal", modality: "speech" },
-        { label: "Point to the dog", emoji: "👉", strategy: "pointing", modality: "gesture" },
-        { label: "Show my dog card", emoji: "🃏", strategy: "card", modality: "visual" },
-        { label: "Wiggle like a dog", emoji: "🐾", strategy: "gesture", modality: "gesture" },
+        { label: "Dog", emoji: "🐶", strategy: "pointing", modality: "gesture" },
+        { label: "Cat", emoji: "🐱", strategy: "pointing", modality: "gesture" },
+        { label: "Rabbit", emoji: "🐰", strategy: "pointing", modality: "gesture" },
+        { label: "Bird", emoji: "🐦", strategy: "pointing", modality: "gesture" },
       ],
     },
     {
-      situation: "You can pick a game for the whole group.",
-      request: "choose a favorite game",
+      situation: "Which activity would you like?",
+      request: "choose an activity",
       emoji: "🎲",
       options: [
-        { label: "Bubbles, please", emoji: "🫧", strategy: "verbal", modality: "speech" },
-        { label: "Point to the bubbles", emoji: "👉", strategy: "pointing", modality: "gesture" },
-        { label: "Show my game card", emoji: "🃏", strategy: "card", modality: "visual" },
+        { label: "Bubbles", emoji: "🫧", strategy: "pointing", modality: "gesture" },
+        { label: "Music", emoji: "🎵", strategy: "pointing", modality: "gesture" },
+        { label: "Blocks", emoji: "🧱", strategy: "pointing", modality: "gesture" },
+        { label: "Drawing", emoji: "🎨", strategy: "pointing", modality: "gesture" },
       ],
     },
   ],
@@ -299,10 +301,10 @@ export default function ChoiceRequestEngine({ game, onInteraction, onComplete }:
     fireBurst(50, 40, option.emoji);
     const thank = KIND_THANKS[Math.min(nextExplored - 1, KIND_THANKS.length - 1)];
     const model = ladder[ladderRungFor(nextExplored)];
-    setFeedback(`${thank} You asked for “${option.label}”. Try saying: “${model}”.`);
+    setFeedback(`${thank} You chose “${option.label}”. You can say or show: “${model}”.`);
     setPlayed((prev) => [...prev, option.label]);
     setExplored(nextExplored);
-    speak(`${thank} ${model}.`);
+    speak(`${thank} You chose ${option.label}. You can say or show ${model}.`);
 
     window.setTimeout(() => {
       setFeedback(null);
@@ -349,7 +351,7 @@ export default function ChoiceRequestEngine({ game, onInteraction, onComplete }:
           Any way you ask is okay — no wrong answers, no rush.
         </p>
         <div className="mt-3 border-t border-border pt-3">
-          <p className="text-[11px] font-black uppercase tracking-[0.18em] text-muted-foreground">Grow your words</p>
+          <p className="text-[11px] font-black uppercase tracking-[0.18em] text-muted-foreground">Grow your message</p>
           <ol data-testid="request-ladder" className="mt-2 flex flex-wrap items-center justify-center gap-2">
             {ladder.map((step, index) => (
               <li
