@@ -36,7 +36,7 @@ function participantId(clinicId: string, id: string): string {
 function ageInMonthsAt(birthDate?: string | null, referenceDate?: string | Date | null): number | null {
   if (!birthDate || !referenceDate) return null;
   const birth = new Date(`${birthDate.slice(0, 10)}T00:00:00.000Z`);
-  const reference = new Date(referenceDate);
+  const reference = referenceDate instanceof Date ? referenceDate : new Date(referenceDate);
   if (!Number.isFinite(birth.getTime()) || !Number.isFinite(reference.getTime()) || reference < birth) return null;
   let months = (reference.getUTCFullYear() - birth.getUTCFullYear()) * 12
     + reference.getUTCMonth() - birth.getUTCMonth();
@@ -207,7 +207,12 @@ researchRoutes.post("/export", async (req: Request, res: Response) => {
 
   const childrenProfiles = await query<{ id: string; birth_date: string | null; notes: string | null; diagnosis: string | null }>(
     `SELECT c.id, c.birth_date, c.notes, c.diagnosis FROM children c
-     WHERE c.id = ANY($2::uuid[]) AND c.clinic_id = $1`,
+     WHERE c.id = ANY($2::uuid[])
+       AND c.clinic_id = $1
+       AND c.archived_at IS NULL
+       AND c.research_consent = true
+       AND c.research_consent_version IS NOT NULL
+       AND c.research_consent_at IS NOT NULL`,
     [clinicId, childIds],
   );
 
