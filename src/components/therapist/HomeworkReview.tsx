@@ -225,7 +225,10 @@ export default function HomeworkReview() {
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg font-bold text-foreground">Therapist Activity & Review</h2>
+        <div>
+          <h2 className="font-display text-lg font-bold text-foreground">Therapist Activity & Review</h2>
+          <p className="mt-1 max-w-3xl text-xs text-muted-foreground">Accepted means a therapist reviewed the app-submitted record. It does not independently verify every metric or establish clinical progress; compare it with direct observations and each goal’s agreed measurement criteria.</p>
+        </div>
         <div className="flex flex-wrap gap-2">
           <div className="flex rounded-lg bg-muted p-1">
             <button onClick={() => setReviewMode("quick")} className={`rounded-md px-3 py-2 text-sm font-semibold transition-colors ${reviewMode === "quick" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>
