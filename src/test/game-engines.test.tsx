@@ -368,7 +368,7 @@ describe("regressions", () => {
       name: "Swing Together",
       emoji: "🎠",
       category: "playground",
-      engine: "playground",
+      engine: "sandbox",
       description: "",
       skills: [],
       difficulty: "easy",
