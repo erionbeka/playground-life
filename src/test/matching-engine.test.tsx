@@ -131,10 +131,11 @@ describe("matching engine configurability", () => {
       const { container } = render(
         <MatchingEngine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />,
       );
-      const card = screen.getByRole("button", { name: `${label} card` });
-      fireEvent.click(card);
-      expect(card.textContent).toContain(label);
-      expect(card.textContent).toContain(emoji);
+      const cards = screen.getAllByRole("button", { name: `${label} card` });
+      expect(cards).toHaveLength(2);
+      fireEvent.click(cards[0]);
+      expect(cards[0].textContent).toContain(label);
+      expect(cards[0].textContent).toContain(emoji);
       cleanup();
       void container;
     }
