@@ -619,7 +619,7 @@ function makeGames(): GameConfig[] {
       estimatedMinutes: 5,
       supportsShared: true,
       supportsMultiplayer: false,
-      config: { theme: theme.theme, prompts: 6 },
+      config: { theme: theme.theme, prompts: 6, ...(theme.theme === "story starters" ? { rounds: 6 } : {}) },
     });
   });
 
