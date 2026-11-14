@@ -112,7 +112,10 @@ router.patch("/:id/definition", requireAuth, requireRole("admin", "therapist"), 
 
 router.get("/:id/evidence", requireAuth, requireRole("admin", "therapist"), async (req, res) => {
   const result = await query(
-    `SELECT evidence.* FROM therapy_goal_evidence evidence
+    `SELECT evidence.*, gr.game_id AS linked_game_id, gr.score AS linked_game_score,
+            gr.completed_at AS linked_game_completed_at
+     FROM therapy_goal_evidence evidence
+     LEFT JOIN game_results gr ON gr.id = evidence.game_result_id
      JOIN therapy_goals goals ON goals.id = evidence.goal_id
      JOIN children ON children.id = goals.child_id
      WHERE goals.id = $1 AND children.clinic_id = $2
