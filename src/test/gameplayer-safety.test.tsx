@@ -4,6 +4,7 @@ import { ApiAppProvider } from "@/context/ApiAppProvider";
 import type { HomeworkAssignment } from "@/context/AppContext";
 import { allGames } from "@/data/games";
 import GamePlayer from "@/components/game/GamePlayer";
+import { ApiError } from "@/lib/productionApi";
 import { fakeApi, resetFakeApi } from "@/test/support/fakeApi";
 
 vi.mock("@/lib/productionApi", async () => {
@@ -87,6 +88,50 @@ describe("game player safety", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not celebrate an unconfirmed result and retries with the same submission ID", async () => {
+    const game = findMagicGame();
+    const onComplete = vi.fn();
+    const saveSpy = vi.spyOn(fakeApi, "recordGameResult").mockRejectedValueOnce(
+      new ApiError("Submission rejected", { status: 409, code: "http" })
+    );
+    render(
+      <ApiAppProvider>
+        <GamePlayer gameId={game.id} assignment={assignmentFor(game.id)} onComplete={onComplete} />
+      </ApiAppProvider>,
+    );
+
+    fireEvent.click(screen.getByText("Start"));
+    await finishMagicGame();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("not been confirmed as saved");
+    expect(screen.queryByText("Session Complete")).toBeNull();
+    const firstPayload = saveSpy.mock.calls[0][1];
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry saving" }));
+
+    expect(await screen.findByText("Session Complete")).toBeInTheDocument();
+    expect(saveSpy).toHaveBeenCalledTimes(2);
+    expect(saveSpy.mock.calls[1][1].submissionId).toBe(firstPayload.submissionId);
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it("keeps the saved-result celebration when reward progress cannot be updated", async () => {
+    const game = findMagicGame();
+    const onComplete = vi.fn();
+    vi.spyOn(fakeApi, "getChildRewards").mockRejectedValueOnce(new Error("Rewards unavailable"));
+    render(
+      <ApiAppProvider>
+        <GamePlayer gameId={game.id} assignment={assignmentFor(game.id)} onComplete={onComplete} />
+      </ApiAppProvider>,
+    );
+
+    fireEvent.click(screen.getByText("Start"));
+    await finishMagicGame();
+
+    expect(await screen.findByText("Session Complete")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("quit dialog never frames leaving as failure, and Keep playing resumes", async () => {
