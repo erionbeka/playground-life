@@ -109,9 +109,13 @@ describe("game player safety", () => {
     expect(screen.queryByText("Session Complete")).toBeNull();
     const firstPayload = saveSpy.mock.calls[0][1];
 
-    fireEvent.click(screen.getByRole("button", { name: "Retry saving" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Retry saving" }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
 
-    expect(await screen.findByText("Session Complete")).toBeInTheDocument();
+    expect(screen.getByText("Session Complete")).toBeInTheDocument();
     expect(saveSpy).toHaveBeenCalledTimes(2);
     expect(saveSpy.mock.calls[1][1].submissionId).toBe(firstPayload.submissionId);
     expect(onComplete).not.toHaveBeenCalled();
@@ -130,7 +134,8 @@ describe("game player safety", () => {
     fireEvent.click(screen.getByText("Start"));
     await finishMagicGame();
 
-    expect(await screen.findByText("Session Complete")).toBeInTheDocument();
+    await advance(0);
+    expect(screen.getByText("Session Complete")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
