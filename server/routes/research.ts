@@ -93,6 +93,8 @@ const DATA_DICTIONARY = {
     gameId: "Catalog activity identifier",
     reviewStatus: "Therapist review status; this export includes accepted results only",
     submittedByRole: "Role that submitted the app record; not independent verification",
+    reviewedByRole: "Staff role that accepted the app-submitted record",
+    reviewedAt: "Timestamp of the accepted review decision",
     score: "Session score 0-100; descriptive app metric only",
     durationSeconds: "Session duration in seconds",
     interactions: "Number of user interactions",
@@ -160,6 +162,8 @@ researchRoutes.post("/export", async (req: Request, res: Response) => {
     game_id: string;
     review_status: string;
     submitted_by_role: string | null;
+    reviewer_role: string;
+    reviewed_at: string;
     child_birth_date: string | null;
     completed_at: string;
     duration_seconds: number;
@@ -169,7 +173,9 @@ researchRoutes.post("/export", async (req: Request, res: Response) => {
     skill_scores: unknown;
   }>(
     `SELECT gr.assignment_id, gr.child_id, gr.submission_id, gr.game_id,
-            gr.review_status, gr.submitted_by_role, c.birth_date AS child_birth_date,
+            gr.review_status, gr.submitted_by_role,
+            review.reviewer_role, review.reviewed_at,
+            c.birth_date AS child_birth_date,
             gr.completed_at, gr.duration_seconds, gr.score, gr.interactions,
             gr.metrics, gr.skill_scores
      FROM game_results gr
@@ -179,8 +185,21 @@ researchRoutes.post("/export", async (req: Request, res: Response) => {
      JOIN children c
        ON c.id = gr.child_id
       AND c.clinic_id = a.clinic_id
+     JOIN LATERAL (
+       SELECT grr.reviewer_role, grr.created_at AS reviewed_at
+       FROM game_result_reviews grr
+       WHERE grr.result_id = gr.id
+         AND grr.decision = 'accepted'
+       ORDER BY grr.created_at DESC
+       LIMIT 1
+     ) review ON true
      WHERE gr.child_id = ANY($2::uuid[])
        AND a.clinic_id = $1
+       AND c.archived_at IS NULL
+       AND c.research_consent = true
+       AND c.research_consent_version IS NOT NULL
+       AND c.research_consent_at IS NOT NULL
+       AND gr.completed_at >= c.research_consent_at
        AND gr.review_status = 'accepted'
      ORDER BY gr.completed_at`,
     [clinicId, childIds],
@@ -211,6 +230,8 @@ researchRoutes.post("/export", async (req: Request, res: Response) => {
     gameId: result.game_id,
     reviewStatus: result.review_status,
     submittedByRole: result.submitted_by_role,
+    reviewedByRole: result.reviewer_role,
+    reviewedAt: result.reviewed_at,
     completedAt: result.completed_at,
     durationSeconds: result.duration_seconds,
     score: result.score,
