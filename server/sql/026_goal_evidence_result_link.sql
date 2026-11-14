@@ -22,6 +22,8 @@ ALTER TABLE therapy_goal_evidence
   );
 
 ALTER TABLE therapy_goal_evidence
+  DROP CONSTRAINT IF EXISTS therapy_goal_evidence_assignment_child_clinic_fk,
+  DROP CONSTRAINT IF EXISTS therapy_goal_evidence_result_child_assignment_fk,
   ADD CONSTRAINT therapy_goal_evidence_assignment_child_clinic_fk
     FOREIGN KEY (assignment_id, child_id, clinic_id)
     REFERENCES assignments(id, child_id, clinic_id) ON DELETE RESTRICT,
