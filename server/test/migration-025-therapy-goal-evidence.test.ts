@@ -33,6 +33,8 @@ describe("migration 025 therapy goal evidence", () => {
     await pool.query(await readMigration("001_init.sql"));
     await pool.query(await readMigration("025_therapy_goal_evidence.sql"));
     await pool.query(await readMigration("025_therapy_goal_evidence.sql"));
+    await pool.query(await readMigration("026_goal_evidence_result_link.sql"));
+    await pool.query(await readMigration("026_goal_evidence_result_link.sql"));
 
     const columns = await pool.query<{ column_name: string; is_nullable: string }>(
       `SELECT column_name, is_nullable FROM information_schema.columns
@@ -46,6 +48,16 @@ describe("migration 025 therapy goal evidence", () => {
       "SELECT to_regclass('public.therapy_goal_evidence') AS table_name"
     );
     expect(evidenceTable.rows[0].table_name).toBe("therapy_goal_evidence");
+
+    const linkedColumns = await pool.query<{ column_name: string }>(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_name = 'therapy_goal_evidence'
+         AND column_name IN ('assignment_id', 'game_result_id')`
+    );
+    expect(linkedColumns.rows.map((column) => column.column_name).sort()).toEqual([
+      "assignment_id",
+      "game_result_id",
+    ]);
 
     const indexes = await pool.query<{ indexname: string }>(
       `SELECT indexname FROM pg_indexes WHERE tablename = 'therapy_goal_evidence'
