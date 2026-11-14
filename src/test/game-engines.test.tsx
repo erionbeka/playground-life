@@ -161,7 +161,8 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       break;
     }
     case "counting": {
-      fireEvent.click(screen.getAllByRole("button")[0]);
+      const itemCount = screen.getAllByTestId("counting-item").length;
+      fireEvent.click(screen.getByRole("button", { name: `Count ${itemCount}` }));
       await advance(600);
       break;
     }
@@ -390,7 +391,7 @@ describe("regressions", () => {
       name: "See-Saw Balance",
       emoji: "⚖️",
       category: "playground",
-      engine: "playground",
+      engine: "sandbox",
       description: "",
       skills: [],
       difficulty: "easy",
