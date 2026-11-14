@@ -309,6 +309,61 @@ describe("game engine smoke coverage", () => {
 });
 
 describe("regressions", () => {
+  it("shows visual symbols and consent-aware choices in greeting scenarios", () => {
+    const game: GameConfig = {
+      id: "social-greetings-visual",
+      name: "Greetings",
+      emoji: "🤝",
+      category: "social",
+      engine: "social",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "greetings" },
+    };
+    renderGame(game);
+
+    expect(screen.getByRole("button", { name: /Wave and say hi/ })).toHaveTextContent("👋");
+    expect(screen.getByRole("button", { name: /Ask if they would like a hug/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Walk over and hug" })).toBeNull();
+  });
+
+  it("offers a neutral or declining comment choice instead of only positive comments", () => {
+    const game: GameConfig = {
+      id: "comment-balanced-options",
+      name: "Conversation Starter",
+      emoji: "💬",
+      category: "language",
+      engine: "comment",
+      description: "",
+      skills: [],
+      difficulty: "medium",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "conversation", rounds: 1 },
+    };
+    renderGame(game);
+
+    expect(screen.getByRole("button", { name: "Comment not for me" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Comment yummy" })).toBeInTheDocument();
+  });
+
+  it("uses four distinct steps for daily-living routines rather than repeating items", async () => {
+    const dailyRoutines = allGames.filter((game) => game.category === "daily-living");
+    expect(dailyRoutines.length).toBeGreaterThan(0);
+    expect(dailyRoutines.every((game) => game.config.steps === 4)).toBe(true);
+
+    const settingTable = dailyRoutines.find((game) => game.name === "Setting the Table");
+    expect(settingTable).toBeDefined();
+    renderGame(settingTable!);
+    await advance(3500);
+    expect(screen.getByText("Repeat the pattern: 0/4")).toBeInTheDocument();
+  });
+
   it("reads each direction once and only repeats it when the sound button is pressed", async () => {
     vi.mocked(speak).mockClear();
     const game: GameConfig = {
