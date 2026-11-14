@@ -30,6 +30,7 @@ vi.mock("@/lib/productionApi", async () => {
 function CompletionProbe() {
   const { session, signInTherapist, signOut, completeGame } = useApp();
   const [ready, setReady] = useState(false);
+  const [completionStatus, setCompletionStatus] = useState("");
   const signInStarted = useRef(false);
 
   useEffect(() => {
@@ -42,6 +43,7 @@ function CompletionProbe() {
   return (
     <>
       <span>{session ? "Signed in" : "Signed out"}</span>
+      <span data-testid="completion-status">{completionStatus}</span>
       <button
         disabled={!ready}
         onClick={() => {
@@ -51,7 +53,7 @@ function CompletionProbe() {
             durationSeconds: 90,
             score: 85,
             interactions: 12,
-          });
+          }).then((outcome) => setCompletionStatus(outcome.status));
         }}
       >
         Complete game
@@ -106,6 +108,17 @@ describe("ApiAppProvider game-result submission retries", () => {
     localStorage.clear();
   });
 
+  it("reports a server-confirmed result as saved", async () => {
+    renderProvider();
+    const button = await screen.findByRole("button", { name: "Complete game" });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(screen.getByTestId("completion-status")).toHaveTextContent("saved");
+    });
+    expect(localStorage.getItem("pendingGameResults")).toBeNull();
+  });
+
   it("queues a UUID submission and retries the identical payload when the browser comes online", async () => {
     vi.mocked(productionApi.recordGameResult).mockRejectedValueOnce(
       new ApiError("Network unavailable", { status: null, code: "network" })
@@ -120,6 +133,7 @@ describe("ApiAppProvider game-result submission retries", () => {
 
     await waitFor(() => {
       expect(JSON.parse(localStorage.getItem("pendingGameResults") || "[]")).toHaveLength(1);
+      expect(screen.getByTestId("completion-status")).toHaveTextContent("queued");
     });
 
     const [queuedSubmission] = JSON.parse(localStorage.getItem("pendingGameResults") || "[]");
