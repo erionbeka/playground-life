@@ -210,6 +210,7 @@ interface AdaptationDecision {
 
 ### 5.2 Inclusion and review rules
 
+- The API refuses research exports unless the server operator explicitly enables `RESEARCH_EXPORT_ENABLED`; its default is false and it must remain disabled until the documented pilot approvals are complete.
 - A child is eligible only when `research_consent=true`, a consent version is recorded, and `research_consent_at` is present. Results completed before the currently recorded consent timestamp are excluded.
 - Game-result exports include only rows with `review_status='accepted'` and a matching append-only accepted review record. Pending, rejected, correction-requested, and legacy-unreviewed records are excluded.
 - Each result carries its `gameId`, review status, submitter role, accepting staff role/time, de-identified submission/assignment identifiers, and age at the session completion date.
