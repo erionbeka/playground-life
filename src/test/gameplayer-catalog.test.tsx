@@ -113,11 +113,11 @@ describe("built-in game catalog quality", () => {
       "game-185": "Waiting For Turn",
       "game-186": "Sharing Toys",
       "game-191": "Vehicle Puzzle",
-      "game-227": "Plan B Practice",
-      "game-228": "Change of Plans",
-      "game-229": "A New Way To Do It",
-      "game-230": "When Things Change",
-      "game-231": "Try A Different Way",
+      "game-228": "Plan B Practice",
+      "game-229": "Change of Plans",
+      "game-230": "A New Way To Do It",
+      "game-231": "When Things Change",
+      "game-232": "Try A Different Way",
       "game-238": "Group Instruction: Follow Along",
       "game-239": "Action Words: Move & Copy",
       "game-240": "AAC: Symbol Selection",
@@ -134,12 +134,14 @@ describe("built-in game catalog quality", () => {
   });
 
   it("archives duplicate sorting and shadow games without hiding Count Penguins", () => {
-    expect(allGames.find((game) => game.id === "game-204")?.name).toBe("Sort Fruits Veggies Sweets");
-    expect(allGames.find((game) => game.id === "game-204")?.archived).toBe(true);
-    expect(allGames.find((game) => game.id === "game-205")?.name).toBe("Froebel Shadow Forms");
+    expect(allGames.find((game) => game.id === "game-204")?.name).toBe("Sort Sky Land Water");
+    expect(allGames.find((game) => game.id === "game-204")?.archived).not.toBe(true);
+    expect(allGames.find((game) => game.id === "game-205")?.name).toBe("Sort Fruits Veggies Sweets");
     expect(allGames.find((game) => game.id === "game-205")?.archived).toBe(true);
-    expect(allGames.find((game) => game.id === "game-206")?.name).toBe("Count Penguins");
-    expect(allGames.find((game) => game.id === "game-206")?.archived).not.toBe(true);
+    expect(allGames.find((game) => game.id === "game-206")?.name).toBe("Froebel Shadow Forms");
+    expect(allGames.find((game) => game.id === "game-206")?.archived).toBe(true);
+    expect(allGames.find((game) => game.id === "game-207")?.name).toBe("Count Penguins");
+    expect(allGames.find((game) => game.id === "game-207")?.archived).not.toBe(true);
   });
 });
 
