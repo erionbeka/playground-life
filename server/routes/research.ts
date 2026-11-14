@@ -106,6 +106,9 @@ const DATA_DICTIONARY = {
 };
 
 researchRoutes.post("/export", async (req: Request, res: Response) => {
+  if (!req.body?.clinicId) {
+    return res.status(400).json({ error: "clinicId is required" });
+  }
   const parsed = researchExportSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: "Invalid research export request" });
