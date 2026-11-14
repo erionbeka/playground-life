@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { GameConfig } from "@/data/games";
 import { motion } from "framer-motion";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
+import { emojiFor } from "@/lib/gameAssets";
 
 interface Props {
   game: GameConfig;
@@ -95,9 +96,14 @@ export default function SequenceEngine({ game, onInteraction, onComplete }: Prop
             <motion.div
               key={`${symbol}-${index}`}
               animate={phase === "watch" && index === flashIndex ? { scale: 1.2, opacity: 1 } : { scale: 1, opacity: phase === "watch" && index > flashIndex ? 0.3 : 0.8 }}
-              className="text-4xl"
+              className="flex min-w-14 flex-col items-center gap-1"
             >
-              {phase === "watch" || index < progress || supportLevel === "high" ? symbol : "•"}
+              {phase === "watch" || index < progress || supportLevel === "high" ? (
+                <>
+                  <span className="text-4xl" aria-hidden="true">{emojiFor(symbol) || symbol}</span>
+                  <span className="text-xs font-bold text-foreground">{symbol}</span>
+                </>
+              ) : "•"}
             </motion.div>
           ))}
         </div>
@@ -105,8 +111,9 @@ export default function SequenceEngine({ game, onInteraction, onComplete }: Prop
         {phase === "repeat" && (
           <div className="grid grid-cols-4 gap-3">
             {base.map((symbol) => (
-              <button key={symbol} onClick={() => handlePick(symbol)} className="bg-card border-2 border-border rounded-xl p-4 text-3xl touch-target hover:border-primary transition-colors">
-                {symbol}
+              <button key={symbol} onClick={() => handlePick(symbol)} className="bg-card border-2 border-border rounded-xl p-3 text-3xl touch-target hover:border-primary transition-colors flex flex-col items-center gap-1">
+                <span aria-hidden="true">{emojiFor(symbol) || symbol}</span>
+                <span className="text-xs font-bold text-foreground">{symbol}</span>
               </button>
             ))}
           </div>
