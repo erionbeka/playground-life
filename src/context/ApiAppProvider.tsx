@@ -833,8 +833,8 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     recordChildMood: async (childId, mood) => {
       await productionApi.recordChildMood(childId, mood).catch(() => undefined);
     },
-    recordChildEvent: async (childId, type, detail) => {
-      await productionApi.recordChildEvent(childId, type, detail).catch(() => undefined);
+    recordChildEvent: async (childId, type, detail, context) => {
+      await productionApi.recordChildEvent(childId, type, detail, context);
     },
     issueFamilyInvite: async (childId, userId) => {
       const { inviteCode } = await productionApi.issueFamilyInvite(userId);
