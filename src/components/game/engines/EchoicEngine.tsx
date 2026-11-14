@@ -55,6 +55,8 @@ export default function EchoicEngine({ game, onInteraction, onComplete }: Props)
   const sayModel = () => {
     if (!model) return;
     onInteraction();
+    rec.mark();
+    rec.event("model_replayed", model.say);
     setTries((value) => value + 1);
     setFeedback("Listen and copy the sound.");
     speak(model.say);
