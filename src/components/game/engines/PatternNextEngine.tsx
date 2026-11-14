@@ -209,19 +209,19 @@ export default function PatternNextEngine({ game, onInteraction, onComplete }: P
       if (nextRound >= rounds.length) {
         if (completedRef.current) return;
         completedRef.current = true;
-        const score = Math.max(60, 100 - prompts * 15);
-        onComplete(score, undefined, withTrace(rec, buildCompletionMetrics({
-          trials: rounds.length,
+        const metrics = buildCompletionMetrics({
+          trials: rounds.length + prompts,
           correctTrials: rounds.length,
           errors: prompts,
           promptsNeeded: prompts,
           masteryThreshold: masteryForSupport(supportLevel),
-          attemptsBySkill: { patterns: rounds.length, prediction: rounds.length },
+          attemptsBySkill: { patterns: rounds.length + prompts, prediction: rounds.length + prompts },
           observations: [
             `Completed all ${rounds.length} what-comes-next patterns.`,
-            prompts > 0 ? `Needed ${prompts} retry prompt${prompts === 1 ? "" : "s"} while learning the rule.` : "Predicted every next item on the first try.",
+            prompts > 0 ? `Made ${prompts} incorrect choice${prompts === 1 ? "" : "s"}; the game provided a spoken model after each error.` : "Predicted every next item on the first try.",
           ],
-        })));
+        });
+        onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
         return;
       }
       setRoundIndex(nextRound);
