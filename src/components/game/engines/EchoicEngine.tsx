@@ -92,7 +92,6 @@ export default function EchoicEngine({ game, onInteraction, onComplete }: Props)
     rec.trial({
       stimulus: `echoic:${model.say}`,
       correct: true,
-      latencyMs: 0,
       positionIndex: 0,
       choiceCount: 1,
       prompted: tries > 0,
