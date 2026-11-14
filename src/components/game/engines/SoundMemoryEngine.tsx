@@ -52,7 +52,7 @@ const BELL_SETS: Record<string, { label: string; bells: Bell[] }> = {
   },
 };
 
-type Phase = "listen" | "repeat" | "handover";
+type Phase = "listen" | "repeat";
 
 export default function SoundMemoryEngine({ game, onInteraction, onComplete }: Props) {
   const theme = String(game.config.theme || "rainbow");
@@ -231,7 +231,7 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
         </motion.div>
 
         <p className="mt-5 text-center text-xs font-semibold text-muted-foreground">
-          {phase === "listen" ? "👂 Listen…" : phase === "handover" ? "🤝 Watch my fingers…" : "🎶 Your turn — tap the melody"}
+          {phase === "listen" ? "👂 Listen…" : "🎶 Your turn — tap the melody"}
         </p>
       </div>
     </div>
