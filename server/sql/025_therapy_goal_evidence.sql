@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS therapy_goal_evidence (
   child_id uuid NOT NULL,
   clinic_id uuid NOT NULL,
   evidence_type text NOT NULL CHECK (
-    evidence_type IN ('therapist_observation', 'caregiver_report', 'reviewed_activity', 'other')
+    evidence_type IN ('therapist_observation', 'caregiver_report', 'other')
   ),
   observed_at timestamptz NOT NULL,
   setting text NOT NULL,
