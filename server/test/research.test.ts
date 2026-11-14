@@ -3,6 +3,7 @@ import express, { Request, Response, NextFunction } from "express";
 import request from "supertest";
 import { researchRoutes } from "../routes/research.ts";
 import { query } from "../db.ts";
+import { writeAudit } from "../audit.ts";
 
 vi.mock("../db.ts", () => ({
   query: vi.fn(),
@@ -69,7 +70,7 @@ function queueExportQueries(resultRows = [acceptedResult]) {
     .mockResolvedValueOnce({ rows: [child] } as unknown as Awaited<ReturnType<typeof query>>)
     .mockResolvedValueOnce({ rows: resultRows } as unknown as Awaited<ReturnType<typeof query>>)
     .mockResolvedValueOnce({ rows: [child] } as unknown as Awaited<ReturnType<typeof query>>)
-    .mockResolvedValueOnce({ rows: [] } as unknown as Awaited<ReturnType<typeof query>>);
+    .mockResolvedValueOnce({ rows: [{ id: "44444444-4444-4444-8444-444444444444" }] } as unknown as Awaited<ReturnType<typeof query>>);
 }
 
 describe("Research export endpoint", () => {
@@ -103,15 +104,26 @@ describe("Research export endpoint", () => {
   });
 
   it("returns an empty export when no children have auditable active consent", async () => {
-    vi.mocked(query).mockResolvedValueOnce({ rows: [] } as unknown as Awaited<ReturnType<typeof query>>);
+    vi.mocked(query)
+      .mockResolvedValueOnce({ rows: [] } as unknown as Awaited<ReturnType<typeof query>>)
+      .mockResolvedValueOnce({ rows: [{ id: "44444444-4444-4444-8444-444444444444" }] } as unknown as Awaited<ReturnType<typeof query>>);
 
     const res = await request(app).post("/research/export").send({ clinicId: "clinic-1" });
 
     expect(res.status).toBe(200);
     expect(res.body.children).toEqual([]);
     expect(res.body.gameResults).toEqual([]);
+    expect(res.body.exportId).toBe("export_44444444-4444-4444-8444-444444444444");
     expect(res.body.dataDictionary.version).toBe("1.1.0");
     expect(String(vi.mocked(query).mock.calls[0][0])).toContain("research_consent_at IS NOT NULL");
+    expect(String(vi.mocked(query).mock.calls[1][0])).toContain("RETURNING id");
+    expect(writeAudit).toHaveBeenCalledWith(
+      expect.anything(),
+      "research_exported",
+      "research",
+      "44444444-4444-4444-8444-444444444444",
+      expect.objectContaining({ children: 0, gameResults: 0 }),
+    );
   });
 
   it("exports accepted results only and includes de-identified result provenance", async () => {
