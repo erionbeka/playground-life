@@ -61,6 +61,7 @@ export default function ChildList() {
   const [evidenceSetting, setEvidenceSetting] = useState("");
   const [evidenceMeasure, setEvidenceMeasure] = useState("");
   const [evidenceSummary, setEvidenceSummary] = useState("");
+  const [evidenceGameResultId, setEvidenceGameResultId] = useState("");
   const [achievementRationale, setAchievementRationale] = useState("");
   const [achievementEvidenceId, setAchievementEvidenceId] = useState("");
 
@@ -249,13 +250,14 @@ export default function ChildList() {
   };
 
   const saveGoalEvidence = async () => {
-    if (!evidenceGoalId || !observedAt || !evidenceSetting.trim() || !evidenceMeasure.trim() || !evidenceSummary.trim()) {
+    if (!evidenceGoalId || !observedAt || !evidenceSetting.trim() || !evidenceMeasure.trim() || !evidenceSummary.trim() || (evidenceType === "reviewed_activity" && !evidenceGameResultId)) {
       toast.error("Complete the date, setting, measure and observation.");
       return;
     }
     try {
       const id = await addGoalEvidence(evidenceGoalId, {
         evidenceType, observedAt: new Date(observedAt).toISOString(),
+        ...(evidenceType === "reviewed_activity" ? { gameResultId: evidenceGameResultId } : {}),
         setting: evidenceSetting.trim(), measure: evidenceMeasure.trim(), summary: evidenceSummary.trim(),
       });
       setGoalEvidenceRows(await listGoalEvidence(evidenceGoalId));
@@ -263,6 +265,7 @@ export default function ChildList() {
       setEvidenceSetting("");
       setEvidenceMeasure("");
       setEvidenceSummary("");
+      setEvidenceGameResultId("");
       toast.success("Evidence entry recorded.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Couldn't record goal evidence.");
@@ -554,7 +557,7 @@ export default function ChildList() {
                             {goalEvidenceRows.map((entry) => (
                               <label key={entry.id} className="flex gap-2 rounded-md bg-muted p-2 text-[10px] text-foreground">
                                 <input type="radio" name={`achievement-evidence-${goal.id}`} checked={achievementEvidenceId === entry.id} onChange={() => setAchievementEvidenceId(entry.id)} />
-                                <span><strong>{entry.evidenceType.replace(/_/g, " ")}</strong> · {new Date(entry.observedAt).toLocaleString()}<br />{entry.measure} · {entry.setting}<br />{entry.summary}</span>
+                                <span><strong>{entry.evidenceType.replace(/_/g, " ")}</strong> · {new Date(entry.observedAt).toLocaleString()}{entry.gameResultId ? " · linked accepted result" : ""}<br />{entry.measure} · {entry.setting}<br />{entry.summary}</span>
                               </label>
                             ))}
                             {goalEvidenceRows.length === 0 ? <p className="text-[10px] text-muted-foreground">No evidence recorded yet.</p> : null}
@@ -562,8 +565,17 @@ export default function ChildList() {
                             <select value={evidenceType} onChange={(event) => setEvidenceType(event.target.value as TherapyGoalEvidence["evidenceType"])} className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground">
                               <option value="therapist_observation">Therapist observation</option>
                               <option value="caregiver_report">Caregiver report (recorded by staff)</option>
+                              <option value="reviewed_activity">Reviewed app activity (accepted result)</option>
                               <option value="other">Other source</option>
                             </select>
+                            {evidenceType === "reviewed_activity" ? (
+                              <select value={evidenceGameResultId} onChange={(event) => setEvidenceGameResultId(event.target.value)} className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground">
+                                <option value="">Select accepted activity result</option>
+                                {assignments.filter((assignment) => assignment.childId === child.id).flatMap((assignment) => assignment.results.filter((result) => result.id && result.reviewStatus === "accepted").map((result) => ({ assignment, result }))).map(({ assignment, result }) => (
+                                  <option key={result.id} value={result.id}>{result.gameId} · {new Date(result.completedAt).toLocaleString()} · score {result.score} · {assignment.type}</option>
+                                ))}
+                              </select>
+                            ) : null}
                             <input type="datetime-local" value={observedAt} onChange={(event) => setObservedAt(event.target.value)} className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground" />
                             <input value={evidenceSetting} onChange={(event) => setEvidenceSetting(event.target.value)} maxLength={160} placeholder="Setting / context (e.g. clinic, home routine)" className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground" />
                             <input value={evidenceMeasure} onChange={(event) => setEvidenceMeasure(event.target.value)} maxLength={240} placeholder="Measure (e.g. 4 of 5 opportunities; prompt level)" className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground" />
