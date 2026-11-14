@@ -668,6 +668,44 @@ describe("regressions", () => {
     expect(screen.getByTestId("sorting-current-item").textContent).not.toBe(initialItem);
   });
 
+  it("records measured response latency for intraverbal choices instead of a synthetic zero", async () => {
+    const game: GameConfig = {
+      id: "intraverbal-latency",
+      name: "Question Starters",
+      emoji: "💬",
+      category: "language",
+      engine: "intraverbal",
+      description: "",
+      skills: ["language"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: {
+        theme: "question starters",
+        rounds: 1,
+        prompts: [{
+          prompt: "___ is your name?",
+          answer: "What",
+          options: [
+            { label: "What", emoji: "❓" },
+            { label: "Where", emoji: "📍" },
+            { label: "Who", emoji: "👤" },
+          ],
+        }],
+      },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    await advance(650);
+    fireEvent.click(screen.getByRole("button", { name: "Choose What" }));
+    await advance(1000);
+
+    const metrics = onComplete.mock.calls[0][2];
+    expect(metrics.trace.trials[0].latencyMs).toBeGreaterThanOrEqual(650);
+  });
+
   it("loads question-word prompts for the Question Starters catalog game", () => {
     const game = allGames.find((entry) => entry.name === "Question Starters");
     expect(game).toBeDefined();
