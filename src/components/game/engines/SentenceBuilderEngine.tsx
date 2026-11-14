@@ -127,6 +127,7 @@ export default function SentenceBuilderEngine({ game, onInteraction, onComplete 
   const [roundIndex, setRoundIndex] = useState(0);
   const [built, setBuilt] = useState<SentenceOption | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [roundHadError, setRoundHadError] = useState(false);
   const [errors, setErrors] = useState(0);
   const completedRef = useRef(false);
   const transitionLockedRef = useRef(false);
@@ -188,12 +189,13 @@ export default function SentenceBuilderEngine({ game, onInteraction, onComplete 
       correct: isCorrect,
       positionIndex: options.findIndex((entry) => entry.label === option.label),
       choiceCount: options.length,
-      prompted: supportLevel === "high",
+      prompted: roundHadError,
       options: options.map((entry) => entry.label),
     });
 
     if (!isCorrect) {
       setErrors((value) => value + 1);
+      setRoundHadError(true);
       setFeedback("Not quite. Let's try another picture.");
       speak("Let's try another picture.");
       return;
@@ -214,6 +216,7 @@ export default function SentenceBuilderEngine({ game, onInteraction, onComplete 
         finish();
       } else {
         setRoundIndex((value) => value + 1);
+        setRoundHadError(false);
         transitionLockedRef.current = false;
         setTransitionPending(false);
       }
