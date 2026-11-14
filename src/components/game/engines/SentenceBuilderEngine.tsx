@@ -62,6 +62,7 @@ export default function SentenceBuilderEngine({ game, onInteraction, onComplete 
   const [roundIndex, setRoundIndex] = useState(0);
   const [built, setBuilt] = useState<SentenceOption | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [errors, setErrors] = useState(0);
   const completedRef = useRef(false);
   const transitionLockedRef = useRef(false);
   const transitionTimerRef = useRef<number | null>(null);
@@ -91,19 +92,19 @@ export default function SentenceBuilderEngine({ game, onInteraction, onComplete 
     if (completedRef.current) return;
     completedRef.current = true;
     onComplete(
-      100,
+      Math.max(40, 100 - errors * 15),
       roundCount,
       withTrace(
         rec,
         buildCompletionMetrics({
           trials: roundCount,
-          correctTrials: roundCount,
-          errors: 0,
+          correctTrials: Math.max(0, roundCount - errors),
+          errors,
           masteryThreshold: masteryForSupport(supportLevel),
           attemptsBySkill: { sentence_building: roundCount },
           observations: [
-            "Sentence-strip activity: every symbol choice produces a valid sentence, so there is no wrong answer.",
-            "The adult models the full sentence after each choice.",
+            "Sentence-strip activity: only the configured answer completes the authored sentence.",
+            "Incorrect selections are recorded and the child can try another symbol.",
           ],
         }),
       ),
@@ -112,21 +113,30 @@ export default function SentenceBuilderEngine({ game, onInteraction, onComplete 
 
   const handleOption = (option: SentenceOption) => {
     if (!frame || completedRef.current || transitionLockedRef.current) return;
-    transitionLockedRef.current = true;
-    setTransitionPending(true);
     onInteraction();
-    const sentence = [frame.lead, option.label, frame.trail].filter(Boolean).join(" ");
-    setBuilt(option);
-    setFeedback(`You built: “${sentence}”`);
+    const isCorrect = option.label === frame.answer;
     rec.trial({
-      stimulus: `${frame.lead} ___ ${frame.trail}`.trim(),
-      correct: true,
+      stimulus: [frame.lead, "___", frame.trail].filter(Boolean).join(" ").trim(),
+      correct: isCorrect,
       latencyMs: 0,
       positionIndex: options.findIndex((entry) => entry.label === option.label),
       choiceCount: options.length,
       prompted: supportLevel === "high",
       options: options.map((entry) => entry.label),
     });
+
+    if (!isCorrect) {
+      setErrors((value) => value + 1);
+      setFeedback("Not quite. Let's try another picture.");
+      speak("Let's try another picture.");
+      return;
+    }
+
+    transitionLockedRef.current = true;
+    setTransitionPending(true);
+    const sentence = [frame.lead, option.label, frame.trail].filter(Boolean).join(" ");
+    setBuilt(option);
+    setFeedback(`You built: “${sentence}”`);
     speak(sentence);
 
     transitionTimerRef.current = window.setTimeout(() => {
@@ -177,14 +187,14 @@ export default function SentenceBuilderEngine({ game, onInteraction, onComplete 
             : null}
         </div>
         <p className="mt-3 text-center text-xs text-muted-foreground">
-          Pick a symbol to finish the sentence. All of these choices make a sentence.
+          Choose the picture that completes the sentence.
         </p>
         <p aria-live="polite" className="mt-2 min-h-[1.25rem] text-center text-sm font-semibold text-foreground">
           {feedback || " "}
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="sentence-options">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="sentence-options" data-correct-answer={frame.answer}>
         {options.map((option) => (
           <motion.button
             key={option.label}
