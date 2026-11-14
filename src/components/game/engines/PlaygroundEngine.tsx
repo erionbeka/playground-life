@@ -206,8 +206,8 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
                 key={`swing-${current}-${stepTaps}`}
                 data-testid="playground-action-animation"
                 data-action-count={stepTaps}
-                className="absolute left-1/2 top-4 flex h-20 w-20 -translate-x-1/2 flex-col items-center"
-                style={{ transformOrigin: "50% 0%" }}
+                className="absolute top-4 flex h-20 w-20 flex-col items-center"
+                style={{ left: "calc(50% - 40px)", transformOrigin: "50% 0%" }}
                 initial={{ rotate: 0 }}
                 animate={{ rotate: calmMode ? [-5, 5, -5, 0] : [-12, 12, -12, 0] }}
                 transition={{ duration: calmMode ? 1.2 : 0.8, ease: "easeInOut" }}
@@ -226,8 +226,8 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
                 key={`seesaw-${current}-${stepTaps}`}
                 data-testid="playground-action-animation"
                 data-action-count={stepTaps}
-                className="absolute left-1/2 top-10 flex w-40 -translate-x-1/2 items-center justify-between"
-                style={{ transformOrigin: "50% 50%" }}
+                className="absolute top-10 flex w-40 items-center justify-between"
+                style={{ left: "calc(50% - 80px)", transformOrigin: "50% 50%" }}
                 initial={{ rotate: 0 }}
                 animate={{ rotate: calmMode ? [-4, 4, -4, 0] : [-9, 9, -9, 0] }}
                 transition={{ duration: calmMode ? 1.2 : 0.8, ease: "easeInOut" }}
