@@ -927,6 +927,40 @@ describe("regressions", () => {
     expect(screen.getByTestId("sorting-current-item").textContent).not.toBe(initialItem);
   });
 
+  it("includes incorrect pattern choices in therapist accuracy", () => {
+    const game: GameConfig = {
+      id: "pattern-next-evidence",
+      name: "What Comes Next?",
+      emoji: "🔮",
+      category: "thinking",
+      engine: "pattern-next",
+      description: "",
+      skills: ["pattern prediction"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "colors" },
+    };
+    const onComplete = vi.fn();
+    const view = renderGame(game, onComplete);
+
+    fireEvent.click(view.container.querySelectorAll("button")[0]);
+    fireEvent.click(Array.from(view.container.querySelectorAll("button")).find((button) => button.textContent?.trim() === "🔴")!);
+    fireEvent.click(Array.from(view.container.querySelectorAll("button")).find((button) => button.textContent?.trim() === "🟡")!);
+    fireEvent.click(Array.from(view.container.querySelectorAll("button")).find((button) => button.textContent?.trim() === "🟣")!);
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(75);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 4,
+      correctTrials: 3,
+      errors: 1,
+      accuracy: 75,
+      promptsNeeded: 1,
+    }));
+  });
+
   it("records a replayed echoic model before measuring the next response", async () => {
     const game: GameConfig = {
       id: "echoic-replay-latency",
