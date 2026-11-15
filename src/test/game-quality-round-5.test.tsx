@@ -67,6 +67,7 @@ describe("Listen & choose evidence", () => {
 
     const wrong = screen.getByTestId("listen-option-cup");
     fireEvent.click(wrong);
+    fireEvent.click(screen.getByTestId("listen-hear-again"));
     fireEvent.click(screen.getByTestId("listen-option-ball"));
     await advance(800);
 
@@ -84,10 +85,14 @@ describe("Listen & choose evidence", () => {
     expect(metrics.trace.trials[0]).toEqual(expect.objectContaining({ correct: false, prompted: false }));
     expect(metrics.trace.trials[1]).toEqual(expect.objectContaining({
       correct: true,
-      prompted: false,
+      prompted: true,
+      promptLevel: "model",
       choiceCount: 3,
       options: expect.arrayContaining(["ball", "cup", "shoe"]),
     }));
+    expect(metrics.observations).toEqual(expect.arrayContaining([
+      expect.stringMatching(/responses after an explicit direction replay are recorded as model-prompted/i),
+    ]));
   });
 });
 
