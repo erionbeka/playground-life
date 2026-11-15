@@ -272,8 +272,8 @@ const SQ_REQUEST_TEXT: Record<string, string> = {
   "Walk, please": "Dua të eci, të lutem", "Stand up": "Ngrihu në këmbë", "Show my card": "Tregoje kartën time",
   "Blue": "E kaltër", "Red": "E kuqe", "Yellow": "E verdhë", "Green": "E gjelbër", "Dog": "Qen", "Cat": "Mace", "Rabbit": "Lepur", "Bird": "Zog", "Bubbles": "Flluska", "Music": "Muzikë", "Blocks": "Kuba", "Drawing": "Vizatim",
   "Good idea. That works.": "Ide e mirë. Kjo funksionon.", "Thanks for letting me know.": "Faleminderit që ma tregove.", "That is clear. Thank you.": "E kuptova. Faleminderit.",
-  "{requestText("Any way you ask is okay — no wrong answers, no rush.", lang)}": "Mund të kërkosh në çfarëdo mënyre — nuk ka përgjigje të gabuara dhe nuk ka nxitim.",
-  "Grow your message": "Zgjeroje mesazhin", "Request practice": "Praktikë për të kërkuar"
+  "Any way you ask is okay — no wrong answers, no rush.": "Mund të kërkosh në çfarëdo mënyre — nuk ka përgjigje të gabuara dhe nuk ka nxitim.",
+  "Grow your message": "Zgjeroje mesazhin", "Request practice": "Praktikë për të kërkuar", help: "ndihmë", more: "më shumë", break: "pushim", "all done": "përfundova"
 };
 function requestText(value: string, lang: "en" | "sq"): string {
   if (lang !== "sq") return value;
@@ -403,7 +403,7 @@ export default function ChoiceRequestEngine({ game, onInteraction, onComplete }:
         <p aria-hidden="true" className="mb-3 text-center text-5xl">{scenario.emoji}</p>
         <h2 className="text-center font-display text-xl font-bold text-foreground">{requestText(scenario.situation, lang)}</h2>
         <p className="mt-2 text-center text-xs text-muted-foreground">
-          Any way you ask is okay — no wrong answers, no rush.
+          {requestText("Any way you ask is okay — no wrong answers, no rush.", lang)}
         </p>
         <div className="mt-3 border-t border-border pt-3">
           <p className="text-[11px] font-black uppercase tracking-[0.18em] text-muted-foreground">{requestText("Grow your message", lang)}</p>
