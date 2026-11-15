@@ -110,6 +110,7 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
   const [resolving, setResolving] = useState(false);
   const completedRef = useRef(false);
   const [errors, setErrors] = useState(0);
+  const visiblePairCount = cards.length > 0 ? cards.length / 2 : totalPairs;
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const { supportLevel } = getAdaptiveGameConfig(game);
 
@@ -121,7 +122,13 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
     const authorList = Array.isArray(pairList) ? (pairList as string[]) : [];
     const labels = authorList.length > 0 ? authorList : emojis.slice(0, pairs);
     const deck = pairGroups.length > 0 ? buildGroupDeck(pairGroups, seed) : buildPairDeck(labels, seed);
-    const visible = variant === "shadow" || cardsVisible === undefined ? deck : deck.slice(0, cardsVisible);
+    const visible = variant === "shadow" || cardsVisible === undefined
+      ? deck
+      : (() => {
+          const pairLimit = Math.max(1, Math.floor(cardsVisible / 2));
+          const visiblePairIds = new Set(deck.slice(0, pairLimit).map((card) => card.pairId));
+          return deck.filter((card) => visiblePairIds.has(card.pairId));
+        })();
 
     setCards(visible);
     setSelected([]);
@@ -170,17 +177,17 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
         );
         setMatchedCount((currentMatchedCount) => {
           const updatedMatchedCount = currentMatchedCount + 1;
-          if (updatedMatchedCount >= totalPairs && !completedRef.current) {
+          if (updatedMatchedCount >= visiblePairCount && !completedRef.current) {
             completedRef.current = true;
             const totalTrials = moves + 1;
             const metrics = buildCompletionMetrics({
               trials: totalTrials,
-              correctTrials: totalPairs,
+              correctTrials: visiblePairCount,
               errors,
               masteryThreshold: masteryForSupport(supportLevel),
               attemptsBySkill: { visualMatching: totalTrials },
               observations: [
-                `Matched ${totalPairs} pairs in ${totalTrials} attempts.`,
+                `Matched ${visiblePairCount} pairs in ${totalTrials} attempts.`,
                 errors > 0 ? `Made ${errors} incorrect pair attempt${errors === 1 ? "" : "s"}.` : "Matched every pair without an incorrect pair attempt.",
               ],
             });
@@ -212,11 +219,11 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
       <div className="mb-4 text-center">
         {variant === "flip" ? (
           <p className="text-sm text-muted-foreground">
-            Matched {matchedCount} of {totalPairs} pairs
+            Matched {matchedCount} of {visiblePairCount} pairs
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Matched: {matchedCount}/{totalPairs} · Moves: {moves}
+            Matched: {matchedCount}/{visiblePairCount} · Moves: {moves}
           </p>
         )}
       </div>
