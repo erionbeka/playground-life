@@ -77,7 +77,7 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
       authoredCategories.length > 0 ? authoredCategories : (game.config.categories as string[] | undefined) || ["Group A", "Group B"],
     [authoredCategories, game.config.categories]
   );
-  const { supportLevel, readinessStage, personalized } = getAdaptiveGameConfig(game);
+  const { supportLevel, personalized } = getAdaptiveGameConfig(game);
   const normalized = useMemo(() => categories.map(normalizeCategory), [categories]);
   const categoriesKey = normalized.join("|");
   const showToolHints = normalized.includes("toys") && normalized.includes("tools");
