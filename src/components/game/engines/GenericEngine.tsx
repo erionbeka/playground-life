@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { GameConfig } from "@/data/games";
 import { motion } from "framer-motion";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
   game: GameConfig;
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export default function GenericEngine({ game, onInteraction, onComplete }: Props) {
+  const { lang } = useLanguage();
   const [step, setStep] = useState(0);
   const totalSteps = 5;
   const [score, setScore] = useState(0);
@@ -27,7 +29,7 @@ export default function GenericEngine({ game, onInteraction, onComplete }: Props
 
   return (
     <div className="max-w-lg mx-auto text-center">
-      <p className="text-sm text-muted-foreground mb-2">Step {step + 1} of {totalSteps}</p>
+      <p className="text-sm text-muted-foreground mb-2">{lang === "sq" ? `Hapi ${step + 1} nga ${totalSteps}` : `Step ${step + 1} of ${totalSteps}`}</p>
       <div className="bg-muted rounded-2xl p-8 mb-4">
         <p className="font-display text-lg font-bold text-foreground mb-4">{game.description}</p>
         <motion.button
@@ -38,7 +40,7 @@ export default function GenericEngine({ game, onInteraction, onComplete }: Props
         >
           {items[step % items.length]}
         </motion.button>
-        <p className="text-sm text-muted-foreground mt-4">Tap to continue!</p>
+        <p className="text-sm text-muted-foreground mt-4">{lang === "sq" ? "Preke për të vazhduar!" : "Tap to continue!"}</p>
       </div>
       {/* Progress */}
       <div className="w-full bg-muted rounded-full h-3">

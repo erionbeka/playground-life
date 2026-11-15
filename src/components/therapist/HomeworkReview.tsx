@@ -1,3 +1,4 @@
+import { useLanguage } from "@/context/LanguageContext";
 import { useCallback, useMemo, useState } from "react";
 import { ClinicalRatings, SkillDomain, useApp } from "@/context/AppContext";
 import { getCatalogGameById, useCatalog } from "@/lib/customCatalog";
@@ -24,6 +25,8 @@ const clinicalRatingLabels: Array<{ key: keyof ClinicalRatings; label: string }>
 ];
 
 export default function HomeworkReview() {
+  const { lang } = useLanguage();
+  const t = (en: string, sq: string) => lang === "sq" ? sq : en;
   const { assignments, children, removeGameFromAssignment, approveAssignment, reviewGameResult, updateGoalStatus } = useApp();
   const catalog = useCatalog();
   const [selectedChildId, setSelectedChildId] = useState<string>("all");
@@ -228,7 +231,7 @@ export default function HomeworkReview() {
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-bold text-foreground">Therapist Activity & Review</h2>
+          <h2 className="font-display text-lg font-bold text-foreground">{t("Therapist Activity & Review", "Aktivitetet dhe shqyrtimi nga terapisti")}</h2>
           <p className="mt-1 max-w-3xl text-xs text-muted-foreground">Accepted means a therapist reviewed the app-submitted record. It does not independently verify every metric or establish clinical progress; compare it with direct observations and each goal’s agreed measurement criteria.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -241,13 +244,13 @@ export default function HomeworkReview() {
             </button>
           </div>
           <select value={selectedChildId} onChange={(event) => setSelectedChildId(event.target.value)} className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground">
-            <option value="all">All Children</option>
+            <option value="all">{t("All Children", "Të gjithë fëmijët")}</option>
             {children.map((child) => <option key={child.id} value={child.id}>{child.avatar} {child.name}</option>)}
           </select>
           <select value={filterType} onChange={(event) => setFilterType(event.target.value as typeof filterType)} className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground">
-            <option value="all">All Types</option>
-            <option value="homework">Homework</option>
-            <option value="classwork">Classwork</option>
+            <option value="all">{t("All Types", "Të gjitha llojet")}</option>
+            <option value="homework">{t("Homework", "Detyrë shtëpie")}</option>
+            <option value="classwork">{t("Classwork", "Detyrë klase")}</option>
           </select>
           <button onClick={handleGeneratePDF} disabled={generating} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground touch-target disabled:opacity-50">
             {generating ? "Generating..." : "Export PDF"}
@@ -258,19 +261,19 @@ export default function HomeworkReview() {
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl bg-muted p-4 text-center">
           <p className="text-2xl font-bold text-foreground">{scoredResults.length > 0 ? avgScore : "—"}</p>
-          <p className="text-xs text-muted-foreground">Avg scored activity result</p>
+          <p className="text-xs text-muted-foreground">{t("Avg scored activity result", "Rezultati mesatar i aktiviteteve")}</p>
         </div>
         <div className="rounded-xl bg-muted p-4 text-center">
           <p className="text-2xl font-bold text-foreground">{totalPlayTime}m</p>
-          <p className="text-xs text-muted-foreground">Play Time</p>
+          <p className="text-xs text-muted-foreground">{t("Play Time", "Koha e lojës")}</p>
         </div>
         <div className="rounded-xl bg-muted p-4 text-center">
           <p className="text-2xl font-bold text-foreground">{allResults.length}</p>
-          <p className="text-xs text-muted-foreground">Games Completed</p>
+          <p className="text-xs text-muted-foreground">{t("Games Completed", "Lojërat e përfunduara")}</p>
         </div>
         <div className="rounded-xl bg-muted p-4 text-center">
           <p className="text-2xl font-bold text-foreground">{goalProgressData.filter((goal) => goal.status === "achieved").length}/{goalProgressData.length}</p>
-          <p className="text-xs text-muted-foreground">Goals marked achieved</p>
+          <p className="text-xs text-muted-foreground">{t("Goals marked achieved", "Qëllimet e shënuara si të arritura")}</p>
         </div>
       </div>
 
@@ -278,7 +281,7 @@ export default function HomeworkReview() {
         <>
           <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
             <div className="rounded-xl bg-muted p-4">
-              <h3 className="mb-3 font-display font-semibold text-foreground">Needs Attention</h3>
+              <h3 className="mb-3 font-display font-semibold text-foreground">{t("Needs Attention", "Kërkon vëmendje")}</h3>
               <div className="space-y-3">
                 {filteredAssignments.slice(0, 5).map((assignment) => {
                   const child = getChild(assignment.childId);
@@ -304,7 +307,7 @@ export default function HomeworkReview() {
             </div>
 
             <div className="rounded-xl bg-muted p-4">
-              <h3 className="mb-3 font-display font-semibold text-foreground">Quick Snapshot</h3>
+              <h3 className="mb-3 font-display font-semibold text-foreground">{t("Quick Snapshot", "Përmbledhje e shpejtë")}</h3>
               <div className="space-y-3 text-sm text-muted-foreground">
                 <p>{filteredAssignments.filter((assignment) => assignment.therapistApproval === "pending").length} assignments still need therapist review.</p>
                 <p>{goalProgressData.filter((goal) => goal.status === "achieved").length} of {goalProgressData.length} visible goals are achieved.</p>
@@ -315,7 +318,7 @@ export default function HomeworkReview() {
           </div>
 
           <div className="mb-6 rounded-xl bg-muted p-4">
-            <h3 className="mb-3 font-display font-semibold text-foreground">Quick Assignment Review</h3>
+            <h3 className="mb-3 font-display font-semibold text-foreground">{t("Quick Assignment Review", "Shqyrtim i shpejtë i caktimit")}</h3>
             <div className="space-y-3">
               {filteredAssignments.slice(0, 8).map((assignment) => {
                 const child = getChild(assignment.childId);
@@ -344,7 +347,7 @@ export default function HomeworkReview() {
       <>
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
         <div className="rounded-xl bg-muted p-4">
-          <h3 className="mb-3 font-display font-semibold text-foreground">Approval Workflow</h3>
+          <h3 className="mb-3 font-display font-semibold text-foreground">{t("Approval Workflow", "Procesi i miratimit")}</h3>
           <div className="space-y-3">
             {filteredAssignments.slice(0, 5).map((assignment) => (
               <div key={assignment.id} className="rounded-xl border border-border bg-card p-3">
@@ -357,8 +360,8 @@ export default function HomeworkReview() {
                   </div>
                   {assignment.therapistApproval === "pending" ? (
                     <div className="flex gap-2">
-                      <button onClick={() => approveAssignment(assignment.id, "approved")} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">Approve</button>
-                      <button onClick={() => approveAssignment(assignment.id, "adjusted", assignment.difficulty === "hard" ? "medium" : "hard")} className="rounded-lg bg-muted px-3 py-1.5 text-xs font-semibold text-foreground">Adjust</button>
+                      <button onClick={() => approveAssignment(assignment.id, "approved")} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">{t("Approve", "Mirato")}</button>
+                      <button onClick={() => approveAssignment(assignment.id, "adjusted", assignment.difficulty === "hard" ? "medium" : "hard")} className="rounded-lg bg-muted px-3 py-1.5 text-xs font-semibold text-foreground">{t("Adjust", "Përshtat")}</button>
                     </div>
                   ) : (
                     <span className="text-xs font-semibold text-primary">{assignment.approvedBy || "therapist"}</span>
@@ -370,7 +373,7 @@ export default function HomeworkReview() {
         </div>
 
         <div className="rounded-xl bg-muted p-4">
-          <h3 className="mb-3 font-display font-semibold text-foreground">Therapist Review Snapshot</h3>
+          <h3 className="mb-3 font-display font-semibold text-foreground">{t("Therapist Review Snapshot", "Përmbledhje e shqyrtimit nga terapisti")}</h3>
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>{filteredAssignments.filter((assignment) => assignment.therapistApproval === "pending").length} assignments still need therapist review before progression.</p>
             <p>{goalProgressData.filter((goal) => goal.status === "achieved").length} of {goalProgressData.length} visible goals are currently achieved.</p>
@@ -390,7 +393,7 @@ export default function HomeworkReview() {
 
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl bg-muted p-4">
-          <h3 className="mb-3 font-display font-semibold text-foreground">Scores by Child</h3>
+          <h3 className="mb-3 font-display font-semibold text-foreground">{t("Scores by Child", "Rezultatet sipas fëmijës")}</h3>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -404,8 +407,8 @@ export default function HomeworkReview() {
         </div>
 
         <div className="rounded-xl bg-muted p-4">
-          <h3 className="mb-1 font-display font-semibold text-foreground">Recorded app metrics</h3>
-          <p className="mb-3 text-xs text-muted-foreground">These activity metrics are descriptive signals, not validated clinical assessments.</p>
+          <h3 className="mb-1 font-display font-semibold text-foreground">{t("Recorded app metrics", "Matjet e regjistruara në aplikacion")}</h3>
+          <p className="mb-3 text-xs text-muted-foreground">{t("These activity metrics are descriptive signals, not validated clinical assessments.", "Këto matje të aktivitetit janë tregues përshkrues, jo vlerësime klinike të validuara.")}</p>
           <ResponsiveContainer width="100%" height={220}>
             <RadarChart data={radarData}>
               <PolarGrid stroke="hsl(var(--border))" />
@@ -419,7 +422,7 @@ export default function HomeworkReview() {
 
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl bg-muted p-4">
-          <h3 className="mb-1 font-display font-semibold text-foreground">Configured skill profile</h3>
+          <h3 className="mb-1 font-display font-semibold text-foreground">{t("Configured skill profile", "Profili i konfiguruar i aftësive")}</h3>
           <p className="mb-3 text-xs text-muted-foreground">Profile values are separate from game scores. They should not be interpreted as demonstrated mastery without supporting therapist observations.</p>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={skillDomainData} layout="vertical">
@@ -433,7 +436,7 @@ export default function HomeworkReview() {
         </div>
 
         <div className="rounded-xl bg-muted p-4">
-          <h3 className="mb-3 font-display font-semibold text-foreground">Therapy Goal Tracking</h3>
+          <h3 className="mb-3 font-display font-semibold text-foreground">{t("Therapy Goal Tracking", "Përcjellja e qëllimeve terapeutike")}</h3>
           <div className="space-y-3">
             {goalProgressData.map((goal) => (
               <div key={goal.id} className="rounded-xl border border-border bg-card p-3">
@@ -466,7 +469,7 @@ export default function HomeworkReview() {
       </div>
 
       <div className="mb-6 rounded-xl bg-muted p-4">
-        <h3 className="mb-3 font-display font-semibold text-foreground">Clinical Profile Summary</h3>
+        <h3 className="mb-3 font-display font-semibold text-foreground">{t("Clinical Profile Summary", "Përmbledhja e profilit klinik")}</h3>
         <p className="mb-3 text-xs text-muted-foreground">Clinical scales use a 1 to 5 support-need scale. Lower scores indicate more independence and easier regulation.</p>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {clinicalScaleSummary.map(({ child, baseline, assessmentCount, current, averageChange }) => (
@@ -479,7 +482,7 @@ export default function HomeworkReview() {
                 <p>Transition difficulty: {child.personalizationProfile.transitionDifficulty}</p>
               </div>
               <div className="mt-3 rounded-lg bg-muted p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Tracked clinical scales</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{t("Tracked clinical scales", "Shkallët klinike të përcjella")}</p>
                 {baseline ? (
                   <div className="mt-2 space-y-1 text-xs text-foreground">
                     {clinicalRatingLabels.map(({ key, label }) => {
@@ -493,7 +496,7 @@ export default function HomeworkReview() {
                     })}
                   </div>
                 ) : (
-                  <p className="mt-2 text-xs text-muted-foreground">No staff-confirmed dated baseline recorded. Change is not calculated.</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{t("No staff-confirmed dated baseline recorded. Change is not calculated.", "Nuk është regjistruar një vlerë fillestare me datë e konfirmuar nga stafi. Ndryshimi nuk llogaritet.")}</p>
                 )}
                 <p className="mt-2 text-[10px] text-muted-foreground">
                   {assessmentCount} verified assessment{assessmentCount === 1 ? "" : "s"} recorded.
@@ -511,7 +514,7 @@ export default function HomeworkReview() {
 
       {selectedChild ? (
         <div className="mb-6 rounded-xl bg-muted p-4">
-          <h3 className="mb-3 font-display font-semibold text-foreground">Clinical Scales Over Time</h3>
+          <h3 className="mb-3 font-display font-semibold text-foreground">{t("Clinical Scales Over Time", "Shkallët klinike me kalimin e kohës")}</h3>
           <p className="mb-3 text-xs text-muted-foreground">{selectedChild.name}'s staff-confirmed assessments across communication, regulation, transitions, prompting, and reinforcement support.</p>
           <ResponsiveContainer width="100%" height={280}>
             <LineChart data={clinicalTrendData}>
@@ -532,7 +535,7 @@ export default function HomeworkReview() {
 
       {monthlyPlanReviews.length > 0 ? (
         <div className="mb-6 rounded-xl bg-muted p-4">
-          <h3 className="mb-3 font-display font-semibold text-foreground">Monthly Plan Outcome Review</h3>
+          <h3 className="mb-3 font-display font-semibold text-foreground">{t("Monthly Plan Outcome Review", "Shqyrtimi i rezultateve të planit mujor")}</h3>
           <div className="space-y-3">
             {monthlyPlanReviews.map(({ assignment, child, review }) => (
               <div key={`review-${assignment.id}`} className="rounded-xl border border-border bg-card p-4">
@@ -575,7 +578,7 @@ export default function HomeworkReview() {
                     </div>
                   </>
                 ) : (
-                  <p className="mt-3 text-xs text-muted-foreground">Complete at least one game in this week to unlock an outcome-based recommendation.</p>
+                  <p className="mt-3 text-xs text-muted-foreground">{t("Complete at least one game in this week to unlock an outcome-based recommendation.", "Përfundo së paku një lojë këtë javë për të marrë një rekomandim të bazuar në rezultate.")}</p>
                 )}
               </div>
             ))}
@@ -584,10 +587,10 @@ export default function HomeworkReview() {
       ) : null}
 
       <div className="mb-6 rounded-xl bg-muted p-4">
-        <h3 className="mb-3 font-display font-semibold text-foreground">Game Results Awaiting Review</h3>
+        <h3 className="mb-3 font-display font-semibold text-foreground">{t("Game Results Awaiting Review", "Rezultatet e lojërave në pritje të shqyrtimit")}</h3>
         {reviewError ? <p role="alert" className="mb-3 text-sm text-destructive">{reviewError}</p> : null}
         {pendingResults.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No game results are waiting for review.</p>
+          <p className="text-sm text-muted-foreground">{t("No game results are waiting for review.", "Nuk ka rezultate lojërash në pritje të shqyrtimit.")}</p>
         ) : (
           <div className="space-y-3">
             {pendingResults.map(({ assignment, result }) => {
@@ -648,7 +651,7 @@ export default function HomeworkReview() {
         )}
       </div>
 
-      <h3 className="mb-3 font-display font-semibold text-foreground">Assignment Details</h3>
+      <h3 className="mb-3 font-display font-semibold text-foreground">{t("Assignment Details", "Detajet e caktimit")}</h3>
       <div className="space-y-3">
         {filteredAssignments.map((assignment) => {
           const child = getChild(assignment.childId);

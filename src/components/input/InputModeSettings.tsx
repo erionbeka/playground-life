@@ -10,8 +10,10 @@ import {
   updateInputMode,
 } from "@/lib/inputMode";
 import { useInputModeContext } from "./context";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function InputModeSettings() {
+  const { lang } = useLanguage();
   const context = useInputModeContext();
   const childId = context?.childId;
   const settings = context?.settings ?? effectiveInputMode();
@@ -28,14 +30,14 @@ export default function InputModeSettings() {
       <label className="flex items-center justify-between gap-3 text-sm font-bold">
         Input mode
         <select
-          aria-label="Input mode"
+          aria-label={lang === "sq" ? "Mënyra e kontrollit" : "Input mode"}
           className="rounded-lg border border-slate-300 bg-white px-2 py-1"
           value={settings.mode}
           onChange={(event) => patch({ mode: event.target.value as typeof settings.mode })}
         >
-          <option value="default">Default (tap / click)</option>
-          <option value="dwell">Dwell (hold to activate)</option>
-          <option value="switch">Switch (single-switch scan)</option>
+          <option value="default">{lang === "sq" ? "Parazgjedhje (prekje / klikim)" : "Default (tap / click)" }</option>
+          <option value="dwell">{lang === "sq" ? "Qëndrim (mbaje për aktivizim)" : "Dwell (hold to activate)" }</option>
+          <option value="switch">{lang === "sq" ? "Ndërprerës (skanim me një ndërprerës)" : "Switch (single-switch scan)" }</option>
         </select>
       </label>
 
@@ -49,15 +51,15 @@ export default function InputModeSettings() {
               preset === name ? "bg-primary text-white" : "bg-slate-100 text-slate-700"
             }`}
           >
-            {name} preset
+            {lang === "sq" ? `${name} · paracaktim` : `${name} preset`}
           </button>
         ))}
       </div>
 
       <label className="block text-sm font-bold">
-        Dwell time ({scoped.dwellMs} ms)
+        {lang === "sq" ? "Koha e qëndrimit" : "Dwell time"} ({scoped.dwellMs} ms)
         <input
-          aria-label="Dwell time"
+          aria-label={lang === "sq" ? "Koha e qëndrimit" : "Dwell time"}
           type="range"
           min={DWELL_RANGE.min}
           max={DWELL_RANGE.max}
@@ -70,9 +72,9 @@ export default function InputModeSettings() {
       </label>
 
       <label className="block text-sm font-bold">
-        Scan speed ({scoped.scanIntervalMs} ms)
+        {lang === "sq" ? "Shpejtësia e skanimit" : "Scan speed"} ({scoped.scanIntervalMs} ms)
         <input
-          aria-label="Scan speed"
+          aria-label={lang === "sq" ? "Shpejtësia e skanimit" : "Scan speed"}
           type="range"
           min={SCAN_RANGE.min}
           max={SCAN_RANGE.max}

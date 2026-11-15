@@ -1,3 +1,4 @@
+import { useLanguage } from "@/context/LanguageContext";
 import { useState } from "react";
 import { Child, ClinicalRatings, TherapyGoalEvidence, useApp } from "@/context/AppContext";
 import { motion, AnimatePresence } from "framer-motion";
@@ -26,6 +27,8 @@ const ratingLabels: Array<{ key: keyof ClinicalRatings; label: string }> = [
 ];
 
 export default function ChildList() {
+  const { lang } = useLanguage();
+  const t = (en: string, sq: string) => lang === "sq" ? sq : en;
   const { children, removeChild, updateChild, recordClinicalAssessment, addGoal, updateGoalDefinition, addGoalEvidence, listGoalEvidence, updateGoalStatus, assignments, role } = useApp();
   const [showForm, setShowForm] = useState(false);
   const [editingChildId, setEditingChildId] = useState<string | null>(null);
@@ -301,60 +304,60 @@ export default function ChildList() {
               <Field label="Age"><input type="number" value={age} onChange={(event) => setAge(event.target.value)} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground" min="2" max="18" /></Field>
               <Field label="Diagnosis">
                 <select value={diagnosis} onChange={(event) => setDiagnosis(event.target.value)} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground">
-                  <option value="">Select...</option>
-                  <option value="ASD Level 1">ASD Level 1</option>
-                  <option value="ASD Level 2">ASD Level 2</option>
-                  <option value="ASD Level 3">ASD Level 3</option>
-                  <option value="ADHD">ADHD</option>
-                  <option value="ASD + ADHD">ASD + ADHD</option>
-                  <option value="Other">Other</option>
+                  <option value="">{t("Select...", "Zgjedh...")}</option>
+                  <option value="ASD Level 1">{t("ASD Level 1", "ASD – Niveli 1")}</option>
+                  <option value="ASD Level 2">{t("ASD Level 2", "ASD – Niveli 2")}</option>
+                  <option value="ASD Level 3">{t("ASD Level 3", "ASD – Niveli 3")}</option>
+                  <option value="ADHD">{t("ADHD", "ADHD")}</option>
+                  <option value="ASD + ADHD">{t("ASD + ADHD", "ASD + ADHD")}</option>
+                  <option value="Other">{t("Other", "Tjetër")}</option>
                 </select>
               </Field>
               <Field label="Preferred Style">
                 <select value={preferredStyle} onChange={(event) => setPreferredStyle(event.target.value as Child["personalizationProfile"]["preferredStyle"])} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground">
-                  <option value="visual">Visual</option>
-                  <option value="hands-on">Hands-on</option>
-                  <option value="verbal">Verbal</option>
-                  <option value="mixed">Mixed</option>
+                  <option value="visual">{t("Visual", "Pamore")}</option>
+                  <option value="hands-on">{t("Hands-on", "Praktike")}</option>
+                  <option value="verbal">{t("Verbal", "Verbale")}</option>
+                  <option value="mixed">{t("Mixed", "E përzier")}</option>
                 </select>
               </Field>
               <Field label="Communication Level">
                 <select value={communicationLevel} onChange={(event) => setCommunicationLevel(event.target.value as Child["personalizationProfile"]["communicationLevel"])} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground">
-                  <option value="emerging">Emerging</option>
-                  <option value="gestures">Gestures</option>
-                  <option value="single-words">Single words</option>
-                  <option value="phrases">Phrases</option>
-                  <option value="conversational">Conversational</option>
+                  <option value="emerging">{t("Emerging", "Në zhvillim")}</option>
+                  <option value="gestures">{t("Gestures", "Gjeste")}</option>
+                  <option value="single-words">{t("Single words", "Fjalë të vetme")}</option>
+                  <option value="phrases">{t("Phrases", "Fraza")}</option>
+                  <option value="conversational">{t("Conversational", "Bisedore")}</option>
                 </select>
               </Field>
               <Field label="Reinforcement Type">
                 <select value={reinforcementType} onChange={(event) => setReinforcementType(event.target.value as Child["personalizationProfile"]["reinforcementType"])} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground">
-                  <option value="visual-praise">Visual praise</option>
-                  <option value="tokens">Tokens</option>
-                  <option value="movement-breaks">Movement breaks</option>
-                  <option value="preferred-items">Preferred items</option>
-                  <option value="social-praise">Social praise</option>
+                  <option value="visual-praise">{t("Visual praise", "Lavdërim pamor")}</option>
+                  <option value="tokens">{t("Tokens", "Shpërblime simbolike")}</option>
+                  <option value="movement-breaks">{t("Movement breaks", "Pushime për lëvizje")}</option>
+                  <option value="preferred-items">{t("Preferred items", "Sende të preferuara")}</option>
+                  <option value="social-praise">{t("Social praise", "Lavdërim shoqëror")}</option>
                 </select>
               </Field>
               <Field label="Prompt Level">
                 <select value={promptLevel} onChange={(event) => setPromptLevel(event.target.value as Child["personalizationProfile"]["promptLevel"])} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground">
-                  <option value="full-physical">Full physical</option>
-                  <option value="partial-physical">Partial physical</option>
-                  <option value="modeling">Modeling</option>
-                  <option value="gestural">Gestural</option>
-                  <option value="verbal">Verbal</option>
-                  <option value="independent">Independent</option>
+                  <option value="full-physical">{t("Full physical", "Ndihmë e plotë fizike")}</option>
+                  <option value="partial-physical">{t("Partial physical", "Ndihmë e pjesshme fizike")}</option>
+                  <option value="modeling">{t("Modeling", "Demonstrim")}</option>
+                  <option value="gestural">{t("Gestural", "Me gjeste")}</option>
+                  <option value="verbal">{t("Verbal", "Verbale")}</option>
+                  <option value="independent">{t("Independent", "I pavarur")}</option>
                 </select>
               </Field>
               <Field label="Transition Difficulty">
                 <select value={transitionDifficulty} onChange={(event) => setTransitionDifficulty(event.target.value as Child["personalizationProfile"]["transitionDifficulty"])} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground">
-                  <option value="low">Low</option>
-                  <option value="moderate">Moderate</option>
-                  <option value="high">High</option>
+                  <option value="low">{t("Low", "I ulët")}</option>
+                  <option value="moderate">{t("Moderate", "Mesatar")}</option>
+                  <option value="high">{t("High", "I lartë")}</option>
                 </select>
               </Field>
               <div>
-                <label className="mb-1 block text-sm font-semibold text-foreground">Avatar</label>
+                <label className="mb-1 block text-sm font-semibold text-foreground">{t("Avatar", "Avatari")}</label>
                 <div className="flex flex-wrap gap-2">
                   {avatars.map((entry) => (
                     <button key={entry} onClick={() => setAvatar(entry)} className={`rounded-lg p-1 text-2xl transition-colors ${avatar === entry ? "bg-primary/20 ring-2 ring-primary" : ""}`}>
@@ -374,7 +377,7 @@ export default function ChildList() {
               <Field label="Regulation Supports"><input value={regulationSupports} onChange={(event) => setRegulationSupports(event.target.value)} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground" placeholder="deep breaths, first-then, movement break" /></Field>
             </div>
             <div className="mt-4 rounded-xl border border-border bg-card p-4">
-              <p className="text-sm font-semibold text-foreground">Therapist-entered support ratings</p>
+              <p className="text-sm font-semibold text-foreground">{t("Therapist-entered support ratings", "Vlerësimet e mbështetjes nga terapisti")}</p>
               <p className="mt-1 text-xs text-muted-foreground">Internal planning context only — not a standardized or validated assessment. Agree on observable rating anchors with participating therapists before comparing ratings over time.</p>
               <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
                 <Field label="Communication">
@@ -441,7 +444,7 @@ export default function ChildList() {
                     {child.diagnosis ? <p className="text-xs font-semibold text-primary">{child.diagnosis}</p> : null}
                   </div>
                 </div>
-                <button onClick={() => beginEdit(child)} className="text-xs font-semibold text-primary hover:underline">Edit</button>
+                <button onClick={() => beginEdit(child)} className="text-xs font-semibold text-primary hover:underline">{t("Edit", "Ndrysho")}</button>
               </div>
 
               {child.notes ? <p className="mb-3 text-sm italic text-muted-foreground">"{child.notes}"</p> : null}
@@ -454,7 +457,7 @@ export default function ChildList() {
               </div>
 
               <div className="mb-3 rounded-xl bg-muted p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Personalization Profile</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t("Personalization Profile", "Profili i personalizimit")}</p>
                 <p className="mt-1 text-sm font-semibold text-foreground">Learns best with {child.personalizationProfile.preferredStyle} supports</p>
                 <div className="mt-2 grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
                   <p>Communication: {child.personalizationProfile.communicationLevel}</p>
@@ -469,7 +472,7 @@ export default function ChildList() {
                 <TagRow label="Triggers" values={child.personalizationProfile.triggerPatterns} />
                 <TagRow label="Regulation" values={child.personalizationProfile.regulationSupports} />
                 <div className="mt-3 rounded-lg bg-card p-2">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Therapist support ratings</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{t("Therapist support ratings", "Vlerësimet e mbështetjes nga terapisti")}</p>
                   {verifiedAssessmentCount > 0 ? (
                     <div className="mt-2 grid grid-cols-1 gap-1 text-[11px] text-muted-foreground">
                       {ratingLabels.map(({ key, label }) => (
@@ -479,7 +482,7 @@ export default function ChildList() {
                       ))}
                     </div>
                   ) : (
-                    <p className="mt-2 text-[11px] text-muted-foreground">Not assessed. Default values are not shown as clinical observations.</p>
+                    <p className="mt-2 text-[11px] text-muted-foreground">{t("Not assessed. Default values are not shown as clinical observations.", "Nuk është vlerësuar. Vlerat fillestare nuk paraqiten si vëzhgime klinike.")}</p>
                   )}
                   <p className="mt-2 text-[10px] text-muted-foreground">
                     {verifiedAssessmentCount} staff-confirmed rating review{verifiedAssessmentCount === 1 ? "" : "s"}
@@ -488,7 +491,7 @@ export default function ChildList() {
               </div>
 
               <div className="mb-3 rounded-xl bg-muted p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Progression</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t("Progression", "Përparimi")}</p>
                 <p className="mt-1 text-sm font-semibold text-foreground capitalize">
                   {personalization.readiness.supportNeed === "unknown"
                     ? `Provisional starting difficulty: ${personalization.recommendedDifficulty}`
@@ -505,14 +508,14 @@ export default function ChildList() {
               </div>
 
               <div className="mb-3 rounded-xl bg-muted p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Goal Templates</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t("Goal Templates", "Modelet e qëllimeve")}</p>
                 <div className="mt-2 flex gap-2">
                   <select
                     value={goalTemplateByChild[child.id] || ""}
                     onChange={(event) => setGoalTemplateByChild((current) => ({ ...current, [child.id]: event.target.value }))}
                     className="flex-1 rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground"
                   >
-                    <option value="">Choose a template...</option>
+                    <option value="">{t("Choose a template...", "Zgjedh një model...")}</option>
                     {goalTemplates.map((template) => (
                       <option key={template.id} value={template.id}>
                         {template.title}
@@ -547,30 +550,30 @@ export default function ChildList() {
                               <textarea value={draft[key]} onChange={(event) => setGoalDefinitionDrafts((current) => ({ ...current, [goal.id]: { ...draft, [key]: event.target.value } }))} rows={2} maxLength={2000} className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground" placeholder="Not recorded yet" />
                             </label>
                           ))}
-                          <button onClick={() => saveGoalDefinition(goal)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground">Save goal definition</button>
-                          <button onClick={() => openGoalEvidence(goal.id)} className="rounded-lg bg-primary/10 px-3 py-2 text-xs font-semibold text-foreground">View / record evidence</button>
+                          <button onClick={() => saveGoalDefinition(goal)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground">{t("Save goal definition", "Ruaj përkufizimin e qëllimit")}</button>
+                          <button onClick={() => openGoalEvidence(goal.id)} className="rounded-lg bg-primary/10 px-3 py-2 text-xs font-semibold text-foreground">{t("View / record evidence", "Shiko / regjistro dëshmi")}</button>
                         </div>
-                        {!goal.operationalDefinition || !goal.measurementMethod || !goal.baselineDescription || !goal.successCriteria ? <p className="mt-2 text-[10px] text-muted-foreground">Legacy / incomplete definition. Missing fields are not inferred from past activity.</p> : null}
+                        {!goal.operationalDefinition || !goal.measurementMethod || !goal.baselineDescription || !goal.successCriteria ? <p className="mt-2 text-[10px] text-muted-foreground">{t("Legacy / incomplete definition. Missing fields are not inferred from past activity.", "Përkufizim i vjetër ose jo i plotë. Fushat që mungojnë nuk nxirren nga aktivitetet e kaluara.")}</p> : null}
                         {evidenceGoalId === goal.id ? (
                           <div className="mt-3 space-y-2 border-t border-border pt-3">
-                            <p className="text-xs font-semibold text-foreground">Evidence history</p>
+                            <p className="text-xs font-semibold text-foreground">{t("Evidence history", "Historiku i dëshmive")}</p>
                             {goalEvidenceRows.map((entry) => (
                               <label key={entry.id} className="flex gap-2 rounded-md bg-muted p-2 text-[10px] text-foreground">
                                 <input type="radio" name={`achievement-evidence-${goal.id}`} checked={achievementEvidenceId === entry.id} onChange={() => setAchievementEvidenceId(entry.id)} />
                                 <span><strong>{entry.evidenceType.replace(/_/g, " ")}</strong> · observed {new Date(entry.observedAt).toLocaleString()}<br />Recorded {entry.createdAt ? new Date(entry.createdAt).toLocaleString() : "date unavailable"} by {entry.actorRole || "clinic staff"}{entry.gameResultId ? ` · linked accepted result: ${entry.linkedGameId || "activity"}${typeof entry.linkedGameScore === "number" ? ` (score ${entry.linkedGameScore})` : ""}${entry.linkedGameCompletedAt ? ` at ${new Date(entry.linkedGameCompletedAt).toLocaleString()}` : ""}` : ""}<br />{entry.measure} · {entry.setting}<br />{entry.summary}</span>
                               </label>
                             ))}
-                            {goalEvidenceRows.length === 0 ? <p className="text-[10px] text-muted-foreground">No evidence recorded yet.</p> : null}
-                            <p className="pt-2 text-[10px] font-semibold text-foreground">Add an evidence entry</p>
+                            {goalEvidenceRows.length === 0 ? <p className="text-[10px] text-muted-foreground">{t("No evidence recorded yet.", "Ende nuk ka dëshmi të regjistruara.")}</p> : null}
+                            <p className="pt-2 text-[10px] font-semibold text-foreground">{t("Add an evidence entry", "Shto një dëshmi")}</p>
                             <select value={evidenceType} onChange={(event) => setEvidenceType(event.target.value as TherapyGoalEvidence["evidenceType"])} className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground">
-                              <option value="therapist_observation">Therapist observation</option>
-                              <option value="caregiver_report">Caregiver report (recorded by staff)</option>
-                              <option value="reviewed_activity">Reviewed app activity (accepted result)</option>
-                              <option value="other">Other source</option>
+                              <option value="therapist_observation">{t("Therapist observation", "Vëzhgim i terapistit")}</option>
+                              <option value="caregiver_report">{t("Caregiver report (recorded by staff)", "Raport i familjarit (i regjistruar nga stafi)")}</option>
+                              <option value="reviewed_activity">{t("Reviewed app activity (accepted result)", "Aktivitet i shqyrtuar në aplikacion (rezultat i pranuar)")}</option>
+                              <option value="other">{t("Other source", "Burim tjetër")}</option>
                             </select>
                             {evidenceType === "reviewed_activity" ? (
                               <select value={evidenceGameResultId} onChange={(event) => setEvidenceGameResultId(event.target.value)} className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground">
-                                <option value="">Select accepted activity result</option>
+                                <option value="">{t("Select accepted activity result", "Zgjedh rezultatin e pranuar të aktivitetit")}</option>
                                 {assignments.filter((assignment) => assignment.childId === child.id).flatMap((assignment) => assignment.results.filter((result) => result.id && result.reviewStatus === "accepted").map((result) => ({ assignment, result }))).map(({ assignment, result }) => (
                                   <option key={result.id} value={result.id}>{result.gameId} · {new Date(result.completedAt).toLocaleString()} · score {result.score} · {assignment.type}</option>
                                 ))}
@@ -580,12 +583,12 @@ export default function ChildList() {
                             <input value={evidenceSetting} onChange={(event) => setEvidenceSetting(event.target.value)} maxLength={160} placeholder="Setting / context (e.g. clinic, home routine)" className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground" />
                             <input value={evidenceMeasure} onChange={(event) => setEvidenceMeasure(event.target.value)} maxLength={240} placeholder="Measure (e.g. 4 of 5 opportunities; prompt level)" className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground" />
                             <textarea value={evidenceSummary} onChange={(event) => setEvidenceSummary(event.target.value)} maxLength={2000} rows={3} placeholder="What was observed or reported? Include relevant support/context." className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground" />
-                            <button onClick={saveGoalEvidence} className="w-full rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground">Record evidence</button>
+                            <button onClick={saveGoalEvidence} className="w-full rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground">{t("Record evidence", "Regjistro dëshminë")}</button>
                             {goal.status !== "achieved" ? (
                               <div className="space-y-2 border-t border-border pt-2">
-                                <p className="text-xs font-semibold text-foreground">Mark goal achieved</p>
+                                <p className="text-xs font-semibold text-foreground">{t("Mark goal achieved", "Shënoje qëllimin si të arritur")}</p>
                                 <textarea value={achievementRationale} onChange={(event) => setAchievementRationale(event.target.value)} maxLength={2000} rows={2} placeholder="Therapist rationale (minimum 10 characters)" className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground" />
-                                <button disabled={!achievementEvidenceId || achievementRationale.trim().length < 10} onClick={() => markGoalAchieved(child.id)} className="w-full rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">Mark achieved using selected evidence</button>
+                                <button disabled={!achievementEvidenceId || achievementRationale.trim().length < 10} onClick={() => markGoalAchieved(child.id)} className="w-full rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{t("Mark achieved using selected evidence", "Shënoje si të arritur duke përdorur dëshminë e zgjedhur")}</button>
                               </div>
                             ) : null}
                           </div>
@@ -593,12 +596,12 @@ export default function ChildList() {
                       </div>
                     );
                   })}
-                  {child.therapyGoals.length === 0 ? <p className="text-xs text-muted-foreground">No goals recorded yet.</p> : null}
+                  {child.therapyGoals.length === 0 ? <p className="text-xs text-muted-foreground">{t("No goals recorded yet.", "Ende nuk ka qëllime të regjistruara.")}</p> : null}
                 </div>
               </div>
 
               <div className="border-t border-border pt-3">
-                <p className="mb-2 text-xs font-semibold text-foreground">Family Members</p>
+                <p className="mb-2 text-xs font-semibold text-foreground">{t("Family Members", "Anëtarët e familjes")}</p>
                 <div className="space-y-1">
                   {child.familyMembers.map((familyMember) => (
                     <div key={familyMember.id} className="rounded-lg bg-muted px-2 py-1 text-xs">
@@ -610,7 +613,7 @@ export default function ChildList() {
                       </p>
                     </div>
                   ))}
-                  {child.familyMembers.length === 0 ? <p className="text-xs text-muted-foreground">No family members added</p> : null}
+                  {child.familyMembers.length === 0 ? <p className="text-xs text-muted-foreground">{t("No family members added", "Nuk është shtuar asnjë anëtar i familjes")}</p> : null}
                 </div>
               </div>
 

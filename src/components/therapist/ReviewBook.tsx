@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 import { motion } from "framer-motion";
 import { X } from "lucide-react";
 import TraceInspector from "./TraceInspector";
@@ -13,6 +14,7 @@ interface Props {
 
 /** Book-style paged review: one spread per game, paper texture, flip navigation. */
 export default function ReviewBook({ assignment, initialPage, onClose }: Props) {
+  const { lang } = useLanguage();
   const results = assignment.results;
   const catalog = useCatalog();
   const [page, setPage] = useState(Math.min(initialPage, Math.max(results.length - 1, 0)));
@@ -41,11 +43,11 @@ export default function ReviewBook({ assignment, initialPage, onClose }: Props) 
         <div className="flex items-center justify-between border-b border-amber-900/10 px-6 py-4" style={{ background: "rgba(253,248,236,0.9)" }}>
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-800/70">
-              {assignment.childName || "Child"} · {assignment.type} · due {assignment.dueDate}
+              {assignment.childName || (lang === "sq" ? "Fëmija" : "Child")} · {lang === "sq" ? (assignment.type === "homework" ? "Detyrë shtëpie" : "Detyrë klase") : assignment.type} · {lang === "sq" ? "afati" : "due"} {assignment.dueDate}
             </p>
-            <h3 className="font-display text-lg font-extrabold text-slate-900">{assignment.notes?.split(" - ")[0] || "Session review"}</h3>
+            <h3 className="font-display text-lg font-extrabold text-slate-900">{assignment.notes?.split(" - ")[0] || (lang === "sq" ? "Shqyrtimi i seancës" : "Session review")}</h3>
           </div>
-          <button onClick={onClose} aria-label="Close review book" className="touch-target grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-black/5">
+          <button onClick={onClose} aria-label={lang === "sq" ? "Mbylle shqyrtimin" : "Close review book"} className="touch-target grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-black/5">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -53,7 +55,7 @@ export default function ReviewBook({ assignment, initialPage, onClose }: Props) 
         {/* Page content */}
         <div className="min-h-[320px] flex-1 overflow-y-auto px-6 py-5">
           {!result ? (
-            <p className="py-10 text-center text-sm text-slate-500">No recorded sessions in this assignment yet.</p>
+            <p className="py-10 text-center text-sm text-slate-500">{lang === "sq" ? "Ende nuk ka seanca të regjistruara për këtë caktim." : "No recorded sessions in this assignment yet."}</p>
           ) : (
             <div key={page}>
               <div className="mb-4 flex items-center justify-between">
@@ -63,7 +65,7 @@ export default function ReviewBook({ assignment, initialPage, onClose }: Props) 
                   </span>
                   <div>
                     <p className="font-display text-base font-extrabold text-slate-900">{game?.name || result.gameId}</p>
-                    <p className="text-xs text-slate-500">Played {result.completedAt} · {Math.round(result.durationSeconds / 60)} min</p>
+                    <p className="text-xs text-slate-500">{lang === "sq" ? "Luajtur më" : "Played"} {result.completedAt} · {Math.round(result.durationSeconds / 60)} {lang === "sq" ? "min" : "min"}</p>
                   </div>
                 </div>
                 <span
@@ -77,11 +79,11 @@ export default function ReviewBook({ assignment, initialPage, onClose }: Props) 
 
               <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
                 {[
-                  ["Accuracy", `${result.accuracy ?? result.score}%`],
-                  ["Trials", `${result.trials ?? result.interactions}`],
-                  ["Errors", `${result.errors ?? 0}`],
-                  ["Independence", `${result.independenceRate ?? result.accuracy ?? "-"}%`],
-                  ["Prompts", `${result.promptsNeeded ?? 0}`],
+                  [lang === "sq" ? "Saktësia" : "Accuracy", `${result.accuracy ?? result.score}%`],
+                  [lang === "sq" ? "Provat" : "Trials", `${result.trials ?? result.interactions}`],
+                  [lang === "sq" ? "Gabimet" : "Errors", `${result.errors ?? 0}`],
+                  [lang === "sq" ? "Pavarësia" : "Independence", `${result.independenceRate ?? result.accuracy ?? "-"}%`],
+                  [lang === "sq" ? "Ndihmat" : "Prompts", `${result.promptsNeeded ?? 0}`],
                 ].map(([label, value]) => (
                   <div key={label} className="rounded-xl border border-amber-900/10 bg-white/70 px-2 py-2 text-center">
                     <p className="text-sm font-extrabold text-slate-900">{value}</p>
@@ -96,7 +98,7 @@ export default function ReviewBook({ assignment, initialPage, onClose }: Props) 
                 </div>
               ) : (
                 <p className="rounded-xl bg-white/60 p-3 text-xs text-slate-500">
-                  Replay data wasn't captured for this older session.
+                  {lang === "sq" ? "Të dhënat për riluajtje nuk janë regjistruar për këtë seancë më të vjetër." : "Replay data wasn't captured for this older session."}
                 </p>
               )}
 
@@ -108,7 +110,7 @@ export default function ReviewBook({ assignment, initialPage, onClose }: Props) 
                 </ul>
               ) : null}
 
-              <p className="mt-4 text-center font-display text-sm italic text-amber-900/60">— page {page + 1} of {results.length} —</p>
+              <p className="mt-4 text-center font-display text-sm italic text-amber-900/60">— {lang === "sq" ? "faqja" : "page"} {page + 1} {lang === "sq" ? "nga" : "of"} {results.length} —</p>
             </div>
           )}
         </div>
@@ -120,14 +122,14 @@ export default function ReviewBook({ assignment, initialPage, onClose }: Props) 
             disabled={page === 0}
             className="touch-target rounded-full bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow ring-1 ring-amber-900/10 disabled:opacity-40"
           >
-            ‹ Previous
+            ‹ {lang === "sq" ? "E mëparshmja" : "Previous"}
           </button>
           <div className="flex gap-1.5">
             {results.map((_, i) => (
               <button
                 key={i}
                 onClick={() => setPage(i)}
-                aria-label={`Go to page ${i + 1}`}
+                aria-label={lang === "sq" ? `Shko te faqja ${i + 1}` : `Go to page ${i + 1}`}
                 className={`h-2.5 w-2.5 rounded-full ${i === page ? "bg-amber-600" : "bg-amber-900/20"}`}
               />
             ))}
@@ -137,7 +139,7 @@ export default function ReviewBook({ assignment, initialPage, onClose }: Props) 
             disabled={page >= results.length - 1}
             className="touch-target rounded-full bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow ring-1 ring-amber-900/10 disabled:opacity-40"
           >
-            Next ›
+            {lang === "sq" ? "Tjetra" : "Next"} ›
           </button>
         </div>
       </motion.div>

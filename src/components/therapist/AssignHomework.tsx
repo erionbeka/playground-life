@@ -1,3 +1,4 @@
+import { useLanguage } from "@/context/LanguageContext";
 import { useEffect, useMemo, useState } from "react";
 import { SkillDomain, useApp } from "@/context/AppContext";
 import { categoryMeta, GameCategory, Difficulty } from "@/data/games";
@@ -18,6 +19,8 @@ const relationshipLabels: Record<string, string> = {
 };
 
 export default function AssignHomework() {
+  const { lang } = useLanguage();
+  const t = (en: string, sq: string) => lang === "sq" ? sq : en;
   const { children, assignments, createAssignment, approveAssignment } = useApp();
   const catalog = useCatalog();
   const [childId, setChildId] = useState(children[0]?.id || "");
@@ -223,12 +226,12 @@ export default function AssignHomework() {
 
   return (
     <div>
-      <h2 className="mb-6 font-display text-lg font-bold text-foreground">Assign Homework</h2>
+      <h2 className="mb-6 font-display text-lg font-bold text-foreground">{t("Assign Homework", "Cakto detyrë")}</h2>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-semibold text-foreground">Child</label>
+            <label className="mb-1 block text-sm font-semibold text-foreground">{t("Child", "Fëmija")}</label>
             <select value={childId} onChange={(event) => { setChildId(event.target.value); setAssignedFamilyMemberId(""); }} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground">
               {children.map((child) => (
                 <option key={child.id} value={child.id}>
@@ -240,7 +243,7 @@ export default function AssignHomework() {
 
           {personalization ? (
             <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Personalized Path</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">{t("Personalized Path", "Rrugëtim i personalizuar")}</p>
               <p className="mt-1 font-display text-base font-bold text-foreground capitalize">
                 {personalization.progressionStage} stage - target {personalization.recommendedDifficulty}
               </p>
@@ -273,7 +276,7 @@ export default function AssignHomework() {
               </p>
               {personalization.recommendationReasons.length > 0 ? (
                 <div className="mt-3 rounded-lg bg-white/65 p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">Why this was recommended</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">{t("Why this was recommended", "Pse u rekomandua")}</p>
                   <div className="mt-2 space-y-1 text-xs text-foreground">
                     {personalization.recommendationReasons.slice(0, 3).map((reason) => (
                       <p key={reason}>- {reason}</p>
@@ -290,7 +293,7 @@ export default function AssignHomework() {
           <div className="rounded-xl border border-border bg-card p-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Assign View</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t("Assign View", "Pamja e caktimit")}</p>
                 <p className="mt-1 text-sm font-semibold text-foreground">{showAdvanced ? "Advanced planning" : "Quick assign"}</p>
               </div>
               <button
@@ -307,7 +310,7 @@ export default function AssignHomework() {
 
           {pendingApprovals.length > 0 ? (
             <div className="rounded-xl border border-amber-300/50 bg-amber-50/80 p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-700">Pending Approval Queue</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-700">{t("Pending Approval Queue", "Lista e caktimeve në pritje të miratimit")}</p>
               <div className="mt-3 space-y-2">
                 {pendingApprovals.slice(0, 3).map((assignment) => (
                   <div key={assignment.id} className="rounded-lg bg-white/80 p-3 text-xs text-foreground">
@@ -330,7 +333,7 @@ export default function AssignHomework() {
           ) : null}
 
           <div>
-            <label className="mb-1 block text-sm font-semibold text-foreground">Plan Length</label>
+            <label className="mb-1 block text-sm font-semibold text-foreground">{t("Plan Length", "Kohëzgjatja e planit")}</label>
             <div className="flex gap-2">
               <button onClick={() => setPlanType("single")} className={`touch-target rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${planType === "single" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
                 One Time
@@ -353,9 +356,9 @@ export default function AssignHomework() {
             <>
               {selectedChild && selectedChild.familyMembers.length > 0 ? (
                 <div>
-                  <label className="mb-1 block text-sm font-semibold text-foreground">Assign to Family Member</label>
+                  <label className="mb-1 block text-sm font-semibold text-foreground">{t("Assign to Family Member", "Cakto te anëtari i familjes")}</label>
                   <select value={assignedFamilyMemberId} onChange={(event) => setAssignedFamilyMemberId(event.target.value)} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground">
-                    <option value="">Anyone in family</option>
+                    <option value="">{t("Anyone in family", "Cilido anëtar i familjes")}</option>
                     {selectedChild.familyMembers.map((familyMember) => (
                       <option key={familyMember.id} value={familyMember.id}>
                         {familyMember.avatar} {familyMember.name} ({relationshipLabels[familyMember.relationship] || familyMember.relationship})
@@ -366,7 +369,7 @@ export default function AssignHomework() {
               ) : null}
 
               <div>
-                <label className="mb-1 block text-sm font-semibold text-foreground">Difficulty</label>
+                <label className="mb-1 block text-sm font-semibold text-foreground">{t("Difficulty", "Vështirësia")}</label>
                 <div className="flex gap-2">
                   {(["easy", "medium", "hard"] as Difficulty[]).map((entry) => (
                     <button key={entry} onClick={() => setDifficulty(entry)} className={`touch-target rounded-lg px-4 py-2 text-sm font-semibold capitalize transition-colors ${difficulty === entry ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
@@ -377,7 +380,7 @@ export default function AssignHomework() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-semibold text-foreground">Mode</label>
+                <label className="mb-1 block text-sm font-semibold text-foreground">{t("Mode", "Mënyra")}</label>
                 <div className="flex gap-2">
                   <button onClick={() => setMode("single")} className={`touch-target rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${mode === "single" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
                     Solo
@@ -389,7 +392,7 @@ export default function AssignHomework() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-semibold text-foreground">Therapist Support Level</label>
+                <label className="mb-1 block text-sm font-semibold text-foreground">{t("Therapist Support Level", "Niveli i mbështetjes nga terapisti")}</label>
                 <div className="flex gap-2">
                   {(["high", "moderate", "light"] as const).map((entry) => (
                     <button key={entry} onClick={() => setSupportLevel(entry)} className={`touch-target rounded-lg px-4 py-2 text-sm font-semibold capitalize transition-colors ${supportLevel === entry ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
@@ -403,13 +406,13 @@ export default function AssignHomework() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-semibold text-foreground">Notes for Family</label>
+                <label className="mb-1 block text-sm font-semibold text-foreground">{t("Notes for Family", "Shënime për familjen")}</label>
                 <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} className="w-full resize-none rounded-lg border border-border bg-card px-3 py-2 text-foreground" placeholder="Tips, focus areas..." />
               </div>
             </>
           ) : (
             <div className="rounded-xl bg-muted p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Quick assign settings</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t("Quick assign settings", "Cilësimet e caktimit të shpejtë")}</p>
               <p className="mt-2 text-sm text-foreground">
                 {difficulty} difficulty, {mode === "shared" ? "with family" : "solo"}, {supportLevel} support
               </p>
@@ -434,7 +437,7 @@ export default function AssignHomework() {
           </div>
 
           <div className="rounded-xl border border-border bg-card p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Catalog Pathway</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t("Catalog Pathway", "Rrugëtimi në katalog")}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {([
                 ["recommended", "Recommended"],
@@ -459,7 +462,7 @@ export default function AssignHomework() {
 
           {planType === "monthly" && monthlyPlanPreview.length > 0 ? (
             <div className="rounded-xl border border-border bg-card p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Monthly Program Preview</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">{t("Monthly Program Preview", "Parapamja e programit mujor")}</p>
               <div className="mt-3 space-y-3">
                 {monthlyPlanPreview.map((week) => (
                   <div key={`week-${week.weekNumber}`} className="rounded-xl bg-muted p-3">
@@ -529,20 +532,20 @@ export default function AssignHomework() {
                     <div className="mb-1 flex items-start justify-between gap-2">
                       <span className="text-2xl">{game.emoji}</span>
                       <div className="flex flex-col items-end gap-0.5">
-                        {isRecommended ? <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">Recommended</span> : null}
-                        {game.source === "therapist" ? <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">Therapist</span> : null}
+                        {isRecommended ? <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">{t("Recommended", "E rekomanduar")}</span> : null}
+                        {game.source === "therapist" ? <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">{t("Therapist", "Terapist")}</span> : null}
                       </div>
                     </div>
                     <p className="text-xs font-bold leading-tight text-foreground">{game.name}</p>
                     <p className="mt-0.5 text-[10px] text-muted-foreground">{game.estimatedMinutes} min - {game.difficulty}</p>
-                    {isMastered ? <p className="mt-1 text-[10px] text-muted-foreground">Previously completed</p> : null}
+                    {isMastered ? <p className="mt-1 text-[10px] text-muted-foreground">{t("Previously completed", "E përfunduar më parë")}</p> : null}
                   </button>
                 );
               })}
             </div>
           ) : (
             <div className="rounded-2xl border border-dashed border-border bg-card/60 p-6 text-center">
-              <p className="mb-2 font-display text-lg font-bold text-foreground">No games available in this view</p>
+              <p className="mb-2 font-display text-lg font-bold text-foreground">{t("No games available in this view", "Nuk ka lojëra të disponueshme në këtë pamje")}</p>
               <p className="mb-4 text-sm text-muted-foreground">
                 {mode === "shared" ? "Try Solo mode to see more independent learning activities." : "Switch categories to browse more activities."}
               </p>

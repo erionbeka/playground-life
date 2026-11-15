@@ -95,7 +95,7 @@ export default function ClinicSession() {
             <div className="flex gap-2">
               {(["easy", "medium", "hard"] as Difficulty[]).map((d) => (
                 <button key={d} onClick={() => setDifficulty(d)} className={`px-4 py-2 rounded-lg text-sm font-semibold capitalize touch-target transition-colors ${difficulty === d ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-                  {d}
+                  {lang === "sq" ? ({ easy: "E lehtë", medium: "Mesatare", hard: "E vështirë" }[d]) : d}
                 </button>
               ))}
             </div>
@@ -105,10 +105,10 @@ export default function ClinicSession() {
             <label className="text-sm font-semibold text-foreground block mb-1">{copy.mode}</label>
             <div className="flex gap-2">
               <button onClick={() => setMode("single")} className={`px-4 py-2 rounded-lg text-sm font-semibold touch-target transition-colors ${mode === "single" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-                Solo
+                {copy.solo}
               </button>
               <button onClick={() => setMode("multiplayer")} className={`px-4 py-2 rounded-lg text-sm font-semibold touch-target transition-colors ${mode === "multiplayer" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-                Multiplayer
+                {copy.multiplayer}
               </button>
             </div>
           </div>
