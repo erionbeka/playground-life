@@ -115,7 +115,7 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     audienceTherapists: "Terapistët", audienceTherapistsBody: "Caktojnë aktivitete, përshtatin mbështetjen për secilin fëmijë, përcjellin përparimin dhe shqyrtojnë rezultatet.",
     audienceFamilies: "Familjet", audienceFamiliesBody: "Shohin aktivitetet e caktuara, luajnë së bashku në shtëpi dhe ndajnë rezultatet me ekipin profesional.",
     audienceClinics: "Klinikat", audienceClinicsBody: "Koordinojnë ekipin, qasjen e familjeve dhe rastet klinike në një hapësirë të vetme pune.",
-    meetTeam: "Njihuni me ekipin", meetTeamSub: "Njerëzit që po e zhvillojnë Playground Life dhe po kujdesen që platforma t’u shërbejë fëmijëve, familjeve dhe profesionistëve.
+    meetTeam: "Njihuni me ekipin", meetTeamSub: "Njerëzit që po e zhvillojnë Playground Life dhe po kujdesen që platforma t’u shërbejë fëmijëve, familjeve dhe profesionistëve.",
     palsSub: "Secili personazh përfaqëson një aftësi ose koncept që fëmijët e zbulojnë përmes lojës.",
     whoFor: "Mbështetje e koordinuar, në çdo mjedis",
     faqTitle: "Pyetje të shpeshta",
@@ -324,7 +324,7 @@ export default function HomePage() {
                 mood={pal.mood}
                 label={`${t(pal.captionKey)} blob pal`}
               />
-              <h3 className="mt-2 font-display text-base font-bold text-foreground">{pal.caption}</h3>
+              <h3 className="mt-2 font-display text-base font-bold text-foreground">{t(pal.captionKey)}</h3>
               <p className="mt-1 text-xs leading-snug text-muted-foreground">{t(pal.subKey)}</p>
             </motion.div>
           ))}
@@ -356,7 +356,7 @@ export default function HomePage() {
                   return <Icon size={24} strokeWidth={2} aria-hidden="true" />;
                 })()}
               </div>
-              <h3 className="font-display text-lg font-bold text-foreground">{audience.title}</h3>
+              <h3 className="font-display text-lg font-bold text-foreground">{t(audience.titleKey)}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t(audience.bodyKey)}</p>
             </motion.div>
           ))}
