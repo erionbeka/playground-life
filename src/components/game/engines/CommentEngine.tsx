@@ -167,7 +167,7 @@ export default function CommentEngine({ game, onInteraction, onComplete }: Props
         <button
           type="button"
           onClick={() => {
-            speak(`Look. ${activeScene.label}. What do you think?`);
+            speak(sq ? `Shiko. ${activeScene.label}. Çfarë mendon?` : `Look. ${activeScene.label}. What do you think?`);
             onInteraction();
           }}
           className="mt-3 rounded-full border-2 border-primary/40 bg-primary/5 px-4 py-2 text-sm font-bold text-primary touch-target"
