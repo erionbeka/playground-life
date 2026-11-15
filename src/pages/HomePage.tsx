@@ -7,6 +7,7 @@ import type { CritterMood, CritterShape } from "@/components/home/BlobCritter";
 import TermsModal from "@/components/TermsModal";
 import InstallAppHint from "@/components/InstallAppHint";
 import BackToTop from "@/components/BackToTop";
+import PartnerCarousel from "@/components/home/PartnerCarousel";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -37,17 +38,14 @@ const audienceIcons = {
 } as const;
 
 const stats = [
-  { value: "192", label: "structured activities" },
-  { value: "3", label: "roles: therapist, family, admin" },
-  { value: "AAC", label: "enabled & supported" },
+  { value: "192", labelKey: "statActivities" },
+  { value: "↔", labelKey: "statConnection" },
+  { value: "AAC", labelKey: "statAAC" },
 ];
 
 const team = [
   { id: "erion", name: "Erion Beka", initials: "EB", color: "hsl(199 60% 45%)", roleKey: "teamRoleCeo", bioKey: "teamBioErion" },
   { id: "ilirjana", name: "Ilirjana Gjetaj", initials: "IG", color: "hsl(142 40% 40%)", roleKey: "teamRoleBusinessLead", bioKey: "teamBioIlirjana" },
-  { id: "loris", name: "Loris Canolli", initials: "LC", color: "hsl(260 45% 52%)", bioKey: "teamBioLoris" },
-  { id: "saimir", name: "Saimir Balaj", initials: "SB", color: "hsl(15 75% 52%)", bioKey: "teamBioSaimir" },
-  { id: "altin", name: "Altin Millaku", initials: "AM", color: "hsl(35 80% 45%)", bioKey: "teamBioAltin" },
 ];
 
 type Lang = "en" | "sq";
@@ -59,33 +57,30 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     contactBtn: "Contact",
     about: "About us",
     heroHeadline: "Play Together, Grow Together",
-    heroSub: "AAC-enabled guided play for home and clinic. Kids play joyful games — therapists and families get the signals that help them grow.",
+    heroSub: "AAC-enabled guided play that connects children, families, and professionals across home and clinical settings.",
+    statActivities: "structured activities",
+    statConnection: "home and clinic, connected",
+    statAAC: "communication supported",
     whatWeDo: "What we do",
     whatWeDoBody:
-      "Playground Life is a clinic-ready platform for assigning, playing, and reviewing structured learning activities for autistic and neurodivergent children, including those with late development. Children play — every tap is measured quietly in the background. The platform turns those taps into signals: independence, speed, regulation. Therapists read the signals and adjust support; the next session meets the child exactly where they are.",
+      "Playground Life connects structured play activities with the everyday work of therapists and families. Children engage with games selected around their abilities and support needs. The platform records interactions during play and presents the available results clearly, helping therapists review participation, identify where support may be useful, and plan next steps together with families.",
     pals: "Meet the play pals",
-    palsSub: "The little blob friends who show up in every session",
-    whoFor: "Who it's for",
+    palsSub: "Each character represents a skill or idea children explore through play.",
+    whoFor: "A shared approach, across settings",
     faqTitle: "Frequently asked questions",
-    contact: "Contact us for a demo",
-    contactBody: "Want to see Playground Life in action before you commit? Book a demo of the product with our team.",
+    contact: "Contact us for a demonstration",
+    contactBody: "Would you like to learn more about Playground Life? Contact our team to arrange a product demonstration.",
     emailLabel: "Demo requests & questions:",
     email: "bekaerion@gmail.com",
     ready: "Ready to play?",
-    readyBody: "Open the app to choose your role — therapist, family, or clinic admin.",
+    readyBody: "Open the app to continue to your workspace.",
     aboutUs: "About us",
-    teamRoleCeo: "CEO & Co-founder",
-    teamRoleBusinessLead: "Co-founder & Business Lead",
+    teamRoleCeo: "Founder · Product & Technology",
+    teamRoleBusinessLead: "Co-founder · Business & Partnerships",
     teamBioErion:
-      "Erion leads Playground Life from Prishtina, Kosovo. He works in IT and security, and has been building the platform evenings and weekends since April 2025.",
+      "Erion Beka is the founder of Playground Life and leads its technical direction, platform architecture, and product development. His work focuses on building a reliable, accessible system for structured activities across home and clinical settings.",
     teamBioIlirjana:
-      "Ilirjana was part of the original team that started Playground Life at the pristina.innovate.healthcare hackathon in April 2025, and leads how the product works for families and clinics.",
-    teamBioLoris:
-      "Loris was part of the original team that started Playground Life at the pristina.innovate.healthcare hackathon in April 2025.",
-    teamBioSaimir:
-      "Saimir was part of the original team that started Playground Life at the pristina.innovate.healthcare hackathon in April 2025.",
-    teamBioAltin:
-      "Altin was part of the original team that started Playground Life at the pristina.innovate.healthcare hackathon in April 2025.",
+      "Ilirjana Gjetaj is a co-founder of Playground Life and contributes to the product’s direction and its practical use by families and clinical teams. Her work focuses on aligning the platform’s workflows and user experience with the needs of the people who use it.",
     footerCopy: "Play Together, Grow Together · AAC-enabled guided play",
     terms: "Terms & Conditions",
   },
@@ -95,33 +90,30 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     contactBtn: "Kontakt",
     about: "Rreth nesh",
     heroHeadline: "Luajmë Së Bashku, Rritemi Së Bashku",
-    heroSub: "Lojë e udhëhequr me AAC për shtëpi dhe klinikë. Fëmijët luajnë lojëra të gëzueshme — terapistët dhe familjet marrin sinjalet që ndihmojnë rritjen.",
+    heroSub: "Përmes lojës, familja dhe profesionistët që kujdesen për fëmijën bashkërendojnë mbështetjen dhe bëhen pjesë aktive e zhvillimit të tij, në shtëpi dhe në klinikë.",
+    statActivities: "aktivitete të strukturuara",
+    statConnection: "shtëpia dhe klinika, në bashkëpunim",
+    statAAC: "komunikim i mbështetur",
     whatWeDo: "Çfarë bëjmë",
     whatWeDoBody:
-      "Playground Life është një platformë e gatshme për klinikë për caktimin, luajtjen dhe rishikimin e aktiviteteve të strukturuar të nxënit për fëmijë autistë dhe neurodivergjentë, përfshirë ata me zhvillim të vonuar. Fëmijët luajnë — çdo prekje matet qetësisht në sfond. Platforma i kthen ato prekje në sinjale: pavarësi, shpejtësi, rregullim. Terapistët i lexojnë sinjalet dhe rregullojnë mbështetjen; seanca tjetër takon fëmijën pikërisht aty ku është.",
+      "Playground Life lidh aktivitetet e strukturuara përmes lojës me punën e përditshme të terapistëve dhe familjeve. Fëmijët angazhohen në lojëra të përzgjedhura sipas aftësive dhe nevojave të tyre për mbështetje. Platforma regjistron ndërveprimet gjatë lojës dhe i paraqet rezultatet në mënyrë të qartë, duke i ndihmuar terapistët të vlerësojnë pjesëmarrjen, të kuptojnë se ku nevojitet mbështetje dhe të planifikojnë hapat e ardhshëm së bashku me familjen.",
     pals: "Njihuni me shokët e lojës",
-    palsSub: "Shokët e vogël blob që qenë në çdo seancë",
-    whoFor: "Për kush është",
+    palsSub: "Secili personazh përfaqëson një aftësi ose koncept që fëmijët e zbulojnë përmes lojës.",
+    whoFor: "Mbështetje e koordinuar, në çdo mjedis",
     faqTitle: "Pyetje të shpeshta",
-    contact: "Kontaktoni ne për demo",
-    contactBody: "Doni ta shihni Playground Life në veprim para se të komituoni? Rezervoni një demo të produktit me ekipën tonë.",
+    contact: "Na kontaktoni për prezantim",
+    contactBody: "Dëshironi ta njihni më nga afër platformën? Na kontaktoni për të caktuar një prezantim.",
     emailLabel: "Kërkesa demo & pyetje:",
     email: "bekaerion@gmail.com",
     ready: "Gati për të luajtur?",
-    readyBody: "Hap aplikacionin për të zgjeruar rolin — terapist, familje, ose admin i klinikës.",
+    readyBody: "Hapeni aplikacionin për të vazhduar në hapësirën tuaj të punës.",
     aboutUs: "Rreth nesh",
-    teamRoleCeo: "CEO & Co-fondues",
-    teamRoleBusinessLead: "Co-fondues & Drejtuesja e Biznesit",
+    teamRoleCeo: "Themelues · Produkt dhe teknologji",
+    teamRoleBusinessLead: "Bashkëthemeluese · Biznes dhe partneritete",
     teamBioErion:
-      "Erion e drejton Playground Life nga Prishtina, Kosova. Ai punon në IT dhe siguri, dhe ndërton platformën mbrëmjeve dhe fundjavave që nga prilli 2025.",
+      "Erion Beka është themelues i Playground Life dhe udhëheq drejtimin teknik, arkitekturën dhe zhvillimin e platformës. Puna e tij përqendrohet në ndërtimin e një sistemi të qëndrueshëm dhe të qasshëm, që mbështet aktivitetet e strukturuara në shtëpi dhe në mjediset klinike.",
     teamBioIlirjana:
-      "Ilirjana ishte pjesë e ekipit që themeloi Playground Life në hackathon-in pristina.innovate.healthcare në prill 2025, dhe drejton se si produkti funksionon për familjet dhe klinikat.",
-    teamBioLoris:
-      "Loris ishte pjesë e ekipit që themeloi Playground Life në hackathon-in pristina.innovate.healthcare në prill 2025.",
-    teamBioSaimir:
-      "Saimir ishte pjesë e ekipit që themeloi Playground Life në hackathon-in pristina.innovate.healthcare në prill 2025.",
-    teamBioAltin:
-      "Altin ishte pjesë e ekipit që themeloi Playground Life në hackathon-in pristina.innovate.healthcare në prill 2025.",
+      "Ilirjana Gjetaj është bashkëthemeluese e Playground Life dhe kontribuon në drejtimin e produktit dhe përshtatjen e tij me nevojat e familjeve dhe ekipeve profesionale. Angazhimi i saj përqendrohet në zhvillimin e rrjedhave të punës dhe përvojës së përdorimit në praktikë.",
     footerCopy: "Luajmë Së Bashku, Rritemi Së Bashku · Lojë e udhëhequr me AAC",
     terms: "Termat e Përdorimit",
   },
@@ -135,7 +127,7 @@ const FAQ: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: "Who is it for?",
-      a: "Children who use AAC or need structured play support, their therapists, and their families. There are three roles: therapist, family, and clinic admin.",
+      a: "For children who use AAC or benefit from structured play support, alongside the therapists and family members involved in their everyday learning.",
     },
     {
       q: "Does it work at home and in the clinic?",
@@ -151,7 +143,7 @@ const FAQ: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: "How do we get access?",
-      a: "Playground Life is rolling out with pilot clinics and families. Email bekaerion@gmail.com for a demo or any questions — or open the app and choose your role.",
+      a: "Playground Life is rolling out with pilot clinics and families. Email bekaerion@gmail.com for a demonstration or any questions, or open the app to continue to your workspace.",
     },
   ],
   sq: [
@@ -161,7 +153,7 @@ const FAQ: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: "Për kë është?",
-      a: "Për fëmijë që përdorin AAC ose kanë nevojë për lojë të strukturuar, për terapistët e tyre dhe për familjet. Ka tre role: terapist, familje dhe administrator klinike.",
+      a: "Për fëmijët që përdorin AAC ose përfitojnë nga loja e strukturuar, si dhe për terapistët dhe familjarët që marrin pjesë në procesin e tyre të përditshëm të të nxënit.",
     },
     {
       q: "A funksionon si në shtëpi ashtu edhe në klinikë?",
@@ -177,7 +169,7 @@ const FAQ: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: "Si të marrim akses?",
-      a: "Playground Life po zgjerohet me klinika dhe familje pilot. Shkruani në bekaerion@gmail.com për një demo ose për çdo pyetje — ose hapni aplikacionin dhe zgjidhni rolin tuaj.",
+      a: "Playground Life po zgjerohet me klinika dhe familje pilote. Na shkruani në bekaerion@gmail.com për një prezantim ose për çdo pyetje, ose hapeni aplikacionin për të vazhduar në hapësirën tuaj të punës.",
     },
   ],
 };
@@ -269,11 +261,11 @@ export default function HomePage() {
       >
         {stats.map((stat) => (
           <div
-            key={stat.label}
+            key={stat.labelKey}
             className="rounded-2xl border border-white/50 bg-card/92 sm:bg-card/85 p-4 text-center shadow-sm sm:backdrop-blur-sm sm:p-5"
           >
             <div className="font-display text-2xl font-extrabold text-primary sm:text-3xl">{stat.value}</div>
-            <div className="mt-1 text-xs text-muted-foreground sm:text-sm">{stat.label}</div>
+            <div className="mt-1 text-xs text-muted-foreground sm:text-sm">{t(stat.labelKey)}</div>
           </div>
         ))}
       </motion.section>
@@ -443,6 +435,8 @@ export default function HomePage() {
         </motion.div>
       </section>
 
+      <PartnerCarousel lang={lang} />
+
       <section className="mt-16" id="about-us" aria-labelledby="about-heading">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -462,7 +456,7 @@ export default function HomePage() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-40px" }}
               transition={{ duration: 0.55, delay: index * 0.06, ease: EASE }}
-              className="flex w-[calc(50%-0.625rem)] flex-col items-center rounded-2xl border border-white/50 bg-card/92 sm:bg-card/85 p-4 text-center shadow-sm sm:backdrop-blur-sm sm:w-[calc(33.333%-0.833rem)] sm:p-5 lg:w-[calc(20%-1rem)]"
+              className="flex w-full max-w-[440px] flex-col items-center rounded-2xl border border-white/50 bg-card/92 p-6 text-center shadow-sm sm:bg-card/85 sm:backdrop-blur-sm sm:p-7"
             >
               <div className="relative">
                 <div
