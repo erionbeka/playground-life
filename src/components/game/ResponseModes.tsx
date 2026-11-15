@@ -2,13 +2,13 @@ import { RESPONSE_MODE_OPTIONS, ResponseMode } from "@/lib/responseModes";
 import { useLanguage } from "@/context/LanguageContext";
 interface Props { onResponse: (mode: ResponseMode) => void; className?: string; }
 const SQ_MODES: Record<string, { label: string; hint: string }> = {
-  speech: { label: "Me fjalë", hint: "Përgjigju duke folur" },
-  pointing: { label: "Duke treguar", hint: "Tregoje përgjigjen me gisht" },
-  gesture: { label: "Me gjest", hint: "Përgjigju me gjest" },
-  symbol: { label: "Me simbol", hint: "Zgjidhe një simbol" },
-  switch: { label: "Me ndërprerës", hint: "Përdor ndërprerësin" },
-  dwell: { label: "Me qëndrim", hint: "Përdor treguesin me qëndrim" },
-  tap: { label: "Me prekje", hint: "Preke përgjigjen" },
+  "vocal/verbal": { label: "Me fjalë", hint: "Përgjigju duke folur" },
+  "gesture/pointing": { label: "Me gjest ose duke treguar", hint: "Tregoje përgjigjen me gisht ose me gjest" },
+  
+  "symbol selection": { label: "Zgjedh simbol", hint: "Zgjidhe një figurë ose simbol" },
+  "switch/scanning": { label: "Përdor ndërprerësin", hint: "Shtype ndërprerësin për të përzgjedhur" },
+  dwell: { label: "Me qëndrim", hint: "Mbaje treguesin mbi objekt" },
+  touch: { label: "Prek ekranin", hint: "Preke ekranin për të dhënë përgjigjen" },
 };
 export default function ResponseModes({ onResponse, className = "" }: Props) {
   const { lang } = useLanguage();
