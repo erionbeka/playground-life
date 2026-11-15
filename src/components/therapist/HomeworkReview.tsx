@@ -59,7 +59,8 @@ export default function HomeworkReview() {
     ),
     [filteredAssignments]
   );
-  const avgScore = allResults.length > 0 ? Math.round(allResults.reduce((sum, result) => sum + result.score, 0) / allResults.length) : 0;
+  const scoredResults = allResults.filter((result) => getCatalogGameById(result.gameId)?.engine !== "choice-request");
+  const avgScore = scoredResults.length > 0 ? Math.round(scoredResults.reduce((sum, result) => sum + result.score, 0) / scoredResults.length) : 0;
   const avgAttention = allResults.filter((result) => result.attentionSpan != null).length > 0
     ? Math.round(allResults.filter((result) => result.attentionSpan != null).reduce((sum, result) => sum + (result.attentionSpan || 0), 0) / allResults.filter((result) => result.attentionSpan != null).length)
     : null;
@@ -82,7 +83,8 @@ export default function HomeworkReview() {
     () =>
       children.map((child) => {
         const childResults = filteredAssignments.filter((assignment) => assignment.childId === child.id).flatMap(getAcceptedGameResults);
-        const childAvg = childResults.length > 0 ? Math.round(childResults.reduce((sum, result) => sum + result.score, 0) / childResults.length) : 0;
+        const childScoredResults = childResults.filter((result) => getCatalogGameById(result.gameId)?.engine !== "choice-request");
+        const childAvg = childScoredResults.length > 0 ? Math.round(childScoredResults.reduce((sum, result) => sum + result.score, 0) / childScoredResults.length) : 0;
         return { name: child.name, avgScore: childAvg, totalGames: childResults.length };
       }),
     [children, filteredAssignments]
@@ -255,8 +257,8 @@ export default function HomeworkReview() {
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl bg-muted p-4 text-center">
-          <p className="text-2xl font-bold text-foreground">{avgScore}</p>
-          <p className="text-xs text-muted-foreground">Avg accepted activity score</p>
+          <p className="text-2xl font-bold text-foreground">{scoredResults.length > 0 ? avgScore : "—"}</p>
+          <p className="text-xs text-muted-foreground">Avg scored activity result</p>
         </div>
         <div className="rounded-xl bg-muted p-4 text-center">
           <p className="text-2xl font-bold text-foreground">{totalPlayTime}m</p>
@@ -608,7 +610,7 @@ export default function HomeworkReview() {
                     </span>
                   </div>
                   <p className="mt-2 text-xs text-foreground">
-                    Task score {result.score}/100 · {result.interactions} interactions · {Math.round(result.durationSeconds / 60)}m
+                    {getCatalogGameById(result.gameId)?.engine === "choice-request" ? "Exploratory participation · not scored" : `Task score ${result.score}/100`} · {result.interactions} interactions · {Math.round(result.durationSeconds / 60)}m
                     {result.attentionSpan != null ? ` · Attention ${result.attentionSpan}/10` : ""}
                     {result.promptsNeeded != null ? ` · ${result.promptsNeeded} prompts` : ""}
                     {result.emotionalRegulation != null ? ` · Regulation ${result.emotionalRegulation}/10` : ""}
@@ -698,9 +700,10 @@ export default function HomeworkReview() {
                   {(() => {
                     const reviewedResults = getAcceptedGameResults(assignment);
                     if (reviewedResults.length === 0) return null;
+                    const scoredReviewedResults = reviewedResults.filter((result) => getCatalogGameById(result.gameId)?.engine !== "choice-request");
                     return (
                       <div className="grid grid-cols-3 gap-2 text-xs sm:grid-cols-6">
-                        <MetricTile label="Avg Score" value={`${Math.round(reviewedResults.reduce((sum, result) => sum + result.score, 0) / reviewedResults.length)}`} />
+                        <MetricTile label="Avg Score" value={scoredReviewedResults.length > 0 ? `${Math.round(scoredReviewedResults.reduce((sum, result) => sum + result.score, 0) / scoredReviewedResults.length)}` : "—"} />
                         <MetricTile label="Interactions" value={`${reviewedResults.reduce((sum, result) => sum + result.interactions, 0)}`} />
                         <MetricTile label="Play Time" value={`${Math.round(reviewedResults.reduce((sum, result) => sum + result.durationSeconds, 0) / 60)}m`} />
                         {reviewedResults.some((result) => result.attentionSpan != null) ? <MetricTile label="Attention" value={`${Math.round(reviewedResults.filter((result) => result.attentionSpan != null).reduce((sum, result) => sum + (result.attentionSpan || 0), 0) / reviewedResults.filter((result) => result.attentionSpan != null).length)}/10`} /> : null}

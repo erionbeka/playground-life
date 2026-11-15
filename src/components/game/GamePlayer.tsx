@@ -191,11 +191,13 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
       if (outcome.status === "saved") {
         try {
           const current = await getChildRewards(assignment.childId);
+          const participationOnly = game.engine === "choice-request";
+          const rewardScore = participationOnly ? 100 : pending.score;
           const { next } = applyResultToRewardState(
             current ?? { stars: 0, stickers: [], plays: 0 },
             gameId,
-            pending.score,
-            pending.score >= 70
+            rewardScore,
+            participationOnly || pending.score >= 70
           );
           await saveChildRewards(assignment.childId, next);
         } catch (error) {

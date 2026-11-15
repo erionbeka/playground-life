@@ -63,7 +63,7 @@ export function generateReport(data: ReportData) {
   [
     `Total assignments: ${data.assignments.length}`,
     `Therapist-accepted results: ${data.allResults.length}`,
-    `Average activity score: ${data.allResults.length > 0 ? `${data.metrics.avgScore}/100` : "Not available — no accepted results"}`,
+    `Average activity score: ${data.allResults.some((result) => getCatalogGameById(result.gameId)?.engine !== "choice-request") ? `${data.metrics.avgScore}/100` : "Not available — no scored results"}`,
     `Total play time: ${data.metrics.totalPlayTime} minutes`,
   ].forEach((item) => {
     addText(`- ${item}`, 20, y);
@@ -77,7 +77,7 @@ export function generateReport(data: ReportData) {
 
   const metricRows: [string, string, string][] = [
     ["Metric", "Recorded value", "Context"],
-    ["Activity score", data.allResults.length > 0 ? `${data.metrics.avgScore}/100` : "Not available", "App-generated task metric; not a developmental measure"],
+    ["Activity score", data.allResults.some((result) => getCatalogGameById(result.gameId)?.engine !== "choice-request") ? `${data.metrics.avgScore}/100` : "Not available", "Exploratory AAC request choices are excluded; activity scores are not developmental measures"],
     ["Recorded frustration events", `${data.metrics.totalFrustration} total`, "Event count only; review the session context"],
   ];
 
@@ -152,7 +152,9 @@ export function generateReport(data: ReportData) {
         ? "accepted"
         : (result.reviewStatus || "legacy_unreviewed").replace(/_/g, " ");
       const detailLine = [
-        `${game?.name || result.gameId}: Score ${result.score} (${reviewLabel})`,
+        getCatalogGameById(result.gameId)?.engine === "choice-request"
+          ? `${game?.name || result.gameId}: Exploratory participation — not scored (${reviewLabel})`
+          : `${game?.name || result.gameId}: Score ${result.score} (${reviewLabel})`,
         `${result.interactions} interactions`,
         `${Math.round(result.durationSeconds / 60)}m`,
         accepted && result.attentionSpan != null ? `Attention ${result.attentionSpan}/10` : null,

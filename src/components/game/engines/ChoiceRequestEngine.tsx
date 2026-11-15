@@ -7,7 +7,7 @@ import { BurstLayer, useBursts } from "../Juice";
 import { useGameAudio } from "../useGameAudio";
 import LearningLabel from "../LearningLabel";
 import RoundProgress from "../RoundProgress";
-import { buildCompletionMetrics, GameCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
+import { GameCompletionMetrics, withTrace } from "../gameCompletion";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
 import { buildRequestLadder, coreWordForTheme, ladderRungFor } from "@/lib/requestLadder";
 
@@ -274,7 +274,7 @@ export default function ChoiceRequestEngine({ game, onInteraction, onComplete }:
   const [current, setCurrent] = useState(0);
   const [explored, setExplored] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [played, setPlayed] = useState<string[]>([]);
+  const [selectedOptions, setSelectedOptions] = useState<RequestOption[]>([]);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const { playHitSound } = useGameAudio();
   const { bursts, fireBurst } = useBursts();
@@ -302,27 +302,37 @@ export default function ChoiceRequestEngine({ game, onInteraction, onComplete }:
     const thank = KIND_THANKS[Math.min(nextExplored - 1, KIND_THANKS.length - 1)];
     const model = ladder[ladderRungFor(nextExplored)];
     setFeedback(`${thank} You chose “${option.label}”. You can say or show: “${model}”.`);
-    setPlayed((prev) => [...prev, option.label]);
+    const nextSelections = [...selectedOptions, option];
+    setSelectedOptions(nextSelections);
     setExplored(nextExplored);
     speak(`${thank} You chose ${option.label}. You can say or show ${model}.`);
 
     window.setTimeout(() => {
       setFeedback(null);
       if (current + 1 >= activeScenarios.length) {
+        const strategyCounts = nextSelections.reduce<Record<string, number>>((counts, selection) => {
+          counts[selection.strategy] = (counts[selection.strategy] || 0) + 1;
+          return counts;
+        }, {});
+        const strategySummary = Object.entries(strategyCounts)
+          .map(([strategy, count]) => `${strategy}: ${count}`)
+          .join(", ");
         onComplete(
-          100,
+          0,
           undefined,
-          withTrace(rec, buildCompletionMetrics({
-            trials: activeScenarios.length,
-            correctTrials: activeScenarios.length,
+          withTrace(rec, {
+            completedSuccessfully: true,
+            trials: 0,
+            correctTrials: 0,
             errors: 0,
-            masteryThreshold: masteryForSupport(supportLevel),
+            accuracy: 0,
             attemptsBySkill: { communication: nextExplored, requestsMade: nextExplored },
             observations: [
-              `Explored ${nextExplored} request scenarios about ${theme} in an AAC-friendly session.`,
-              "Exploration-based activity: every request is acceptable; participation is the goal.",
+              `Exploratory AAC choice activity: ${nextExplored} choices were made across ${activeScenarios.length} scenarios about ${theme}.`,
+              `Recorded response strategies: ${strategySummary || "none"}.`,
+              "Not scored for accuracy or mastery. Selecting an offered option does not establish spontaneous, independent, or generalized requesting.",
             ],
-          })),
+          }),
         );
       } else {
         setCurrent((value) => value + 1);
