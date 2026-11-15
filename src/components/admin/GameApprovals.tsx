@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 import { productionApi } from "@/lib/productionApi";
 import { authoredGameToGameConfig, PublishedGame } from "@/lib/gameAuthoring";
 import GamePreview from "@/components/game/GamePreview";
@@ -31,6 +32,8 @@ const LOAD_ERROR_TEXT = "We couldn't load game submissions. Please try again.";
 const DECIDE_ERROR_TEXT = "We couldn't save that decision. Please try again.";
 
 export default function GameApprovals() {
+  const { lang } = useLanguage();
+  const copy = lang === "sq" ? { title: "Lojërat e dorëzuara", intro: "Shqyrto secilën lojë, konfirmo që terapisti e ka shënuar si ide origjinale, pastaj miratoje ose refuzoje.", loading: "Duke u ngarkuar…", empty: "Nuk ka lojëra në pritje të shqyrtimit.", request: "Kërko ndryshime", reject: "Refuzo", approve: "Mirato", previousNote: "Shënimi i mëparshëm", originality: "Kontrolli i origjinalitetit", tokenHits: "Përputhje të gjetura", banned: "Terma të ndaluar", none: "asnjë", runAt: "Kontrolluar më", adminNote: "Shënim i administratorit (opsional)", changes: "Ndryshimet e kërkuara", recent: "Vendimet e fundit", confirmed: "konfirmuar", unconfirmed: "pa konfirmim", by: "nga", origin: "origjina" } : { title: "Game submissions", intro: "Review each game, confirm the therapist marked it as an original idea, then approve or reject.", loading: "Loading…", empty: "No games waiting for review.", request: "Request changes", reject: "Reject", approve: "Approve", previousNote: "Previous note", originality: "Originality check", tokenHits: "Token hits", banned: "Banned terms", none: "none", runAt: "Run at", adminNote: "{copy.adminNote}", changes: "Changes requested", recent: "Recently decided", confirmed: "confirmed", unconfirmed: "unconfirmed", by: "by", origin: "origin" };
   const [drafts, setDrafts] = useState<DraftRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -74,13 +77,13 @@ export default function GameApprovals() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-display text-lg font-bold text-foreground">Game submissions</h2>
+        <h2 className="font-display text-lg font-bold text-foreground">{copy.title}</h2>
         <p className="text-sm text-muted-foreground">
           Review each game, confirm the therapist marked it as an original idea, then approve or reject.
         </p>
       </div>
 
-      {loading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
+      {loading ? <p className="text-sm text-muted-foreground">{copy.loading}</p> : null}
 
       {error ? (
         <p role="alert" className="rounded-xl border border-border bg-background/50 p-4 text-sm text-destructive">
@@ -102,7 +105,7 @@ export default function GameApprovals() {
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="font-display text-base font-bold text-foreground">{draft.emoji} {draft.title}</h3>
-                  <p className="text-xs text-muted-foreground capitalize">{draft.engine} · by {draft.authorId.slice(0, 8)} · origin {draft.originConfirmed ? "confirmed" : "unconfirmed"}</p>
+                  <p className="text-xs text-muted-foreground capitalize">{draft.engine} · {copy.by} {draft.authorId.slice(0, 8)} · {copy.origin} {draft.originConfirmed ? copy.confirmed : copy.unconfirmed}</p>
                 </div>
                 <div className="flex gap-2">
                   <button onClick={() => void decide(draft.id, "changes_requested")} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-foreground touch-target">
@@ -119,20 +122,20 @@ export default function GameApprovals() {
               <p className="mb-3 text-sm text-muted-foreground">{draft.description}</p>
 
               {draft.decisionNote ? (
-                <p className="mb-3 text-xs text-muted-foreground">Previous note: {draft.decisionNote}</p>
+                <p className="mb-3 text-xs text-muted-foreground">{copy.previousNote}: {draft.decisionNote}</p>
               ) : null}
 
               {draft.originalitySnapshot && (draft.originalitySnapshot.runAt || draft.originalitySnapshot.tokenHits?.length || draft.originalitySnapshot.banned?.length) ? (
                 <div className="mb-3 rounded-xl border border-border bg-background/40 p-3 text-xs text-muted-foreground">
-                  <p className="font-semibold text-foreground">Originality check</p>
-                  <p>Token hits: {draft.originalitySnapshot.tokenHits?.length ? draft.originalitySnapshot.tokenHits.join(", ") : "none"}</p>
-                  <p>Banned terms: {draft.originalitySnapshot.banned?.length ? draft.originalitySnapshot.banned.join(", ") : "none"}</p>
-                  {draft.originalitySnapshot.runAt ? <p>Run at: {draft.originalitySnapshot.runAt}</p> : null}
+                  <p className="font-semibold text-foreground">{copy.originality}</p>
+                  <p>{copy.tokenHits}: {draft.originalitySnapshot.tokenHits?.length ? draft.originalitySnapshot.tokenHits.join(", ") : copy.none}</p>
+                  <p>{copy.banned}: {draft.originalitySnapshot.banned?.length ? draft.originalitySnapshot.banned.join(", ") : copy.none}</p>
+                  {draft.originalitySnapshot.runAt ? <p>{copy.runAt}: {draft.originalitySnapshot.runAt}</p> : null}
                 </div>
               ) : null}
 
               <label className="mb-3 block text-xs font-semibold text-muted-foreground">
-                Admin note (optional)
+                {copy.adminNote}
                 <textarea
                   value={notes[draft.id] || ""}
                   onChange={(event) => setNotes((prev) => ({ ...prev, [draft.id]: event.target.value }))}
@@ -151,7 +154,7 @@ export default function GameApprovals() {
 
       {changes.length > 0 ? (
         <div className="rounded-2xl border border-border bg-card p-4">
-          <h3 className="mb-2 font-display text-sm font-bold text-foreground">Changes requested</h3>
+          <h3 className="mb-2 font-display text-sm font-bold text-foreground">{copy.changes}</h3>
           {changes.map((draft) => (
             <p key={draft.id} className="text-sm text-muted-foreground">
               {draft.emoji} {draft.title}
@@ -163,7 +166,7 @@ export default function GameApprovals() {
 
       {decided.length > 0 ? (
         <div className="rounded-2xl border border-border bg-card p-4">
-          <h3 className="mb-2 font-display text-sm font-bold text-foreground">Recently decided</h3>
+          <h3 className="mb-2 font-display text-sm font-bold text-foreground">{copy.recent}</h3>
           {decided.map((draft) => (
             <p key={draft.id} className="text-sm text-muted-foreground">{draft.emoji} {draft.title} — <span className="capitalize">{draft.status}</span></p>
           ))}
