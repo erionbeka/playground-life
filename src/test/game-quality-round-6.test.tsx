@@ -22,7 +22,7 @@ function makeGame(engine: GameConfig["engine"], config: Record<string, unknown>)
     id: `game-quality-round-6-${engine}`,
     name: "Test activity",
     emoji: "🎮",
-    category: "learning",
+    category: "memory",
     engine,
     description: "",
     skills: ["visual attention"],
