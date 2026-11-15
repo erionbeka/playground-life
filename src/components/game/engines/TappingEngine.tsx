@@ -198,6 +198,7 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
     });
     setTargets([]);
     const finalMissed = missed + activeOmissions.length;
+    setMissed(finalMissed);
     const trials = hits + finalMissed + wrongTaps;
     const metrics = buildCompletionMetrics({
       trials,
