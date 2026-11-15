@@ -83,11 +83,11 @@ export default function CaseloadOverview() {
                 </div>
               </div>
               <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${
-                entry.alert === "Needs review"
+                entry.alert === copy.needsReview
                   ? "bg-amber-100 text-amber-800"
-                  : entry.alert === "High support trend"
+                  : entry.alert === copy.highSupport
                     ? "bg-destructive/10 text-destructive"
-                    : entry.alert === "Ready to advance"
+                    : entry.alert === copy.ready
                       ? "bg-secondary/20 text-foreground"
                       : "bg-muted text-muted-foreground"
               }`}>
