@@ -87,6 +87,7 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
   const modelLabel = config.modelLabel || game.name;
   const [placed, setPlaced] = useState<string[]>([]);
   const [mistakes, setMistakes] = useState(0);
+  const [feedback, setFeedback] = useState<"idle" | "try-again" | "placed">("idle");
   const { playCelebrationSound } = useGameAudio();
 
   const nextExpected = template[placed.length];
@@ -102,10 +103,12 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
         return;
       }
       setPlaced(nextPlaced);
+      setFeedback("placed");
       return;
     }
 
     setMistakes((current) => current + 1);
+    setFeedback("try-again");
   };
 
   return (
@@ -119,7 +122,10 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
         <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">Spatial Construction & Model Matching</p>
         <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">{objective}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Step {placed.length + 1} of {template.length} — Tap the matching block to build!
+          Step {Math.min(placed.length + 1, template.length)} of {template.length} — Choose a piece to continue building.
+        </p>
+        <p role="status" aria-live="polite" className="mt-2 min-h-6 text-sm font-semibold text-primary">
+          {feedback === "try-again" ? "Not that piece yet. You can try another one." : feedback === "placed" ? "Nice placing! Keep building." : "Take your time. You can choose when you are ready."}
         </p>
       </div>
 
@@ -129,10 +135,11 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
         <div className="flex flex-wrap items-center justify-center gap-3">
           {template.map((piece, index) => {
             const visual = pieceVisuals[piece] || { emoji: "🧱", label: piece, bg: "bg-amber-100 text-amber-900 border-amber-300" };
+            const revealBlueprint = supportLevel === "high" || difficulty === "easy";
             return (
               <div key={index} className="flex flex-col items-center">
                 <div className={`flex h-14 w-14 items-center justify-center rounded-2xl border-2 text-2xl shadow-sm ${visual.bg}`}>
-                  {visual.emoji}
+                  {revealBlueprint ? visual.emoji : "?"}
                 </div>
                 <span className="mt-1 text-[10px] font-bold text-muted-foreground">Part {index + 1}</span>
               </div>
