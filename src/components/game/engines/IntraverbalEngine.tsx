@@ -100,6 +100,7 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
   const [roundIndex, setRoundIndex] = useState(0);
   const [errors, setErrors] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [modelRepeated, setModelRepeated] = useState(false);
   const completedRef = useRef(false);
   const transitionLockedRef = useRef(false);
   const transitionTimerRef = useRef<number | null>(null);
@@ -146,7 +147,7 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
           ? "Completed " + roundCount + " phrases after " + finalErrors + " incorrect selections."
           : "Completed every phrase without an incorrect selection.",
         "Selecting a phrase ending does not establish spontaneous or generalized conversational language.",
-        "A retry after an incorrect choice is not recorded as an adult prompt.",
+        "A correct response after the phrase is repeated is recorded as model-prompted.",
       ],
     });
     onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
@@ -161,12 +162,14 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
       correct: isCorrect,
       positionIndex: options.findIndex((entry) => entry.label === option.label),
       choiceCount: options.length,
-      prompted: false,
+      prompted: modelRepeated,
+      promptLevel: modelRepeated ? "model" : "independent",
       options: options.map((entry) => entry.label),
     });
 
     if (!isCorrect) {
       setErrors((value) => value + 1);
+      setModelRepeated(true);
       setFeedback("Good try. Let's hear the phrase again.");
       speak(`Good try. ${prompt.prompt.replace(/___/g, "hmm")}`);
       return;
@@ -184,6 +187,7 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
         finish(errors);
       } else {
         setRoundIndex((value) => value + 1);
+        setModelRepeated(false);
         transitionLockedRef.current = false;
         setTransitionPending(false);
       }
