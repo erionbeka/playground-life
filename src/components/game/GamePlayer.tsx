@@ -16,7 +16,6 @@ import { getChildReadinessState } from "@/lib/personalization";
 import { applyResultToRewardState } from "@/lib/rewards";
 import CoreWordBar from "@/components/aac/CoreWordBar";
 import { ResponseMode } from "@/lib/responseModes";
-import { AAC_POSITIONING } from "@/lib/positioning";
 import InputModeProvider from "@/components/input/InputModeProvider";
 import { useTargetRegion } from "@/components/input/context";
 import { getGameAlignment } from "@/lib/alignment";
