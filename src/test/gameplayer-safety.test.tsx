@@ -79,6 +79,7 @@ describe("game player safety", () => {
     await finishMagicGame();
 
     expect(screen.getByText("Session Complete")).toBeInTheDocument();
+    expect(screen.getByText("Activity record saved to the clinic.")).toBeInTheDocument();
     const continueButton = screen.getByRole("button", { name: "Continue" });
     expect(continueButton).toBeInTheDocument();
 
