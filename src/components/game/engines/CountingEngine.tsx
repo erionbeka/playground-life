@@ -64,7 +64,7 @@ const COUNT_LABEL: Record<string, string> = {
 };
 
 export default function CountingEngine({ game, onInteraction, onComplete }: Props) {
-  const { supportLevel, readinessStage, personalized } = getAdaptiveGameConfig(game);
+  const { supportLevel, personalized } = getAdaptiveGameConfig(game);
   const theme = String(game.config.theme || "default");
   const max = Number(game.config.max || 5);
   const baseAnswer = Math.max(2, Math.min(max, Math.floor(max * 0.7)));
