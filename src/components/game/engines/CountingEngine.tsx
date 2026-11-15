@@ -85,7 +85,14 @@ export default function CountingEngine({ game, onInteraction, onComplete }: Prop
   const [errors, setErrors] = useState(0);
   const errorsRef = useRef(0);
   const completedRef = useRef(false);
+  const promptRequestedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
+
+  const hearPrompt = () => {
+    promptRequestedRef.current = true;
+    rec.event("instruction_audio_requested", "The child requested the counting instruction in audio.");
+    speak(`Count the ${itemName} on the screen.`);
+  };
 
   const handleSelect = (value: number) => {
     if (selected !== null || completedRef.current) return;
@@ -95,7 +102,9 @@ export default function CountingEngine({ game, onInteraction, onComplete }: Prop
     if (value !== answer) {
       errorsRef.current += 1;
       setErrors(errorsRef.current);
-      rec.trial({ stimulus: `count ${itemName}`, correct: false, choiceCount: options.length });
+      const prompted = promptRequestedRef.current;
+      promptRequestedRef.current = false;
+      rec.trial({ stimulus: `count ${itemName}`, correct: false, choiceCount: options.length, prompted, promptLevel: prompted ? "model" : "independent" });
       setFeedback("Not quite. Count the pictures again, then try another number.");
       window.setTimeout(() => {
         setSelected(null);
@@ -104,7 +113,9 @@ export default function CountingEngine({ game, onInteraction, onComplete }: Prop
       return;
     }
 
-    rec.trial({ stimulus: `count ${itemName}`, correct: true, choiceCount: options.length });
+    const prompted = promptRequestedRef.current;
+    promptRequestedRef.current = false;
+    rec.trial({ stimulus: `count ${itemName}`, correct: true, choiceCount: options.length, prompted, promptLevel: prompted ? "model" : "independent" });
     setFeedback("That's it. You counted them!");
     window.setTimeout(() => {
       if (completedRef.current) return;
@@ -132,19 +143,18 @@ export default function CountingEngine({ game, onInteraction, onComplete }: Prop
   return (
     <div className="max-w-lg mx-auto text-center">
       <p className="mb-3 text-sm text-muted-foreground">Count the {itemName} on screen</p>
-      <p className="mb-4 text-xs text-muted-foreground">Support: {supportLevel} · Stage: {readinessStage}</p>
       <div className="bg-muted rounded-2xl p-6 mb-4">
         <div className="mb-4 flex justify-center">
           <button
             type="button"
-            onClick={() => speak(`Count the ${itemName} on the screen.`)}
+            onClick={hearPrompt}
             aria-label="Hear counting prompt"
             className="touch-target rounded-full border-2 border-primary/40 bg-primary/5 px-4 py-2 text-sm font-bold text-primary"
           >
-            🔊 Hear the prompt
+            🔊 Hear the instructions
           </button>
         </div>
-        <div className="flex justify-center flex-wrap gap-3 mb-6" aria-label={`${answer} ${itemName}`}>
+        <div role="group" aria-label={`${answer} ${itemName}`} className="mb-6 grid grid-cols-4 sm:grid-cols-5 gap-3">
           {Array.from({ length: answer }, (_, index) => (
             <motion.span
               key={index}
@@ -153,9 +163,9 @@ export default function CountingEngine({ game, onInteraction, onComplete }: Prop
               initial={{ opacity: 0, scale: 0.65, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ delay: index * 0.08, duration: 0.25 }}
-              className="text-4xl"
+              className="flex aspect-square items-center justify-center rounded-2xl border border-border bg-card text-4xl shadow-sm"
             >
-              {emoji}
+              <span aria-hidden="true">{emoji}</span>
             </motion.span>
           ))}
         </div>
