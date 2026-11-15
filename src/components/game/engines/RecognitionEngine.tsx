@@ -62,6 +62,7 @@ export default function RecognitionEngine({ game, onInteraction, onComplete }: P
   const [selected, setSelected] = useState<number[]>([]);
   const [correctCount, setCorrectCount] = useState(0);
   const [mistakes, setMistakes] = useState(0);
+  const [promptedResponses, setPromptedResponses] = useState(0);
   const [feedback, setFeedback] = useState("Select all the matching items.");
   const completedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
@@ -78,16 +79,20 @@ export default function RecognitionEngine({ game, onInteraction, onComplete }: P
     const isCorrect = correctSet.has(value);
     const nextCorrect = correctCount + (isCorrect ? 1 : 0);
     const nextMistakes = mistakes + (isCorrect ? 0 : 1);
+    const showPromptCue = (supportLevel === "high" || supportLevel === "moderate") && isCorrect;
+    const nextPromptedResponses = promptedResponses + (showPromptCue ? 1 : 0);
 
     setSelected(nextSelected);
     setCorrectCount(nextCorrect);
     setMistakes(nextMistakes);
+    setPromptedResponses(nextPromptedResponses);
     rec.trial({
       stimulus: "recognition:" + theme + ":" + value,
       correct: isCorrect,
       positionIndex: index,
       choiceCount: pool.length,
-      prompted: false,
+      prompted: showPromptCue,
+      promptLevel: showPromptCue ? "visual" : "independent",
       options: pool,
     });
     rec.mark();
@@ -107,6 +112,7 @@ export default function RecognitionEngine({ game, onInteraction, onComplete }: P
         correctTrials: nextCorrect,
         errors: nextMistakes,
         masteryThreshold: masteryForSupport(supportLevel),
+        promptsNeeded: nextPromptedResponses,
         attemptsBySkill: { listenerResponding: trials, visualDiscrimination: trials },
         observations: [
           "Selected all " + totalCorrect + " target items from " + pool.length + " choices.",
@@ -151,12 +157,16 @@ export default function RecognitionEngine({ game, onInteraction, onComplete }: P
               key={`${item}-${index}`}
               onClick={() => handlePick(index, item)}
               aria-label={item}
-              className={`touch-target relative rounded-2xl border-2 p-6 text-4xl transition-all ${
+              aria-pressed={isSelected}
+              data-response={isSelected ? (isTarget ? "correct" : "retry") : "unanswered"}
+              className={`touch-target relative rounded-2xl border-2 p-6 text-4xl transition-colors ${
                 isSelected
-                  ? "border-secondary bg-secondary/20 scale-95"
+                  ? isTarget
+                    ? "border-emerald-500/60 bg-emerald-500/10"
+                    : "border-amber-500/50 bg-amber-500/10"
                   : showPromptCue
-                  ? "border-primary/60 bg-primary/5 animate-pulse shadow-md"
-                  : "border-border bg-card hover:border-primary"
+                    ? "border-primary/60 bg-primary/5 shadow-sm"
+                    : "border-border bg-card hover:border-primary"
               }`}
             >
               {item}
@@ -171,7 +181,7 @@ export default function RecognitionEngine({ game, onInteraction, onComplete }: P
       </div>
 
       <p className="mt-4 text-xs text-muted-foreground">
-        {supportLevel === "high" || supportLevel === "moderate" ? "💡 Errorless learning prompt active: Correct targets have a gold star-cue." : "Select all correct matching targets."}
+        {supportLevel === "high" || supportLevel === "moderate" ? "💡 A visual star cue helps identify target pictures." : "Select all correct matching targets."}
       </p>
     </div>
   );
