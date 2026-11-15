@@ -182,21 +182,37 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
     missTimeoutsRef.current.forEach((timeoutId) => window.clearTimeout(timeoutId));
     missTimeoutsRef.current = [];
     completedRef.current = true;
-    const trials = hits + missed + wrongTaps;
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const activeTargets = targets.filter((target) => !resolvedTargetsRef.current.has(target.id));
+    const activeOmissions = activeTargets.filter((target) => target.kind === "target");
+    activeTargets.forEach((target) => {
+      resolvedTargetsRef.current.add(target.id);
+      if (target.kind === "target") {
+        recorder.trial({
+          stimulus: `tapping:${theme}:${target.label}`,
+          correct: false,
+          latencyMs: Math.max(0, Math.round(now - target.spawnedAt)),
+          options: [target.label],
+        });
+      }
+    });
+    setTargets([]);
+    const finalMissed = missed + activeOmissions.length;
+    const trials = hits + finalMissed + wrongTaps;
     const metrics = buildCompletionMetrics({
       trials,
       correctTrials: hits,
-      errors: missed + wrongTaps,
+      errors: finalMissed + wrongTaps,
       masteryThreshold: masteryForSupport(supportLevel),
       attemptsBySkill: { visualAttention: trials, motorCoordination: trials },
       observations: [
         `Reached ${hits} of ${goal} targets.`,
-        `${missed} targets expired before selection; ${wrongTaps} decoys were selected.`,
-        "A target that expired is recorded as an omission, not a successful response.",
+        `${finalMissed} targets expired or remained unselected; ${wrongTaps} decoys were selected.`,
+        "A target that expired or remained unselected is recorded as an omission, not a successful response.",
       ],
     });
     onComplete(metrics.accuracy, undefined, withTrace(recorder, metrics));
-  }, [goal, hits, missed, onComplete, recorder, supportLevel, timeLeft, wrongTaps]);
+  }, [goal, hits, missed, onComplete, recorder, supportLevel, targets, theme, timeLeft, wrongTaps]);
 
   useEffect(() => {
     if (hits < goal || completedRef.current) return;
@@ -291,8 +307,8 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
   }, []);
 
   const handleTap = (id: number) => {
-    onInteraction();
     if (resolvedTargetsRef.current.has(id)) return;
+    onInteraction();
     resolvedTargetsRef.current.add(id);
     const tapped = targets.find((target) => target.id === id);
     setTargets((currentTargets) => currentTargets.filter((target) => target.id !== id));
