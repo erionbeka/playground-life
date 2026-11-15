@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { GameConfig } from "@/data/games";
-import { shuffleItems } from "@/lib/shuffle";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import { speak } from "@/lib/speech";
 import TokenStrip from "../TokenStrip";
@@ -78,7 +77,6 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
 
   const [roundIndex, setRoundIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>("listen");
-  const [playIndex, setPlayIndex] = useState(-1);
   const [inputIndex, setInputIndex] = useState(0);
   const [litBell, setLitBell] = useState<number | null>(null);
   const [totalErrors, setTotalErrors] = useState(0);
@@ -87,6 +85,7 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
   const [combo, setCombo] = useState(0);
   const comboRef = useRef(0);
   const completedRef = useRef(false);
+  const roundCompletedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const { playTone, playHitSound, playMissSound } = useGameAudio();
   const { controls, wobble } = useWobble();
@@ -95,6 +94,7 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
 
   useEffect(() => {
     if (!sequence.length) return;
+    roundCompletedRef.current = false;
     setPhase("listen");
     setInputIndex(0);
     setErrorsThisRound(0);
@@ -113,10 +113,8 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
         rec.mark();
         return;
       }
-      setPlayIndex(index);
       setLitBell(sequence[index]);
       playTone({ frequency: set.bells[sequence[index]].frequency, duration: 0.28, volume: 0.05, type: "triangle" });
-      schedule(() => setPlayIndex(-1), stepMs * 0.6);
       index += 1;
       schedule(playStep, stepMs);
     };
@@ -128,24 +126,22 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
   }, [rec, replayCount, roundIndex, sequence, set.bells, supportLevel, playTone]);
 
   const finishSequence = useCallback(() => {
-    rec.trial({
-      stimulus: "melody:" + theme + "#" + roundIndex + ":" + sequence.length,
-      correct: true,
-      prompted: false,
-    });
+    if (roundCompletedRef.current || completedRef.current) return;
+    roundCompletedRef.current = true;
     comboRef.current += 1;
     setCombo(comboRef.current);
     if (roundIndex + 1 >= sequences.length) {
       if (completedRef.current) return;
       completedRef.current = true;
+      const totalNotes = sequences.reduce((sum, melody) => sum + melody.length, 0);
       const metrics = buildCompletionMetrics({
-        trials: sequences.length + totalErrors,
-        correctTrials: sequences.length,
+        trials: totalNotes + totalErrors,
+        correctTrials: totalNotes,
         errors: totalErrors,
         masteryThreshold: masteryForSupport(supportLevel),
-        attemptsBySkill: { "auditory-memory": sequences.length, sequencing: sequences.length },
+        attemptsBySkill: { "auditory-memory": totalNotes, sequencing: sequences.length },
         observations: [
-          "Replayed " + sequences.length + " tone melodies (longest " + Math.max(...sequences.map((s) => s.length)) + " notes).",
+          "Replayed " + sequences.length + " tone melodies containing " + totalNotes + " notes in total (longest " + Math.max(...sequences.map((s) => s.length)) + " notes).",
           totalErrors > 0 ? "Made " + totalErrors + " incorrect note attempts across the melodies." : "Replayed every melody without an incorrect note attempt.",
         ],
       });
@@ -156,13 +152,18 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
   }, [onComplete, rec, roundIndex, sequence.length, sequences, supportLevel, theme, totalErrors]);
 
   const handleBellTap = (bellIndex: number) => {
-    if (phase !== "repeat") return;
+    if (phase !== "repeat" || roundCompletedRef.current || completedRef.current) return;
     onInteraction();
     setLitBell(bellIndex);
     playTone({ frequency: set.bells[bellIndex].frequency, duration: 0.24, volume: 0.05, type: "triangle" });
     window.setTimeout(() => setLitBell(null), 220);
 
     if (sequence[inputIndex] === bellIndex) {
+      rec.trial({
+        stimulus: `melody:${theme}#${roundIndex}:note${inputIndex + 1}`,
+        correct: true,
+        prompted: false,
+      });
       rec.event("note", `${inputIndex + 1}/${sequence.length}`);
       const next = inputIndex + 1;
       if (next >= sequence.length) {
