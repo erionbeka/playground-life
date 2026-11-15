@@ -145,11 +145,11 @@ export default function CoreWordBar({ onLog, className = "" }: Props) {
                   key={word.id}
                   type="button"
                   onClick={() => addWord(word)}
-                  aria-label={lang === "sq" ? ({ i: "Unë", want: "Dua", more: "Më shumë", go: "Shko", stop: "Ndalo", help: "Ndihmë", "all-done": "Mbarova", "my-turn": "Radha ime", please: "Të lutem", yes: "Po", no: "Jo", look: "Shiko" } as Record<string, string>)[word.id] || word.label) : word.label}
+                  aria-label={lang === "sq" ? ({ i: "Unë", want: "Dua", more: "Më shumë", go: "Shko", stop: "Ndalo", help: "Ndihmë", "all-done": "Mbarova", "my-turn": "Radha ime", please: "Të lutem", yes: "Po", no: "Jo", look: "Shiko" } as Record<string, string>)[word.id] || word.label : word.label}
                   className="flex min-h-[3.25rem] flex-col items-center justify-center rounded-xl border-2 border-border bg-background px-1 py-1 transition-colors hover:border-primary touch-target"
                 >
                   <span aria-hidden="true" className="text-xl leading-none">{word.emoji}</span>
-                  <span className="mt-0.5 text-[10px] font-semibold leading-tight text-foreground">{lang === "sq" ? ({ i: "Unë", want: "Dua", more: "Më shumë", go: "Shko", stop: "Ndalo", help: "Ndihmë", "all-done": "Mbarova", "my-turn": "Radha ime", please: "Të lutem", yes: "Po", no: "Jo", look: "Shiko" } as Record<string, string>)[word.id] || word.label) : word.label}</span>
+                  <span className="mt-0.5 text-[10px] font-semibold leading-tight text-foreground">{lang === "sq" ? ({ i: "Unë", want: "Dua", more: "Më shumë", go: "Shko", stop: "Ndalo", help: "Ndihmë", "all-done": "Mbarova", "my-turn": "Radha ime", please: "Të lutem", yes: "Po", no: "Jo", look: "Shiko" } as Record<string, string>)[word.id] || word.label : word.label}</span>
                 </button>
               ))}
             </div>
