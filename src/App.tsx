@@ -28,9 +28,11 @@ const App = () => {
   const isDevLab = import.meta.env.DEV && /\/dev\/lab\/?$/.test(window.location.pathname);
   if (isDevLab) {
     return (
-      <Suspense fallback={<div className="flex min-h-screen items-center justify-center" aria-busy="true" aria-label="Loading" />}>
-        <GameLab />
-      </Suspense>
+      <LanguageProvider>
+        <Suspense fallback={<div className="flex min-h-screen items-center justify-center" aria-busy="true" aria-label="Loading" />}>
+          <GameLab />
+        </Suspense>
+      </LanguageProvider>
     );
   }
 
