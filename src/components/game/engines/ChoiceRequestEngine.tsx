@@ -301,7 +301,8 @@ function sentenceCase(value: string) {
   return value.replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export default function ChoiceRequestEngine({ game, onInteraction, onComplete }: Props) {\n  const { lang } = useLanguage();
+export default function ChoiceRequestEngine({ game, onInteraction, onComplete }: Props) {
+  const { lang } = useLanguage();
   const { supportLevel } = getAdaptiveGameConfig(game);
   const theme = String(game.config.theme || "help");
   const scenarios = useMemo(
