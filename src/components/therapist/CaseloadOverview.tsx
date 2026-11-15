@@ -44,7 +44,7 @@ export default function CaseloadOverview() {
           activeGoals: child.therapyGoals.filter((goal) => goal.status === "active"),
         };
       }),
-    [assignments, children]
+    [assignments, children, lang]
   );
 
   const totals = useMemo(
