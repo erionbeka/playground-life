@@ -128,10 +128,10 @@ describe("Intraverbal evidence", () => {
     }));
     expect(metrics.trace.trials).toHaveLength(2);
     expect(metrics.trace.trials[0]).toEqual(expect.objectContaining({ correct: false, prompted: false }));
-    expect(metrics.trace.trials[1]).toEqual(expect.objectContaining({ correct: true, prompted: false }));
+    expect(metrics.trace.trials[1]).toEqual(expect.objectContaining({ correct: true, prompted: true, promptLevel: "model" }));
     expect(metrics.observations).toEqual(expect.arrayContaining([
       expect.stringMatching(/does not establish spontaneous or generalized conversational language/i),
-      expect.stringMatching(/retry.*not recorded as an adult prompt/i),
+      expect.stringMatching(/correct response after the phrase is repeated is recorded as model-prompted/i),
     ]));
   });
 });
