@@ -2,6 +2,7 @@ import PasswordInput from "@/components/ui/PasswordInput";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import { useLanguage } from "@/context/LanguageContext";
 import { FamilyMember, useApp } from "@/context/AppContext";
 import { ApiError, productionApi, type ApiPlatformClinic, type ApiPlatformUser } from "@/lib/productionApi";
 import { emptySkillProfile } from "@/lib/skills";
@@ -68,6 +69,13 @@ const tabs: { key: Tab; label: string; emoji?: string }[] = [
 export default function AdminDashboard() {
   const { setRole, session, signInAdmin, signOut, adminUsers, therapistUsers, addStaffUser, inviteStaffUser, addChild, addFamilyMember, children, archivedChildren, loadArchivedChildren, restoreChild, assignments, issueFamilyInvite, resetFamilyCredentials, auditLog, sessionRestoreStatus, retrySessionRestore } = useApp();
   const navigate = useNavigate();
+  const { lang } = useLanguage();
+  const copy = lang === "sq" ? {
+    back: "Mbrapa", signIn: "Hyrja e administratës së klinikës", signInHelp: "Menaxho qasjen në klinikë, regjistrimin e përdoruesve dhe gatishmërinë e platformës.", email: "Email-i i administratorit", password: "Fjalëkalimi", signInButton: "Hyr", signOut: "Dil", platformDirectory: "Lista e përdoruesve të platformës", signedIn: "Hyrë si", accountMetadata: "Të dhënat e llogarive nëpër klinika", clinics: "Klinikat", noClinics: "Nuk u gjet asnjë klinikë.", accounts: "Llogaritë", loading: "Duke ngarkuar llogaritë…", name: "Emri", emailCol: "Email-i", role: "Roli", clinic: "Klinika", accountStatus: "Statusi i llogarisë", lastSignIn: "Hyrja e fundit", never: "Asnjëherë", noAccounts: "Nuk u gjet asnjë llogari.", dashboard: "Paneli i administratës së klinikës", sections: "Seksionet e panelit", overview: "Përmbledhje", staff: "Stafi", families: "Familjet", content: "Përmbajtja", settings: "Cilësimet", activity: "Aktiviteti i terapistëve", staffAccounts: "Llogaritë e stafit të klinikës", familyActivation: "Familje që presin aktivizimin", approvals: "Caktime që presin miratim", goalsAchieved: "Qëllimet e arritura në të gjitha rastet", audit: "Aktiviteti i fundit i auditimit", watchlist: "Lista e çështjeve për përcjellje", allFamiliesActive: "Të gjitha llogaritë e familjeve janë aktive.", noBlockedApprovals: "Nuk ka caktime që presin miratim.", auditLight: "Aktiviteti i auditimit është ende i ulët, gjë që pritet në të dhënat demo.", auditConsistent: "Historiku i auditimit regjistrohet rregullisht për hyrjet dhe ndryshimet në caktime.", addStaff: "Shto llogari të stafit"
+  } : {
+    back: "Back", signIn: "Clinic Admin Sign In", signInHelp: "Manage clinic access, onboarding, and readiness before backend rollout.", email: "Admin email", password: "Password", signInButton: "Sign In", signOut: "Sign Out", platformDirectory: "Platform User Directory", signedIn: "Signed in as", accountMetadata: "account metadata across clinics", clinics: "Clinics", noClinics: "No clinics found.", accounts: "Accounts", loading: "Loading accounts…", name: "Name", emailCol: "Email", role: "Role", clinic: "Clinic", accountStatus: "Account status", lastSignIn: "Last sign-in", never: "Never", noAccounts: "No accounts found.", dashboard: "Clinic Admin Dashboard", sections: "Admin dashboard sections", overview: "Overview", staff: "Staff", families: "Families", content: "Content", settings: "Settings", activity: "Therapist activity", staffAccounts: "Clinic staff accounts", familyActivation: "Families awaiting activation", approvals: "Assignments awaiting approval", goalsAchieved: "Goals achieved across caseload", audit: "Recent Audit Activity", watchlist: "Operational Watchlist", allFamiliesActive: "All current family accounts are active.", noBlockedApprovals: "No assignments are blocked on approval.", auditLight: "Audit activity is still light, which is expected in demo data.", auditConsistent: "Audit history is being captured consistently for sign-ins and assignment changes.", addStaff: "Add Staff Account"
+  };
+  const tabLabel = (key: Tab) => ({ overview: copy.overview, staff: copy.staff, families: copy.families, content: copy.content, settings: copy.settings, activity: copy.activity })[key];
   const [tab, setTab] = useState<Tab>("overview");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -350,11 +358,11 @@ export default function AdminDashboard() {
               onClick={() => { setRole("none"); navigate("/enter"); }}
               className="touch-target -ml-2 mb-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-muted-foreground transition hover:bg-accent/15 hover:text-foreground"
             >
-              ← Back
+              ← {copy.back}
             </button>
             <div className="mb-8 text-center">
-              <h1 className="mb-2 font-display text-3xl font-extrabold text-foreground">Clinic Admin Sign In</h1>
-              <p className="text-sm text-muted-foreground sm:text-base">Manage clinic access, onboarding, and readiness before backend rollout.</p>
+              <h1 className="mb-2 font-display text-3xl font-extrabold text-foreground">{copy.signIn}</h1>
+              <p className="text-sm text-muted-foreground sm:text-base">{copy.signInHelp}</p>
             </div>
 
             <form
@@ -378,7 +386,7 @@ export default function AdminDashboard() {
               }}
             >
               <div className="space-y-2">
-                <label htmlFor="admin-email" className="block text-sm font-semibold text-foreground">Admin email</label>
+                <label htmlFor="admin-email" className="block text-sm font-semibold text-foreground">{copy.email}</label>
                 <input
                   id="admin-email"
                   value={email}
@@ -391,7 +399,7 @@ export default function AdminDashboard() {
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="admin-password" className="block text-sm font-semibold text-foreground">Password</label>
+                <label htmlFor="admin-password" className="block text-sm font-semibold text-foreground">{copy.password}</label>
                 <PasswordInput
                   id="admin-password"
                   value={password}
@@ -419,8 +427,8 @@ export default function AdminDashboard() {
       <div className="min-h-screen">
         <header className="flex flex-col gap-3 border-b border-border bg-card/85 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
-            <h1 className="font-display text-xl font-bold text-foreground">Platform User Directory</h1>
-            <p className="text-sm text-muted-foreground">Signed in as {session.displayName} · account metadata across clinics</p>
+            <h1 className="font-display text-xl font-bold text-foreground">{copy.platformDirectory}</h1>
+            <p className="text-sm text-muted-foreground">{copy.signedIn} {session.displayName} · {copy.accountMetadata}</p>
           </div>
           <button onClick={signOut} className="touch-target self-start rounded-lg px-3 text-sm text-muted-foreground hover:bg-accent/10 hover:text-foreground sm:self-auto">
             Sign Out
@@ -429,9 +437,9 @@ export default function AdminDashboard() {
         <main className="mx-3 my-6 rounded-xl border border-border bg-card/88 p-4 sm:mx-6 sm:p-6">
           {!platformUsersLoading && !platformUsersError ? (
             <section className="mb-8">
-              <h2 className="mb-3 font-display text-lg font-bold text-foreground">Clinics ({platformClinics.length})</h2>
+              <h2 className="mb-3 font-display text-lg font-bold text-foreground">{copy.clinics} ({platformClinics.length})</h2>
               {platformClinics.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No clinics found.</p>
+                <p className="text-sm text-muted-foreground">{copy.noClinics}</p>
               ) : (
                 <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {platformClinics.map((clinic) => (
@@ -444,20 +452,20 @@ export default function AdminDashboard() {
               )}
             </section>
           ) : null}
-                    <h2 className="mb-4 font-display text-lg font-bold text-foreground">Accounts</h2>
-          {platformUsersLoading ? <p className="text-sm text-muted-foreground">Loading accounts…</p> : null}
+                    <h2 className="mb-4 font-display text-lg font-bold text-foreground">{copy.accounts}</h2>
+          {platformUsersLoading ? <p className="text-sm text-muted-foreground">{copy.loading}</p> : null}
           {platformUsersError ? <p role="alert" className="text-sm text-destructive">{platformUsersError}</p> : null}
           {!platformUsersLoading && !platformUsersError ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-border text-muted-foreground">
-                    <th className="px-3 py-2 font-semibold">Name</th>
-                    <th className="px-3 py-2 font-semibold">Email</th>
-                    <th className="px-3 py-2 font-semibold">Role</th>
-                    <th className="px-3 py-2 font-semibold">Clinic</th>
-                    <th className="px-3 py-2 font-semibold">Account status</th>
-                    <th className="px-3 py-2 font-semibold">Last sign-in</th>
+                    <th className="px-3 py-2 font-semibold">{copy.name}</th>
+                    <th className="px-3 py-2 font-semibold">{copy.emailCol}</th>
+                    <th className="px-3 py-2 font-semibold">{copy.role}</th>
+                    <th className="px-3 py-2 font-semibold">{copy.clinic}</th>
+                    <th className="px-3 py-2 font-semibold">{copy.accountStatus}</th>
+                    <th className="px-3 py-2 font-semibold">{copy.lastSignIn}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -468,12 +476,12 @@ export default function AdminDashboard() {
                       <td className="px-3 py-3 capitalize text-muted-foreground">{user.role}</td>
                       <td className="px-3 py-3 text-muted-foreground">{user.clinic_name}</td>
                       <td className="px-3 py-3 text-muted-foreground">{user.credential_status}</td>
-                      <td className="px-3 py-3 text-muted-foreground">{user.last_signed_in_at ? new Date(user.last_signed_in_at).toLocaleString() : "Never"}</td>
+                      <td className="px-3 py-3 text-muted-foreground">{user.last_signed_in_at ? new Date(user.last_signed_in_at).toLocaleString() : copy.never}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {platformUsers.length === 0 ? <p className="py-4 text-sm text-muted-foreground">No accounts found.</p> : null}
+              {platformUsers.length === 0 ? <p className="py-4 text-sm text-muted-foreground">{copy.noAccounts}</p> : null}
             </div>
           ) : null}
         </main>
@@ -485,7 +493,7 @@ export default function AdminDashboard() {
     <div className="min-h-screen">
       <header className="flex flex-col gap-3 border-b border-border bg-card/85 px-4 py-3 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
         <div className="min-w-0">
-          <h1 className="font-display text-lg font-bold text-foreground sm:text-xl">Clinic Admin Dashboard</h1>
+          <h1 className="font-display text-lg font-bold text-foreground sm:text-xl">{copy.dashboard}</h1>
           <p className="truncate text-xs text-muted-foreground">Signed in as {session.displayName}</p>
         </div>
         <button onClick={signOut} className="touch-target self-start rounded-lg px-3 text-sm text-muted-foreground hover:bg-accent/10 hover:text-foreground sm:self-auto">
@@ -493,7 +501,7 @@ export default function AdminDashboard() {
         </button>
       </header>
 
-      <nav aria-label="Admin dashboard sections" className="flex gap-1 overflow-x-auto px-3 pt-3 sm:px-6 sm:pt-4">
+      <nav aria-label={copy.sections} className="flex gap-1 overflow-x-auto px-3 pt-3 sm:px-6 sm:pt-4">
         {tabs.map((entry) => (
           <button
             key={entry.key}
@@ -513,25 +521,25 @@ export default function AdminDashboard() {
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               <div className="rounded-2xl bg-muted p-4">
                 <p className="text-2xl font-bold text-foreground">{adminUsers.length + therapistUsers.length}</p>
-                <p className="text-xs text-muted-foreground">Clinic staff accounts</p>
+                <p className="text-xs text-muted-foreground">{copy.staffAccounts}</p>
               </div>
               <div className="rounded-2xl bg-muted p-4">
                 <p className="text-2xl font-bold text-foreground">{pendingFamilies}</p>
-                <p className="text-xs text-muted-foreground">Families awaiting activation</p>
+                <p className="text-xs text-muted-foreground">{copy.familyActivation}</p>
               </div>
               <div className="rounded-2xl bg-muted p-4">
                 <p className="text-2xl font-bold text-foreground">{pendingApprovals}</p>
-                <p className="text-xs text-muted-foreground">Assignments awaiting approval</p>
+                <p className="text-xs text-muted-foreground">{copy.approvals}</p>
               </div>
               <div className="rounded-2xl bg-muted p-4">
                 <p className="text-2xl font-bold text-foreground">{activeGoals > 0 ? Math.round((achievedGoals / activeGoals) * 100) : 0}%</p>
-                <p className="text-xs text-muted-foreground">Goals achieved across caseload</p>
+                <p className="text-xs text-muted-foreground">{copy.goalsAchieved}</p>
               </div>
             </div>
 
             <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
               <div className="rounded-2xl bg-muted p-4">
-                <h2 className="mb-3 font-display text-lg font-bold text-foreground">Recent Audit Activity</h2>
+                <h2 className="mb-3 font-display text-lg font-bold text-foreground">{copy.audit}</h2>
                 <div className="space-y-2">
                   {auditLog.slice(0, 10).map((entry) => (
                     <div key={entry.id} className="rounded-xl border border-border bg-card p-3">
@@ -546,11 +554,11 @@ export default function AdminDashboard() {
               </div>
 
               <div className="rounded-2xl bg-muted p-4">
-                <h2 className="mb-3 font-display text-lg font-bold text-foreground">Operational Watchlist</h2>
+                <h2 className="mb-3 font-display text-lg font-bold text-foreground">{copy.watchlist}</h2>
                 <div className="space-y-3 text-sm text-muted-foreground">
-                  <p>{pendingFamilies > 0 ? `${pendingFamilies} family accounts still need onboarding completion.` : "All current family accounts are active."}</p>
-                  <p>{pendingApprovals > 0 ? `${pendingApprovals} assignments still need therapist approval before progression.` : "No assignments are blocked on approval."}</p>
-                  <p>{auditLog.length < 10 ? "Audit activity is still light, which is expected in demo data." : "Audit history is being captured consistently for sign-ins and assignment changes."}</p>
+                  <p>{pendingFamilies > 0 ? `${pendingFamilies} family accounts still need onboarding completion.` : copy.allFamiliesActive}</p>
+                  <p>{pendingApprovals > 0 ? `${pendingApprovals} assignments still need therapist approval before progression.` : copy.noBlockedApprovals}</p>
+                  <p>{auditLog.length < 10 ? "Audit activity is still light, which is expected in demo data." : copy.auditConsistent}</p>
                 </div>
               </div>
             </div>
@@ -560,7 +568,7 @@ export default function AdminDashboard() {
         {tab === "staff" ? (
           <div className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
             <div className="rounded-2xl bg-muted p-4">
-              <h2 className="mb-4 font-display text-lg font-bold text-foreground">Add Staff Account</h2>
+              <h2 className="mb-4 font-display text-lg font-bold text-foreground">{copy.addStaff}</h2>
               <div className="space-y-3">
                 <div className="flex gap-2">
                   <button
