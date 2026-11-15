@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { GameConfig } from "@/data/games";
 import { getAdaptiveGameConfig, shouldShowCountdown } from "@/lib/gameProgression";
 import { useSensory } from "@/lib/sensory";
@@ -360,8 +360,7 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
           Support: {supportLevel} · Stage: {readinessStage}
         </div>
 
-        <AnimatePresence>
-          {targets.map((target) => (
+        {targets.map((target) => (
             <motion.button
               key={target.id}
               initial={{ opacity: 0, scale: 0.4, y: 20 }}
@@ -385,8 +384,7 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
             >
               {target.kind === "target" && visual.renderAs === "balloon" ? <BalloonTarget size={target.size} /> : (iconMap[target.label] || target.label)}
             </motion.button>
-          ))}
-        </AnimatePresence>
+        ))}
 
         {timeLeft === 0 || hits >= goal ? (
           <div className="absolute inset-0 flex items-center justify-center rounded-[2rem] bg-card/72 backdrop-blur-sm">
