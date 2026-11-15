@@ -16,7 +16,7 @@ export default function ParentDashboard() {
   const copy = lang === "sq" ? {
     restoring: "Po rikthehet sesioni i familjes", wait: "Prit pak derisa të rilidhemi me aktivitetet e fëmijës.", restoreFailed: "Sesioni i familjes nuk u rikthye", tryAgain: "Provo përsëri", entry: "Kthehu te hyrja", back: "Mbrapa", signIn: "Hyrja e familjes", signInHelp: "Shkruaje numrin e telefonit dhe fjalëkalimin për t’i hapur aktivitetet e fëmijës.", phone: "Numri i telefonit", phonePlaceholder: "Numri yt i telefonit", password: "Fjalëkalimi", passwordPlaceholder: "Shkruaje fjalëkalimin", signInButton: "Hyr", activities: "Aktivitetet", signedInAs: "Hyrë si", family: "Familja", exit: "Dil", journey: "Rruga e personalizuar", chosenBecause: "Ky plan u zgjodh sepse", todaySession: "Seanca e sotme", classwork: "Seancë në klinikë", homework: "Seancë në shtëpi", withFamily: "me familjen", solo: "vetëm", due: "Afati", startWith: "Fillo me", readyReview: "Kjo seancë është gati për shqyrtim", calm: "Mbajeni seancën të qetë dhe inkurajuese.", startToday: "Fillo seancën e sotme", sessionComplete: "Seanca përfundoi", today: "Sot", allToDo: "Të gjitha aktivitetet", completed: "Të përfunduara", toDo: "Për t’u bërë", support: "Niveli i mbështetjes", assignedTo: "Caktuar për", done: "U krye", play: "Luaj", allDone: "Kaq për sot!", noPending: "Nuk ka aktivitete të tjera për t’u përfunduar. Të lumtë!", fromTherapist: "Nga terapisti", week: "Plani i javës", adultSupport: "Mbështetja nga i rrituri", sessionTarget: "Kohëzgjatja e seancës", nextStep: "Hapi i ardhshëm", helpThisWeek: "Si të ndihmoni këtë javë", successLooks: "Si duket suksesi", restoreConnectionHelp: "Nuk u lidhëm me serverin e klinikës. Sesioni mund të jetë ende aktiv. Kontrollo lidhjen dhe provo përsëri.", signInFailed: "Nuk mundëm të të identifikojmë. Kontrollo numrin e telefonit dhe fjalëkalimin dhe provo përsëri.", serverUnavailable: "Nuk mund të lidhemi me serverin e klinikës. Kontrollo lidhjen dhe provo përsëri.", signInRetry: "Nuk mundëm të të identifikojmë tani. Provo përsëri.", completedLabel: "Të përfunduara", keepPlaying: "Vazhdo lojën", leaveNow: "Dil tani"
   } : {
-    restoring: "{copy.restoring}", wait: "Please wait while we reconnect you to your child’s activities.", restoreFailed: "Couldn’t restore your family session", tryAgain: "{copy.tryAgain}", entry: "{copy.entry}", back: "Back", signIn: "Family Sign In", signInHelp: "Sign in with your phone number and password to open your child’s activities.", phone: "Phone number", phonePlaceholder: "Your phone number", password: "Password", passwordPlaceholder: "Enter password", signInButton: "Sign In", activities: "Activities", signedInAs: "Signed in as", family: "Family", exit: "Exit", journey: "Personalized Journey", chosenBecause: "This plan was chosen because", todaySession: "Today's Session", classwork: "Classwork session", homework: "Homework session", withFamily: "with family", solo: "solo", due: "Due", startWith: "Start with", readyReview: "This session is ready to review", calm: "Keep the session calm and encouraging.", startToday: "Start today’s session", sessionComplete: "Session complete", today: "Today", allToDo: "All To Do", completed: "Completed", toDo: "To Do", support: "Support level", assignedTo: "Assigned to", done: "Done", play: "Play", allDone: "All Done!", noPending: "No homework pending. Great job!", fromTherapist: "From therapist", week: "Week", adultSupport: "Adult support", sessionTarget: "Session target", nextStep: "Next step", helpThisWeek: "How to help this week", successLooks: "What success looks like", restoreConnectionHelp: "We couldn’t connect to the clinic server. Your session may still be valid. Check your connection and try again.", signInFailed: "We couldn’t sign you in. Check the phone number and password and try again.", serverUnavailable: "Can’t reach the clinic server. Check your connection and try again.", signInRetry: "We couldn’t sign you in right now. Please try again.", completedLabel: "Completed", keepPlaying: "Keep playing", leaveNow: "Leave now"
+    restoring: "Restoring your family session", wait: "Please wait while we reconnect you to your child’s activities.", restoreFailed: "Couldn’t restore your family session", tryAgain: "Try Again", entry: "Back to Entry", back: "Back", signIn: "Family Sign In", signInHelp: "Sign in with your phone number and password to open your child’s activities.", phone: "Phone number", phonePlaceholder: "Your phone number", password: "Password", passwordPlaceholder: "Enter password", signInButton: "Sign In", activities: "Activities", signedInAs: "Signed in as", family: "Family", exit: "Exit", journey: "Personalized Journey", chosenBecause: "This plan was chosen because", todaySession: "Today's Session", classwork: "Classwork session", homework: "Homework session", withFamily: "with family", solo: "solo", due: "Due", startWith: "Start with", readyReview: "This session is ready to review", calm: "Keep the session calm and encouraging.", startToday: "Start today’s session", sessionComplete: "Session complete", today: "Today", allToDo: "All To Do", completed: "Completed", toDo: "To Do", support: "Support level", assignedTo: "Assigned to", done: "Done", play: "Play", allDone: "All Done!", noPending: "No homework pending. Great job!", fromTherapist: "From therapist", week: "Week", adultSupport: "Adult support", sessionTarget: "Session target", nextStep: "Next step", helpThisWeek: "How to help this week", successLooks: "What success looks like", restoreConnectionHelp: "We couldn’t connect to the clinic server. Your session may still be valid. Check your connection and try again.", signInFailed: "We couldn’t sign you in. Check the phone number and password and try again.", serverUnavailable: "Can’t reach the clinic server. Check your connection and try again.", signInRetry: "We couldn’t sign you in right now. Please try again.", completedLabel: "Completed", keepPlaying: "Keep playing", leaveNow: "Leave now"
   };
   const catalog = useCatalog();
   const [playingGameId, setPlayingGameId] = useState<string | null>(null);
@@ -106,7 +106,6 @@ export default function ParentDashboard() {
           </h1>
           <p className="mb-6 text-sm text-muted-foreground">
             {copy.restoreConnectionHelp}
-            Check your connection and try again.
           </p>
           <button
             type="button"
@@ -160,7 +159,7 @@ export default function ParentDashboard() {
                   const match = await signInFamily(normalizedPhoneNumber, password);
 
                   if (!match) {
-                    setSignInError("{copy.signInFailed}");
+                    setSignInError(copy.signInFailed);
                     return;
                   }
 
@@ -178,7 +177,7 @@ export default function ParentDashboard() {
             >
               <div className="space-y-2">
                 <label htmlFor="phone-number" className="block text-sm font-semibold text-foreground">
-                  Phone number
+                  {copy.phone}
                 </label>
                 <input
                   id="phone-number"
@@ -196,7 +195,7 @@ export default function ParentDashboard() {
 
               <div className="space-y-2">
                 <label htmlFor="family-password" className="block text-sm font-semibold text-foreground">
-                  Password
+                  {copy.password}
                 </label>
                 <PasswordInput
                   id="family-password"
@@ -217,7 +216,7 @@ export default function ParentDashboard() {
                 type="submit"
                 className="touch-target w-full rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground shadow-[0_16px_40px_rgba(77,170,206,0.28)] transition hover:brightness-105"
               >
-                Sign In
+                {copy.signInButton}
               </button>
             </form>
           </motion.div>
