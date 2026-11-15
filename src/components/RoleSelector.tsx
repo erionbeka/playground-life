@@ -12,7 +12,7 @@ export default function RoleSelector() {
   const copy = lang === "sq" ? {
     tagline: "Lojë e udhëhequr me AAC për në shtëpi dhe në klinikë", therapist: "Terapist", therapistBody: "Cakto aktivitete, përcjell përparimin dhe shqyrto rezultatet.", family: "Familje", familyBody: "Shih aktivitetet e caktuara dhe luaj së bashku me fëmijën në shtëpi.", admin: "Administrata e klinikës · rastet", back: "Kthehu në faqen kryesore"
   } : {
-    tagline: "AAC-enabled guided play for home and clinic", therapist: "Therapist", therapistBody: "Assign activities, track progress and review results.", family: "Family", familyBody: "View assigned activities and play together with your child at home.", admin: "{copy.admin}", back: "Back to home"
+    tagline: "AAC-enabled guided play for home and clinic", therapist: "Therapist", therapistBody: "Assign activities, track progress and review results.", family: "Family", familyBody: "View assigned activities and play together with your child at home.", admin: "Clinic Admin · caseloads", back: "Back to home"
   };
 
   return (
@@ -70,7 +70,7 @@ export default function RoleSelector() {
             onClick={() => navigate("/admin")}
             className="touch-target rounded-full px-4 py-2 text-sm text-muted-foreground transition hover:bg-card/70 hover:text-foreground"
           >
-            Clinic Admin · caseloads
+            {copy.admin}
           </button>
         </motion.div>
 
