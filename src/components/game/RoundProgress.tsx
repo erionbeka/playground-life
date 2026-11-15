@@ -1,9 +1,11 @@
 interface RoundProgressProps { current: number; total: number; className?: string; }
+import { useLanguage } from "@/context/LanguageContext";
 export default function RoundProgress({ current, total, className = "" }: RoundProgressProps) {
   const seen = total > 0 ? Math.min(current + 1, total) : 1;
+  const { lang } = useLanguage();
   return (
     <p aria-live="polite" className={`text-xs font-bold uppercase tracking-wide text-muted-foreground ${className}`}>
-      Step {seen} of {total}
+      {lang === "sq" ? `Hapi ${seen} nga ${total}` : `Step ${seen} of ${total}`}
     </p>
   );
 }
