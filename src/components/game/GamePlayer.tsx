@@ -3,6 +3,7 @@ import type { GameCompletionMetrics } from "./gameCompletion";
 import { useApp, HomeworkAssignment } from "@/context/AppContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { getCatalogGameById, useCatalog } from "@/lib/customCatalog";
+import { localizeGameConfig } from "@/lib/gameLocalization";
 import { AnimatePresence, motion } from "framer-motion";
 import GameEngineView from "./GameEngineView";
 import CelebrationOverlay from "./CelebrationOverlay";
@@ -32,7 +33,8 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   const { lang } = useLanguage();
   const copy = lang === "sq" ? { notFound: "Loja nuk u gjet", yourPlan: "Plani yt", approxLength: "Kohëzgjatja", supportLevel: "Niveli i mbështetjes", extraHelp: "Ndihmë shtesë", success: "Si duket suksesi", pause: "Si të ndalosh ose të bësh pushim", caregiver: "Familjari", grownUp: "Një i rritur luan së bashku me fëmijën.", optOut: "Nuk dua të vazhdoj", back: "Kthehu", start: "Fillo", exit: "Dil", leaveGame: "Të dalim nga loja?", notSaved: "Kjo rundë nuk do të ruhet, dhe kjo është në rregull.", keepPlaying: "Vazhdo lojën", leaveNow: "Dil tani", retry: "Provo përsëri ruajtjen", unsaved: "Aktiviteti ende nuk është konfirmuar si i ruajtur.", connection: "Të dhënat e aktivitetit janë ende këtu. Kontrollo lidhjen dhe provo përsëri." } : { notFound: "Game not found", yourPlan: "Your plan", approxLength: "Approximate length", supportLevel: "Support level", extraHelp: "Extra help", success: "What success looks like", pause: "How to pause or stop", caregiver: "Caregiver", grownUp: "A grown-up plays alongside your child.", optOut: "Opt out", back: "Back", start: "Start", exit: "Exit", leaveGame: "Leave this game?", notSaved: "This round will not be saved, and that is okay.", keepPlaying: "Keep playing", leaveNow: "Leave now", retry: "Retry saving", unsaved: "This activity has not been confirmed as saved.", connection: "The activity data is still available here. Check the connection, then retry saving." };
   useCatalog();
-  const game = getCatalogGameById(gameId);
+  const sourceGame = getCatalogGameById(gameId);
+  const game = sourceGame ? localizeGameConfig(sourceGame, lang) : undefined;
   const [started, setStarted] = useState(false);
   const alignment = useMemo(() => getGameAlignment(gameId), [gameId]);
   const [startTime] = useState(Date.now());
