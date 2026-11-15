@@ -31,7 +31,7 @@ interface Props {
 export default function GamePlayer({ gameId, assignment, onComplete, onExit }: Props) {
   const { completeGame, children, assignments, recordChildEvent, saveChildRewards, getChildRewards } = useApp();
   const { lang } = useLanguage();
-  const copy = lang === "sq" ? { notFound: "Loja nuk u gjet", yourPlan: "Plani yt", approxLength: "Kohëzgjatja", supportLevel: "Niveli i mbështetjes", extraHelp: "Ndihmë shtesë", success: "Si duket suksesi", pause: "Si të ndalosh ose të bësh pushim", caregiver: "Familjari", grownUp: "Një i rritur luan së bashku me fëmijën.", optOut: "Nuk dua të vazhdoj", back: "Kthehu", start: "Fillo", exit: "Dil", leaveGame: "Të dalim nga loja?", notSaved: "Kjo rundë nuk do të ruhet, dhe kjo është në rregull.", keepPlaying: "Vazhdo lojën", leaveNow: "Dil tani", retry: "Provo përsëri ruajtjen", unsaved: "Aktiviteti ende nuk është konfirmuar si i ruajtur.", connection: "Të dhënat e aktivitetit janë ende këtu. Kontrollo lidhjen dhe provo përsëri." } : { notFound: "Game not found", yourPlan: "Your plan", approxLength: "Approximate length", supportLevel: "Support level", extraHelp: "Extra help", success: "What success looks like", pause: "How to pause or stop", caregiver: "Caregiver", grownUp: "A grown-up plays alongside your child.", optOut: "Opt out", back: "Back", start: "Start", exit: "Exit", leaveGame: "Leave this game?", notSaved: "This round will not be saved, and that is okay.", keepPlaying: "Keep playing", leaveNow: "Leave now", retry: "Retry saving", unsaved: "This activity has not been confirmed as saved.", connection: "The activity data is still available here. Check the connection, then retry saving." };
+  const copy = lang === "sq" ? { notFound: "Loja nuk u gjet", yourPlan: "Plani yt", approxLength: "Kohëzgjatja", supportLevel: "Niveli i mbështetjes", extraHelp: "Ndihmë shtesë", success: "Si duket suksesi", pause: "Si të ndalosh ose të bësh pushim", caregiver: "Familjari", grownUp: "Një i rritur luan së bashku me fëmijën.", optOut: "Nuk dua të vazhdoj", back: "Kthehu", start: "Fillo", exit: "Dil", leaveGame: "Të dalim nga loja?", notSaved: "Kjo rundë nuk do të ruhet, dhe kjo është në rregull.", keepPlaying: "Vazhdo lojën", leaveNow: "Dil tani", retry: "Provo përsëri ruajtjen", unsaved: "Aktiviteti ende nuk është konfirmuar si i ruajtur.", connection: "Të dhënat e aktivitetit janë ende këtu. Kontrollo lidhjen dhe provo përsëri." } : { notFound: "Game not found", yourPlan: "Your plan", approxLength: "Approximate length", supportLevel: "Support level", extraHelp: "Extra help", success: "What success looks like", pause: "How to pause or stop", caregiver: "Caregiver", grownUp: "Një i rritur luan së bashku me fëmijën.", whatYouDo: "Çfarë do të bëni", about: "rreth", responseModes: "Përgjigju në mënyrën që të përshtatet — prek, trego me gisht, thuaje me fjalë, zgjidh një simbol, përdor ndërprerësin ose treguesin me qëndrim.", optOut: "Opt out", back: "Back", start: "Start", exit: "Exit", leaveGame: "Leave this game?", notSaved: "This round will not be saved, and that is okay.", keepPlaying: "Keep playing", leaveNow: "Leave now", retry: "Retry saving", unsaved: "This activity has not been confirmed as saved.", connection: "The activity data is still available here. Check the connection, then retry saving." };
   useCatalog();
   const sourceGame = getCatalogGameById(gameId);
   const game = sourceGame ? localizeGameConfig(sourceGame, lang) : undefined;
@@ -265,7 +265,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   }
 
   if (!started) {
-    const supportLevelLabel = assignment.supportLevel || "moderate";
+    const supportLevelLabel = lang === "sq" ? ({ high: "e lartë", moderate: "mesatare", light: "e lehtë" } as Record<string, string>)[assignment.supportLevel || "moderate"] : assignment.supportLevel || "moderate";
     const successMarkers =
       assignment.monthlyPlan && assignment.monthlyPlan.successMarkers.length > 0
         ? assignment.monthlyPlan.successMarkers
@@ -285,7 +285,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
             <div className="mb-3 flex flex-wrap items-center gap-2">
               {game.ageRange ? (
                 <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-foreground">
-                  Ages {game.ageRange.min}-{game.ageRange.max}
+                  {lang === "sq" ? "Mosha" : "Ages"} {game.ageRange.min}-{game.ageRange.max}
                 </span>
               ) : null}
               <span className="rounded-full bg-secondary/20 px-3 py-1 text-xs font-semibold text-foreground capitalize">
@@ -307,12 +307,12 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
           <div className="mb-6 rounded-2xl border border-border bg-card p-4 text-left">
             <p className="mb-3 text-sm font-black uppercase tracking-[0.18em] text-primary">{copy.yourPlan}</p>
             <div className="space-y-2 text-sm text-muted-foreground">
-              <p>What you will do — {game.description}</p>
-              <p>{copy.approxLength} — about {game.estimatedMinutes} minutes</p>
+              <p>{copy.whatYouDo} — {game.description}</p>
+              <p>{copy.approxLength} — {copy.about} {game.estimatedMinutes} {lang === "sq" ? "minuta" : "minutes"}</p>
               <p>{copy.supportLevel} — {supportLevelLabel}. {copy.extraHelp}: {(game.autismSupports || []).join(", ")}</p>
               <p>{copy.success} — {successMarkers.join(", ")}</p>
               <p>{copy.pause} — press {copy.exit} at any time.</p>
-              <p>{AAC_POSITIONING.responseModesLine}</p>
+              <p>{copy.responseModes}</p>
               <p>{copy.caregiver} — {copy.grownUp}</p>
             </div>
           </div>
