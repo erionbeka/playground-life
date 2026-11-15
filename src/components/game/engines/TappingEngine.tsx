@@ -141,11 +141,6 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
   const baseTargetLifetime = speed === "slow" ? 2400 : speed === "medium" ? 2000 : 1600;
   const targetLifetime = supportLevel === "high" ? baseTargetLifetime + 350 : supportLevel === "light" ? Math.max(1200, baseTargetLifetime - 180) : baseTargetLifetime;
 
-  const accuracy = useMemo(() => {
-    const totalAttempts = hits + missed + wrongTaps;
-    return totalAttempts > 0 ? Math.round((hits / totalAttempts) * 100) : 100;
-  }, [hits, missed, wrongTaps]);
-
   const progress = useMemo(() => Math.round((hits / goal) * 100), [goal, hits]);
 
   useEffect(() => {
@@ -335,7 +330,6 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
       <div className="mb-3 flex justify-between text-sm text-muted-foreground">
         <span>{calmMode ? "Take your time 🌈" : timed ? `⏱ ${timeLeft}s` : null}</span>
         <span>Targets {hits}/{goal}</span>
-        <span>Accuracy {accuracy}%</span>
       </div>
       <div className="mb-3 h-3 overflow-hidden rounded-full bg-muted">
         <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(progress, 100)}%` }} />
@@ -356,9 +350,6 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
             Ignore the decoys
           </div>
         ) : null}
-        <div className="absolute left-4 bottom-4 rounded-full bg-white/65 px-3 py-1 text-[11px] font-semibold text-slate-700 shadow-sm">
-          Support: {supportLevel} · Stage: {readinessStage}
-        </div>
 
         {targets.map((target) => (
             <motion.button
@@ -390,9 +381,8 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
           <div className="absolute inset-0 flex items-center justify-center rounded-[2rem] bg-card/72 backdrop-blur-sm">
             <div className="text-center">
               <p className="mb-2 text-5xl">🎉</p>
-              <p className="font-display text-xl font-bold text-foreground">You caught {hits} targets!</p>
-              <p className="mt-1 text-sm text-muted-foreground">Accuracy: {accuracy}%</p>
-              <p className="mt-1 text-sm text-muted-foreground">Decoys tapped: {wrongTaps}</p>
+              <p className="font-display text-xl font-bold text-foreground">You found {hits} targets!</p>
+              <p className="mt-1 text-sm text-muted-foreground">Great exploring!</p>
             </div>
           </div>
         ) : null}
