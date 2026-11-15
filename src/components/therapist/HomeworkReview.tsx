@@ -257,8 +257,8 @@ export default function HomeworkReview() {
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl bg-muted p-4 text-center">
-          <p className="text-2xl font-bold text-foreground">{avgScore}</p>
-          <p className="text-xs text-muted-foreground">Avg accepted activity score</p>
+          <p className="text-2xl font-bold text-foreground">{scoredResults.length > 0 ? avgScore : "—"}</p>
+          <p className="text-xs text-muted-foreground">Avg scored activity result</p>
         </div>
         <div className="rounded-xl bg-muted p-4 text-center">
           <p className="text-2xl font-bold text-foreground">{totalPlayTime}m</p>
