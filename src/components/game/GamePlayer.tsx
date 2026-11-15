@@ -409,6 +409,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
               message={celebrationConfig.message}
               themes={celebrationConfig.themes}
               extensionPrompt={game.adultPrompt}
+              saveStatus={resultQueued ? "queued" : "saved"}
               regionRef={dialogRef}
               onContinue={() => {
                 recordActivityEvent("celebration_closed");
