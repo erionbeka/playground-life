@@ -76,7 +76,7 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     readyBody: "Open the app to continue to your workspace.",
     aboutUs: "About us",
     teamRoleCeo: "Founder · Product & Technology",
-    teamRoleBusinessLead: "Co-founder · Product & Partnerships",
+    teamRoleBusinessLead: "Co-founder · Business & Partnerships",
     teamBioErion:
       "Erion Beka is the founder of Playground Life and leads its technical direction, platform architecture, and product development. His work focuses on building a reliable, accessible system for structured activities across home and clinical settings.",
     teamBioIlirjana:
@@ -109,7 +109,7 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     readyBody: "Hapeni aplikacionin për të vazhduar në hapësirën tuaj të punës.",
     aboutUs: "Rreth nesh",
     teamRoleCeo: "Themelues · Produkt dhe teknologji",
-    teamRoleBusinessLead: "Bashkëthemeluese · Produkt dhe partneritete",
+    teamRoleBusinessLead: "Bashkëthemeluese · Biznes dhe partneritete",
     teamBioErion:
       "Erion Beka është themelues i Playground Life dhe udhëheq drejtimin teknik, arkitekturën dhe zhvillimin e platformës. Puna e tij përqendrohet në ndërtimin e një sistemi të qëndrueshëm dhe të qasshëm, që mbështet aktivitetet e strukturuara në shtëpi dhe në mjediset klinike.",
     teamBioIlirjana:
@@ -143,7 +143,7 @@ const FAQ: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: "How do we get access?",
-      a: "Playground Life is rolling out with pilot clinics and families. Email bekaerion@gmail.com for a demo or any questions — or open the app and choose your role.",
+      a: "Playground Life is rolling out with pilot clinics and families. Email bekaerion@gmail.com for a demonstration or any questions, or open the app to continue to your workspace.",
     },
   ],
   sq: [
@@ -169,7 +169,7 @@ const FAQ: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: "Si të marrim akses?",
-      a: "Playground Life po zgjerohet me klinika dhe familje pilot. Shkruani në bekaerion@gmail.com për një demo ose për çdo pyetje — ose hapni aplikacionin dhe zgjidhni rolin tuaj.",
+      a: "Playground Life po zgjerohet me klinika dhe familje pilote. Na shkruani në bekaerion@gmail.com për një prezantim ose për çdo pyetje, ose hapeni aplikacionin për të vazhduar në hapësirën tuaj të punës.",
     },
   ],
 };
