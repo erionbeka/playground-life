@@ -81,6 +81,7 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
   const normalized = useMemo(() => categories.map(normalizeCategory), [categories]);
   const categoriesKey = normalized.join("|");
   const showToolHints = normalized.includes("toys") && normalized.includes("tools");
+  const categoryVisuals = normalized.map((category) => SORT_ITEM_MAP[category]?.[0] || "🧩");
   const itemsPerCategory = personalized && supportLevel === "high" ? 2 : 4;
   const [items, setItems] = useState(() => createItems(normalized, itemsPerCategory, authoredMap));
   const [index, setIndex] = useState(0);
@@ -152,8 +153,12 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
 
   return (
     <div className="max-w-lg mx-auto text-center">
-      <p className="mb-3 text-sm text-muted-foreground">Sort item {index + 1} of {items.length}</p>
-      <p className="mb-4 text-xs text-muted-foreground">Support: {supportLevel} · Stage: {readinessStage}</p>
+      <div className="mb-4">
+        <p className="mb-2 text-sm font-semibold text-muted-foreground">Item {index + 1} of {items.length}</p>
+        <div className="h-2 overflow-hidden rounded-full bg-muted-foreground/15" role="progressbar" aria-label="Sorting progress" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={index}>
+          <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${(index / items.length) * 100}%` }} />
+        </div>
+      </div>
       <div className="bg-muted rounded-2xl p-8 mb-4">
         <div className="text-7xl mb-5" data-testid="sorting-current-item" data-category-index={current.categoryIndex}>{current.emoji}</div>
         <p aria-live="polite" role="status" className="mb-4 min-h-6 text-sm font-semibold text-foreground">
@@ -162,7 +167,8 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
         <div className="grid grid-cols-2 gap-3">
           {categories.map((label, categoryIndex) => (
             <button key={label} data-testid={`sorting-category-${categoryIndex}`} onClick={() => handleChoice(categoryIndex)} className="bg-card border-2 border-border rounded-xl p-4 font-semibold text-foreground touch-target hover:border-primary transition-colors">
-              {label}
+              <span aria-hidden="true" className="mb-2 block text-3xl">{categoryVisuals[categoryIndex]}</span>
+              <span className="block">{label}</span>
             </button>
           ))}
         </div>
