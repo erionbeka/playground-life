@@ -79,15 +79,15 @@ describe("Sound Memory evidence", () => {
 
     expect(onComplete).toHaveBeenCalledTimes(1);
     const metrics = onComplete.mock.calls[0][2];
-    expect(onComplete.mock.calls[0][0]).toBe(92);
+    expect(onComplete.mock.calls[0][0]).toBe(90);
     expect(metrics).toEqual(expect.objectContaining({
-      trials: 12,
-      correctTrials: 11,
+      trials: 10,
+      correctTrials: 9,
       errors: 1,
-      accuracy: 92,
+      accuracy: 90,
     }));
-    expect(metrics.trace.trials).toHaveLength(12);
-    expect(metrics.trace.trials.filter((trial: { correct: boolean }) => trial.correct)).toHaveLength(11);
+    expect(metrics.trace.trials).toHaveLength(10);
+    expect(metrics.trace.trials.filter((trial: { correct: boolean }) => trial.correct)).toHaveLength(9);
     expect(metrics.trace.trials.filter((trial: { correct: boolean }) => !trial.correct)).toHaveLength(1);
   });
 });
