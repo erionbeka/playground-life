@@ -4,6 +4,7 @@ import { useApp, HomeworkAssignment } from "@/context/AppContext";
 import { getCatalogGameById, useCatalog } from "@/lib/customCatalog";
 import { AnimatePresence, motion } from "framer-motion";
 import GameEngineView from "./GameEngineView";
+import GameStage from "./GameStage";
 import CelebrationOverlay from "./CelebrationOverlay";
 import BreathingOverlay from "./BreathingOverlay";
 import SensoryControls from "./SensoryControls";
@@ -349,8 +350,8 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
 
   return (
     <InputModeProvider childId={assignment.childId} modeOverride={modeOverride}>
-      <div className="min-h-screen" data-game-engine={runtimeGame.engine} data-game-id={runtimeGame.id}>
-      <div className="bg-card/85 backdrop-blur-md border-b border-border px-4 py-2 flex items-center justify-between">
+      <div className="game-player-canvas min-h-screen" data-game-engine={runtimeGame.engine} data-game-id={runtimeGame.id}>
+      <div className="game-player-toolbar flex items-center justify-between px-4 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2">
           <span role="img" aria-label={game.name} title={game.name} className="text-xl">{game.emoji}</span>
           {runtimeGame.learningGoal ? (
@@ -377,14 +378,16 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
         </div>
       </div>
 
-      <div className="relative p-4" ref={playRef}>
+      <div className="relative mx-auto w-full max-w-7xl px-3 py-5 sm:px-6 sm:py-7" ref={playRef}>
         {eventPersistenceWarning ? (
           <div role="alert" className="mx-auto mt-3 max-w-2xl rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
             Some activity context could not be saved. The activity result is separate, but this event history may be incomplete.
           </div>
         ) : null}
 
-        <GameEngineView {...engineProps} />
+        <GameStage label={`${runtimeGame.name} play area`}>
+          <GameEngineView {...engineProps} />
+        </GameStage>
 
         {completionError ? (
           <div role="alert" className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-lg rounded-2xl border border-destructive/40 bg-card p-4 text-center shadow-xl">
@@ -417,7 +420,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
           ) : null}
         </AnimatePresence>
 
-        <ResponseModes onResponse={handleNonScreenResponse} className="mt-4" />
+        <ResponseModes onResponse={handleNonScreenResponse} className="mx-auto mt-4 w-full max-w-5xl" />
       </div>
 
       {quitVisible ? (
