@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import type { GameCompletionMetrics } from "./gameCompletion";
 import { useApp, HomeworkAssignment } from "@/context/AppContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { getCatalogGameById, useCatalog } from "@/lib/customCatalog";
 import { AnimatePresence, motion } from "framer-motion";
 import GameEngineView from "./GameEngineView";
@@ -28,6 +29,8 @@ interface Props {
 
 export default function GamePlayer({ gameId, assignment, onComplete, onExit }: Props) {
   const { completeGame, children, assignments, recordChildEvent, saveChildRewards, getChildRewards } = useApp();
+  const { lang } = useLanguage();
+  const copy = lang === "sq" ? { notFound: "Loja nuk u gjet", yourPlan: "Plani yt", approxLength: "Kohëzgjatja", supportLevel: "Niveli i mbështetjes", extraHelp: "Ndihmë shtesë", success: "Si duket suksesi", pause: "Si të ndalosh ose të bësh pushim", caregiver: "Familjari", grownUp: "Një i rritur luan së bashku me fëmijën.", optOut: "Nuk dua të vazhdoj", back: "Kthehu", start: "Fillo", exit: "Dil", leaveGame: "Të dalim nga loja?", notSaved: "Kjo rundë nuk do të ruhet, dhe kjo është në rregull.", keepPlaying: "Vazhdo lojën", leaveNow: "Dil tani", retry: "Provo përsëri ruajtjen", unsaved: "Aktiviteti ende nuk është konfirmuar si i ruajtur.", connection: "Të dhënat e aktivitetit janë ende këtu. Kontrollo lidhjen dhe provo përsëri." } : { notFound: "Game not found", yourPlan: "Your plan", approxLength: "Approximate length", supportLevel: "Support level", extraHelp: "Extra help", success: "What success looks like", pause: "How to pause or stop", caregiver: "Caregiver", grownUp: "A grown-up plays alongside your child.", optOut: "Opt out", back: "Back", start: "Start", exit: "Exit", leaveGame: "Leave this game?", notSaved: "This round will not be saved, and that is okay.", keepPlaying: "Keep playing", leaveNow: "Leave now", retry: "Retry saving", unsaved: "This activity has not been confirmed as saved.", connection: "The activity data is still available here. Check the connection, then retry saving." };
   useCatalog();
   const game = getCatalogGameById(gameId);
   const [started, setStarted] = useState(false);
@@ -254,7 +257,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   if (!game) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-foreground">Game not found</p>
+        <p className="text-foreground">{copy.notFound}</p>
       </div>
     );
   }
@@ -300,15 +303,15 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
             ))}
           </div>
           <div className="mb-6 rounded-2xl border border-border bg-card p-4 text-left">
-            <p className="mb-3 text-sm font-black uppercase tracking-[0.18em] text-primary">Your plan</p>
+            <p className="mb-3 text-sm font-black uppercase tracking-[0.18em] text-primary">{copy.yourPlan}</p>
             <div className="space-y-2 text-sm text-muted-foreground">
               <p>What you will do — {game.description}</p>
-              <p>Approximate length — about {game.estimatedMinutes} minutes</p>
-              <p>Support level — {supportLevelLabel}. Extra help: {(game.autismSupports || []).join(", ")}</p>
-              <p>What success looks like — {successMarkers.join(", ")}</p>
-              <p>How to pause or stop — press Exit at any time.</p>
+              <p>{copy.approxLength} — about {game.estimatedMinutes} minutes</p>
+              <p>{copy.supportLevel} — {supportLevelLabel}. {copy.extraHelp}: {(game.autismSupports || []).join(", ")}</p>
+              <p>{copy.success} — {successMarkers.join(", ")}</p>
+              <p>{copy.pause} — press {copy.exit} at any time.</p>
               <p>{AAC_POSITIONING.responseModesLine}</p>
-              <p>Caregiver — a grown-up plays alongside your child.</p>
+              <p>{copy.caregiver} — {copy.grownUp}</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-3 justify-center">
@@ -390,8 +393,8 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
 
         {completionError ? (
           <div role="alert" className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-lg rounded-2xl border border-destructive/40 bg-card p-4 text-center shadow-xl">
-            <p className="font-semibold text-foreground">This activity has not been confirmed as saved.</p>
-            <p className="mt-1 text-sm text-muted-foreground">The activity data is still available here. Check the connection, then retry saving.</p>
+            <p className="font-semibold text-foreground">{copy.unsaved}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{copy.connection}</p>
             <button
               onClick={() => void persistCompletion()}
               className="mt-3 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground"
@@ -426,8 +429,8 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
       {quitVisible ? (
         <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 px-4 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-center shadow-2xl">
-            <h2 className="font-display text-xl font-bold text-foreground">Leave this game?</h2>
-            <p className="mt-2 text-sm text-muted-foreground">This round will not be saved, and that is okay.</p>
+            <h2 className="font-display text-xl font-bold text-foreground">{copy.leaveGame}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">{copy.notSaved}</p>
             <div className="mt-5 flex flex-col gap-3">
               <button
                 onClick={() => setQuitVisible(false)}
