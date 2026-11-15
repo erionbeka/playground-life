@@ -60,10 +60,13 @@ describe("Sound Memory evidence", () => {
 
     let injectedError = false;
     for (let round = 0; round < 4; round += 1) {
-      await advance(2000);
       const heading = screen.getByText(/Melody \d+ of 4/).textContent || "";
       const noteCount = Number(heading.match(/· (\d+) notes/)?.[1]);
       expect(noteCount).toBeGreaterThan(0);
+      // The melody is played once every 600ms, after a 500ms lead-in.
+      // Longer later rounds need more than the fixed 2-second delay.
+      await advance(500 + noteCount * 600 + 100);
+      expect(screen.getByText(/Your turn/)).toBeInTheDocument();
 
       if (!injectedError) {
         fireEvent.click(screen.getByRole("button", { name: "bell 2" }));
@@ -76,15 +79,15 @@ describe("Sound Memory evidence", () => {
 
     expect(onComplete).toHaveBeenCalledTimes(1);
     const metrics = onComplete.mock.calls[0][2];
-    expect(onComplete.mock.calls[0][0]).toBe(90);
+    expect(onComplete.mock.calls[0][0]).toBe(92);
     expect(metrics).toEqual(expect.objectContaining({
-      trials: 10,
-      correctTrials: 9,
+      trials: 12,
+      correctTrials: 11,
       errors: 1,
-      accuracy: 90,
+      accuracy: 92,
     }));
-    expect(metrics.trace.trials).toHaveLength(10);
-    expect(metrics.trace.trials.filter((trial: { correct: boolean }) => trial.correct)).toHaveLength(9);
+    expect(metrics.trace.trials).toHaveLength(12);
+    expect(metrics.trace.trials.filter((trial: { correct: boolean }) => trial.correct)).toHaveLength(11);
     expect(metrics.trace.trials.filter((trial: { correct: boolean }) => !trial.correct)).toHaveLength(1);
   });
 });
