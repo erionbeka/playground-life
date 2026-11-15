@@ -155,7 +155,8 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
       positionIndex: options.findIndex((entry) => entry.label === option.label),
       choiceCount: options.length,
       options: options.map((entry) => entry.label),
-      prompted: false,
+      prompted: instructionReplayed,
+      promptLevel: instructionReplayed ? "model" : "independent",
     });
     transitionLockedRef.current = true;
     setTransitionPending(true);
