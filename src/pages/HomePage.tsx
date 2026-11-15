@@ -68,15 +68,15 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     palsSub: "Each character represents a skill or idea children explore through play.",
     whoFor: "A shared approach, across settings",
     faqTitle: "Frequently asked questions",
-    contact: "Contact us for a demo",
-    contactBody: "Want to see Playground Life in action before you commit? Book a demo of the product with our team.",
+    contact: "Contact us for a demonstration",
+    contactBody: "Would you like to learn more about Playground Life? Contact our team to arrange a product demonstration.",
     emailLabel: "Demo requests & questions:",
     email: "bekaerion@gmail.com",
     ready: "Ready to play?",
     readyBody: "Open the app to continue to your workspace.",
     aboutUs: "About us",
-    teamRoleCeo: "CEO & Co-founder",
-    teamRoleBusinessLead: "Co-founder & Business Lead",
+    teamRoleCeo: "Founder · Product & Technology",
+    teamRoleBusinessLead: "Co-founder · Product & Partnerships",
     teamBioErion:
       "Erion Beka is the founder of Playground Life and leads its technical direction, platform architecture, and product development. His work focuses on building a reliable, accessible system for structured activities across home and clinical settings.",
     teamBioIlirjana:
@@ -101,15 +101,15 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     palsSub: "Secili personazh përfaqëson një aftësi ose koncept që fëmijët e zbulojnë përmes lojës.",
     whoFor: "Mbështetje e koordinuar, në çdo mjedis",
     faqTitle: "Pyetje të shpeshta",
-    contact: "Kontaktoni ne për demo",
+    contact: "Na kontaktoni për prezantim",
     contactBody: "Dëshironi ta njihni më nga afër platformën? Na kontaktoni për të caktuar një prezantim.",
     emailLabel: "Kërkesa demo & pyetje:",
     email: "bekaerion@gmail.com",
     ready: "Gati për të luajtur?",
     readyBody: "Hapeni aplikacionin për të vazhduar në hapësirën tuaj të punës.",
     aboutUs: "Rreth nesh",
-    teamRoleCeo: "CEO & Co-fondues",
-    teamRoleBusinessLead: "Co-fondues & Drejtuesja e Biznesit",
+    teamRoleCeo: "Themelues · Produkt dhe teknologji",
+    teamRoleBusinessLead: "Bashkëthemeluese · Produkt dhe partneritete",
     teamBioErion:
       "Erion Beka është themelues i Playground Life dhe udhëheq drejtimin teknik, arkitekturën dhe zhvillimin e platformës. Puna e tij përqendrohet në ndërtimin e një sistemi të qëndrueshëm dhe të qasshëm, që mbështet aktivitetet e strukturuara në shtëpi dhe në mjediset klinike.",
     teamBioIlirjana:
@@ -261,7 +261,7 @@ export default function HomePage() {
       >
         {stats.map((stat) => (
           <div
-            key={stat.label}
+            key={stat.labelKey}
             className="rounded-2xl border border-white/50 bg-card/92 sm:bg-card/85 p-4 text-center shadow-sm sm:backdrop-blur-sm sm:p-5"
           >
             <div className="font-display text-2xl font-extrabold text-primary sm:text-3xl">{stat.value}</div>
@@ -456,7 +456,7 @@ export default function HomePage() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-40px" }}
               transition={{ duration: 0.55, delay: index * 0.06, ease: EASE }}
-              className="flex w-[calc(50%-0.625rem)] flex-col items-center rounded-2xl border border-white/50 bg-card/92 sm:bg-card/85 p-4 text-center shadow-sm sm:backdrop-blur-sm sm:w-[calc(33.333%-0.833rem)] sm:p-5 lg:w-[calc(20%-1rem)]"
+              className="flex w-full max-w-[440px] flex-col items-center rounded-2xl border border-white/50 bg-card/92 p-6 text-center shadow-sm sm:bg-card/85 sm:backdrop-blur-sm sm:p-7"
             >
               <div className="relative">
                 <div
