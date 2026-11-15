@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useApp } from "@/context/AppContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { categoryMeta, GameCategory, Difficulty } from "@/data/games";
 import { useCatalog } from "@/lib/customCatalog";
 import { motion, AnimatePresence } from "framer-motion";
@@ -9,6 +10,8 @@ const categories = Object.entries(categoryMeta) as [GameCategory, typeof categor
 
 export default function ClinicSession() {
   const { children, createAssignment } = useApp();
+  const { lang } = useLanguage();
+  const copy = lang === "sq" ? { title: "Aktivitetet në klinikë", intro: "Cakto aktivitete individuale ose me shumë pjesëmarrës për seancat në klinikë.", selectChildren: "Zgjedhi fëmijët", age: "Mosha", done: "U krye", difficulty: "Vështirësia", mode: "Mënyra", solo: "Individuale", multiplayer: "Me shumë pjesëmarrës", notes: "Shënime për seancën", notesPlaceholder: "Qëllimet, dinamika e grupit...", selected: "të zgjedhur", children: "fëmijë", games: "lojëra", start: "Fillo seancën në klinikë", created: "Seanca në klinikë u krijua!", allMultiplayer: "Të gjitha lojërat me shumë pjesëmarrës", allGames: "Të gjitha lojërat" } : { title: "Clinic Classwork", intro: "Assign solo or multiplayer activities for in-clinic sessions", selectChildren: "Select Children", age: "Age", done: "Done", difficulty: "Difficulty", mode: "Mode", solo: "Solo", multiplayer: "Multiplayer", notes: "Session Notes", notesPlaceholder: "Goals, group dynamics...", selected: "selected", children: "children", games: "games", start: "Start Clinic Session", created: "Classwork session created!", allMultiplayer: "All Multiplayer", allGames: "All Games" };
   const catalog = useCatalog();
   const [selectedChildren, setSelectedChildren] = useState<string[]>([]);
   const [selectedGames, setSelectedGames] = useState<string[]>([]);
@@ -58,13 +61,13 @@ export default function ClinicSession() {
 
   return (
     <div>
-      <h2 className="font-display text-lg font-bold text-foreground mb-2">Clinic Classwork</h2>
-      <p className="text-sm text-muted-foreground mb-6">Assign solo or multiplayer activities for in-clinic sessions</p>
+      <h2 className="font-display text-lg font-bold text-foreground mb-2" >{copy.title}</h2>
+      <p className="text-sm text-muted-foreground mb-6">{copy.intro}</p>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="space-y-4">
           <div>
-            <label className="text-sm font-semibold text-foreground block mb-2">Select Children</label>
+            <label className="text-sm font-semibold text-foreground block mb-2">{copy.selectChildren}</label>
             <div className="space-y-2">
               {children.map((c) => (
                 <button
@@ -79,45 +82,45 @@ export default function ClinicSession() {
                   <span className="text-2xl">{c.avatar}</span>
                   <div className="text-left">
                     <p className="font-bold text-sm text-foreground">{c.name}</p>
-                    <p className="text-xs text-muted-foreground">Age {c.age}</p>
+                    <p className="text-xs text-muted-foreground">{copy.age} {c.age}</p>
                   </div>
-                  {selectedChildren.includes(c.id) && <span className="ml-auto text-primary">Done</span>}
+                  {selectedChildren.includes(c.id) && <span className="ml-auto text-primary" >{copy.done}</span>}
                 </button>
               ))}
             </div>
           </div>
 
           <div>
-            <label className="text-sm font-semibold text-foreground block mb-1">Difficulty</label>
+            <label className="text-sm font-semibold text-foreground block mb-1">{copy.difficulty}</label>
             <div className="flex gap-2">
               {(["easy", "medium", "hard"] as Difficulty[]).map((d) => (
                 <button key={d} onClick={() => setDifficulty(d)} className={`px-4 py-2 rounded-lg text-sm font-semibold capitalize touch-target transition-colors ${difficulty === d ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-                  {d}
+                  {lang === "sq" ? ({ easy: "E lehtë", medium: "Mesatare", hard: "E vështirë" }[d]) : d}
                 </button>
               ))}
             </div>
           </div>
 
           <div>
-            <label className="text-sm font-semibold text-foreground block mb-1">Mode</label>
+            <label className="text-sm font-semibold text-foreground block mb-1">{copy.mode}</label>
             <div className="flex gap-2">
               <button onClick={() => setMode("single")} className={`px-4 py-2 rounded-lg text-sm font-semibold touch-target transition-colors ${mode === "single" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-                Solo
+                {copy.solo}
               </button>
               <button onClick={() => setMode("multiplayer")} className={`px-4 py-2 rounded-lg text-sm font-semibold touch-target transition-colors ${mode === "multiplayer" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-                Multiplayer
+                {copy.multiplayer}
               </button>
             </div>
           </div>
 
           <div>
-            <label className="text-sm font-semibold text-foreground block mb-1">Session Notes</label>
-            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground resize-none" placeholder="Goals, group dynamics..." />
+            <label className="text-sm font-semibold text-foreground block mb-1">{copy.notes}</label>
+            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground resize-none" placeholder={copy.notesPlaceholder} />
           </div>
 
           <div className="bg-muted rounded-xl p-4">
             <p className="text-sm font-semibold text-foreground mb-1">
-              {selectedChildren.length} children - {selectedGames.length} games
+              {selectedChildren.length} {copy.children} · {selectedGames.length} {copy.games}
             </p>
             <div className="flex flex-wrap gap-1">
               {selectedGames.map((id) => {
@@ -136,7 +139,7 @@ export default function ClinicSession() {
             disabled={selectedChildren.length === 0 || selectedGames.length === 0}
             className="w-full bg-primary text-primary-foreground py-3 rounded-xl font-display font-bold text-base touch-target disabled:opacity-50 transition-opacity"
           >
-            Start Clinic Session ({selectedChildren.length} kids, {selectedGames.length} games)
+            {copy.start} ({selectedChildren.length} {copy.children}, {selectedGames.length} {copy.games})
           </button>
 
           <AnimatePresence>
@@ -151,7 +154,7 @@ export default function ClinicSession() {
         <div className="lg:col-span-2">
           <div className="flex gap-2 flex-wrap mb-4">
             <button onClick={() => setFilterCategory("all")} className={`px-3 py-1.5 rounded-full text-xs font-semibold touch-target transition-colors ${filterCategory === "all" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-              {mode === "multiplayer" ? "All Multiplayer" : "All Games"}
+              {mode === "multiplayer" ? copy.allMultiplayer : copy.allGames}
             </button>
             {categories.map(([key, meta]) => {
               const count = availableGames.filter((g) => g.category === key).length;

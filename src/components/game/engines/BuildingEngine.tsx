@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 import { GameConfig } from "@/data/games";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import LearningLabel from "../LearningLabel";
@@ -66,6 +67,8 @@ export function getBuildPieceOptions(config: ShapeBuildConfig, template: string[
 }
 
 export default function BuildingEngine({ game, onInteraction, onComplete }: Props) {
+  const { lang } = useLanguage();
+  const sq = lang === "sq";
   const config = game.config as ShapeBuildConfig;
   const { difficulty, supportLevel, readinessStage } = getAdaptiveGameConfig(game);
   const template = useMemo(
@@ -90,6 +93,7 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
   const [feedback, setFeedback] = useState<"idle" | "try-again" | "placed">("idle");
   const { playCelebrationSound } = useGameAudio();
 
+  const pieceLabel = (label: string) => sq ? ({ "Wall Block": "Bllok muri", "Roof Peak": "Kulm çatie", "Support Pillar": "Shtyllë mbështetëse", "Round Stone": "Gur i rrumbullakët", Tree: "Pemë", "Star Topper": "Yll dekorues", "Castle Spire": "Kullë kështjelle", "Window Pane": "Dritare", Gem: "Gur i çmuar", Door: "Derë", Bookstack: "Grumbull librash", Wave: "Valë", Fish: "Peshk", Tile: "Pllakë", Plant: "Bimë", Vehicle: "Automjet" }[label] || label) : label;
   const nextExpected = template[placed.length];
 
   const handleSelectPiece = (piece: string) => {
@@ -119,19 +123,19 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
       </div>
 
       <div className="mb-5 rounded-3xl bg-card border border-border p-5 text-center shadow-md">
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">Spatial Construction & Model Matching</p>
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">{sq ? "Ndërtim hapësinor dhe përputhje me modelin" : "Spatial Construction & Model Matching"}</p>
         <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">{objective}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Step {Math.min(placed.length + 1, template.length)} of {template.length} — Choose a piece to continue building.
+          {sq ? `Hapi ${Math.min(placed.length + 1, template.length)} nga ${template.length} — Zgjedhe një pjesë për të vazhduar ndërtimin.` : `Step ${Math.min(placed.length + 1, template.length)} of ${template.length} — Choose a piece to continue building.`}
         </p>
         <p role="status" aria-live="polite" className="mt-2 min-h-6 text-sm font-semibold text-primary">
-          {feedback === "try-again" ? "Not that piece yet. You can try another one." : feedback === "placed" ? "Nice placing! Keep building." : "Take your time. You can choose when you are ready."}
+          {feedback === "try-again" ? (sq ? "Kjo pjesë nuk është e duhura ende. Provo një tjetër." : "Not that piece yet. You can try another one.") : feedback === "placed" ? (sq ? "Shumë mirë! Vazhdo ndërtimin." : "Nice placing! Keep building.") : (sq ? "Merre kohën tënde. Zgjedh kur të jesh gati." : "Take your time. You can choose when you are ready.")}
         </p>
       </div>
 
       {/* Model Blueprint Preview */}
       <div className="mb-6 rounded-3xl border-2 border-dashed border-primary/30 bg-primary/5 p-5 text-center">
-        <p className="text-xs font-bold uppercase tracking-wider text-primary mb-2">📋 Blueprint Target: {modelLabel}</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-primary mb-2">📋 {sq ? "Modeli për t’u ndërtuar:" : "Blueprint Target:"} {modelLabel}</p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           {template.map((piece, index) => {
             const visual = pieceVisuals[piece] || { emoji: "🧱", label: piece, bg: "bg-amber-100 text-amber-900 border-amber-300" };
@@ -141,7 +145,7 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
                 <div className={`flex h-14 w-14 items-center justify-center rounded-2xl border-2 text-2xl shadow-sm ${visual.bg}`}>
                   {revealBlueprint ? visual.emoji : "?"}
                 </div>
-                <span className="mt-1 text-[10px] font-bold text-muted-foreground">Part {index + 1}</span>
+                <span className="mt-1 text-[10px] font-bold text-muted-foreground">{sq ? `Pjesa ${index + 1}` : `Part ${index + 1}`}</span>
               </div>
             );
           })}
@@ -167,13 +171,13 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
               }`}
             >
               <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-                {isFilled ? "✓ Placed" : isCurrent ? "⭐ Build Here" : "Locked"}
+                {isFilled ? (sq ? "✓ Vendosur" : "✓ Placed") : isCurrent ? (sq ? "⭐ Ndërto këtu" : "⭐ Build Here") : (sq ? "E bllokuar" : "Locked")}
               </p>
               <div className="my-2 flex h-16 items-center justify-center text-4xl">
                 {isFilled || supportLevel === "high" || difficulty === "easy" ? visual.emoji : "❓"}
               </div>
               <p className="text-xs font-bold text-foreground">
-                {isFilled ? visual.label : isCurrent ? "Active Step" : `Step ${index + 1}`}
+                {isFilled ? pieceLabel(visual.label) : isCurrent ? (sq ? "Hapi aktiv" : "Active Step") : (sq ? `Hapi ${index + 1}` : `Step ${index + 1}`)}
               </p>
             </div>
           );
@@ -182,7 +186,7 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
 
       {/* Interactive Piece Selection Tray */}
       <div className="rounded-3xl border border-border bg-card p-5 shadow-lg">
-        <p className="mb-3 text-sm font-bold text-foreground">Tap the correct building piece from your tray:</p>
+        <p className="mb-3 text-sm font-bold text-foreground">{sq ? "Preke pjesën e duhur të ndërtimit nga shiriti më poshtë:" : "Tap the correct building piece from your tray:"}</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {pieceOptions.map((piece, index) => {
             const visual = pieceVisuals[piece] || { emoji: "🧱", label: piece, bg: "bg-amber-100 text-amber-900 border-amber-300" };
@@ -194,14 +198,14 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
                 className={`touch-target flex flex-col items-center justify-center rounded-3xl border-2 p-5 transition-all hover:scale-105 active:scale-95 shadow-sm ${visual.bg}`}
               >
                 <span className="text-4xl mb-1">{visual.emoji}</span>
-                <span className="text-xs font-extrabold">{visual.label}</span>
+                <span className="text-xs font-extrabold">{pieceLabel(visual.label)}</span>
               </button>
             );
           })}
         </div>
         <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
-          <span>Mistakes to correct: {mistakes}</span>
-          <span className="font-semibold text-primary">Interactive block placement active</span>
+          <span>{sq ? "Gabime për t’u korrigjuar:" : "Mistakes to correct:"} {mistakes}</span>
+          <span className="font-semibold text-primary">{sq ? "Vendosja e pjesëve është aktive" : "Interactive block placement active"}</span>
         </div>
       </div>
     </div>

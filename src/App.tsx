@@ -8,6 +8,8 @@ import { ApiAppProvider } from "@/context/ApiAppProvider";
 import BlobBackground from "@/components/BlobBackground";
 import ApiStatusBanner from "@/components/ApiStatusBanner";
 import BackButtonHandler from "@/components/BackButtonHandler";
+import { LanguageProvider } from "@/context/LanguageContext";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 const Index = lazy(() => import("./pages/Index.tsx"));
 const RoleSelector = lazy(() => import("@/components/RoleSelector"));
@@ -26,18 +28,22 @@ const App = () => {
   const isDevLab = import.meta.env.DEV && /\/dev\/lab\/?$/.test(window.location.pathname);
   if (isDevLab) {
     return (
-      <Suspense fallback={<div className="flex min-h-screen items-center justify-center" aria-busy="true" aria-label="Loading" />}>
-        <GameLab />
-      </Suspense>
+      <LanguageProvider>
+        <Suspense fallback={<div className="flex min-h-screen items-center justify-center" aria-busy="true" aria-label="Loading" />}>
+          <GameLab />
+        </Suspense>
+      </LanguageProvider>
     );
   }
 
   return (
+  <LanguageProvider>
   <QueryClientProvider client={queryClient}>
     <ApiAppProvider>
       <TooltipProvider>
         <div className="relative min-h-screen overflow-x-clip bg-background">
           <BlobBackground />
+          <LanguageSwitcher />
           <ApiStatusBanner />
           <div className="relative z-10 min-h-screen">
             <Toaster />
@@ -67,6 +73,7 @@ const App = () => {
       </TooltipProvider>
     </ApiAppProvider>
   </QueryClientProvider>
+  </LanguageProvider>
   );
 };
 

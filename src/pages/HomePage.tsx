@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { ChevronDown, Heart, HeartHandshake, Hospital, Stethoscope } from "lucide-react";
-import { useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 import BlobCritter from "@/components/home/BlobCritter";
 import type { CritterMood, CritterShape } from "@/components/home/BlobCritter";
 import TermsModal from "@/components/TermsModal";
@@ -18,17 +18,17 @@ const heroCritter = {
 };
 
 const pals: { shape: CritterShape; color: string; blush: string; caption: string; sub: string; mood: CritterMood }[] = [
-  { shape: "cat", color: "hsl(199 60% 52%)", blush: "hsl(10 70% 75%)", caption: "Play", sub: "192 guided activities across matching, sequencing, emotions & more", mood: "play" },
-  { shape: "frog", color: "hsl(142 40% 58%)", blush: "hsl(10 70% 75%)", caption: "Grow", sub: "Explainable personalization that meets each child exactly where they are", mood: "grow" },
-  { shape: "bunny", color: "hsl(260 40% 72%)", blush: "hsl(25 80% 70%)", caption: "Communicate", sub: "AAC-enabled play — speak, point, symbol, switch, dwell or tap", mood: "communicate" },
-  { shape: "bear", color: "hsl(25 80% 65%)", blush: "hsl(10 70% 78%)", caption: "Connect", sub: "A simple loop between therapist goals and family play at home", mood: "connect" },
-  { shape: "bird", color: "hsl(45 90% 62%)", blush: "hsl(10 70% 75%)", caption: "Feel safe", sub: "Sensory-friendly by default — calm mode, no timers, no failures", mood: "safe" },
+  { shape: "cat", color: "hsl(199 60% 52%)", blush: "hsl(10 70% 75%)", captionKey: "palPlay", subKey: "palPlaySub", mood: "play" },
+  { shape: "frog", color: "hsl(142 40% 58%)", blush: "hsl(10 70% 75%)", captionKey: "palGrow", subKey: "palGrowSub", mood: "grow" },
+  { shape: "bunny", color: "hsl(260 40% 72%)", blush: "hsl(25 80% 70%)", captionKey: "palCommunicate", subKey: "palCommunicateSub", mood: "communicate" },
+  { shape: "bear", color: "hsl(25 80% 65%)", blush: "hsl(10 70% 78%)", captionKey: "palConnect", subKey: "palConnectSub", mood: "connect" },
+  { shape: "bird", color: "hsl(45 90% 62%)", blush: "hsl(10 70% 75%)", captionKey: "palSafe", subKey: "palSafeSub", mood: "safe" },
 ];
 
 const audiences = [
-  { icon: "stethoscope", title: "Therapists", body: "Assign homework & classwork, tune games per child, approve progression, and review outcome reports." },
-  { icon: "family", title: "Families", body: "See today's session, play together at home, and send results straight back to the care team." },
-  { icon: "clinic", title: "Clinics", body: "Manage staff access, family onboarding, caseloads, and audit activity — clinic-ready from day one." },
+  { icon: "stethoscope", titleKey: "audienceTherapists", bodyKey: "audienceTherapistsBody" },
+  { icon: "family", titleKey: "audienceFamilies", bodyKey: "audienceFamiliesBody" },
+  { icon: "clinic", titleKey: "audienceClinics", bodyKey: "audienceClinicsBody" },
 ];
 
 const audienceIcons = {
@@ -65,6 +65,15 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     whatWeDoBody:
       "Playground Life connects structured play activities with the everyday work of therapists and families. Children engage with games selected around their abilities and support needs. The platform records interactions during play and presents the available results clearly, helping therapists review participation, identify where support may be useful, and plan next steps together with families.",
     pals: "Meet the play pals",
+    palPlay: "Play", palPlaySub: "192 guided activities for matching, sequences, emotions and much more.",
+    palGrow: "Grow", palGrowSub: "Activities adapt to each child’s abilities, pace and support needs.",
+    palCommunicate: "Communicate", palCommunicateSub: "AAC-supported play: communicate through words, symbols, switches, pointing or touch.",
+    palConnect: "Connect", palConnectSub: "Bringing therapy goals and everyday family play closer together.",
+    palSafe: "Feel safe", palSafeSub: "A calmer experience, with no countdowns and no penalty for taking a break.",
+    audienceTherapists: "Therapists", audienceTherapistsBody: "Assign activities, adapt support for each child, follow progress and review session results.",
+    audienceFamilies: "Families", audienceFamiliesBody: "See assigned activities, play together at home and share the results with the care team.",
+    audienceClinics: "Clinics", audienceClinicsBody: "Coordinate teams, family access and caseloads in one clinic workspace.",
+    meetTeam: "Meet the team", meetTeamSub: "The people building Playground Life and shaping how it supports children, families and professionals.",
     palsSub: "Each character represents a skill or idea children explore through play.",
     whoFor: "A shared approach, across settings",
     faqTitle: "Frequently asked questions",
@@ -97,7 +106,16 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     whatWeDo: "Çfarë bëjmë",
     whatWeDoBody:
       "Playground Life lidh aktivitetet e strukturuara përmes lojës me punën e përditshme të terapistëve dhe familjeve. Fëmijët angazhohen në lojëra të përzgjedhura sipas aftësive dhe nevojave të tyre për mbështetje. Platforma regjistron ndërveprimet gjatë lojës dhe i paraqet rezultatet në mënyrë të qartë, duke i ndihmuar terapistët të vlerësojnë pjesëmarrjen, të kuptojnë se ku nevojitet mbështetje dhe të planifikojnë hapat e ardhshëm së bashku me familjen.",
-    pals: "Njihuni me shokët e lojës",
+    pals: "Njihuni me personazhet e lojës",
+    palPlay: "Luaj", palPlaySub: "192 aktivitete të udhëhequra për përputhje, renditje, emocione e shumë më tepër.",
+    palGrow: "Zhvillohu", palGrowSub: "Aktivitetet përshtaten me aftësitë, ritmin dhe nevojat e secilit fëmijë.",
+    palCommunicate: "Komuniko", palCommunicateSub: "Lojë me mbështetje AAC: komunikim me fjalë, simbole, ndërprerës, tregim ose prekje.",
+    palConnect: "Lidhu", palConnectSub: "Afrojmë qëllimet e terapisë me lojën dhe përditshmërinë e familjes.",
+    palSafe: "Ndihu i sigurt", palSafeSub: "Përvojë më e qetë, pa numërim mbrapsht dhe pa penalizim kur bëhet pushim.",
+    audienceTherapists: "Terapistët", audienceTherapistsBody: "Caktojnë aktivitete, përshtatin mbështetjen për secilin fëmijë, përcjellin përparimin dhe shqyrtojnë rezultatet.",
+    audienceFamilies: "Familjet", audienceFamiliesBody: "Shohin aktivitetet e caktuara, luajnë së bashku në shtëpi dhe ndajnë rezultatet me ekipin profesional.",
+    audienceClinics: "Klinikat", audienceClinicsBody: "Koordinojnë ekipin, qasjen e familjeve dhe rastet klinike në një hapësirë të vetme pune.",
+    meetTeam: "Njihuni me ekipin", meetTeamSub: "Njerëzit që po e zhvillojnë Playground Life dhe po kujdesen që platforma t’u shërbejë fëmijëve, familjeve dhe profesionistëve.",
     palsSub: "Secili personazh përfaqëson një aftësi ose koncept që fëmijët e zbulojnë përmes lojës.",
     whoFor: "Mbështetje e koordinuar, në çdo mjedis",
     faqTitle: "Pyetje të shpeshta",
@@ -176,7 +194,7 @@ const FAQ: Record<Lang, { q: string; a: string }[]> = {
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const [lang, setLang] = useState<Lang>("en");
+  const { lang } = useLanguage();
 
   const t = (key: string) => TEXTS[lang][key] || key;
 
@@ -194,12 +212,6 @@ export default function HomePage() {
       >
         <span className="font-display text-lg font-extrabold text-foreground">Playground Life</span>
         <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-end sm:gap-3">
-          <button
-            onClick={() => setLang(lang === "en" ? "sq" : "en")}
-            className="touch-target inline-flex items-center justify-center rounded-full border border-border px-3 py-1 text-xs font-bold capitalize transition hover:bg-accent"
-          >
-            {lang === "en" ? "SQ" : "EN"}
-          </button>
           <a
             href={`mailto:${t("email")}`}
             className="touch-target inline-flex items-center justify-center rounded-full border border-border px-3 py-1 text-xs font-bold transition hover:bg-accent/10"
@@ -297,7 +309,7 @@ export default function HomePage() {
         <div className="mt-8 flex flex-wrap items-stretch justify-center gap-4 sm:gap-5">
           {pals.map((pal, index) => (
             <motion.div
-              key={pal.caption}
+              key={t(pal.captionKey)}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, delay: 0.35 + index * 0.08, ease: EASE }}
@@ -310,10 +322,10 @@ export default function HomePage() {
                 size={110}
                 phase={index * 1.3}
                 mood={pal.mood}
-                label={`${pal.caption} blob pal`}
+                label={`${t(pal.captionKey)} blob pal`}
               />
-              <h3 className="mt-2 font-display text-base font-bold text-foreground">{pal.caption}</h3>
-              <p className="mt-1 text-xs leading-snug text-muted-foreground">{pal.sub}</p>
+              <h3 className="mt-2 font-display text-base font-bold text-foreground">{t(pal.captionKey)}</h3>
+              <p className="mt-1 text-xs leading-snug text-muted-foreground">{t(pal.subKey)}</p>
             </motion.div>
           ))}
         </div>
@@ -332,7 +344,7 @@ export default function HomePage() {
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
           {audiences.map((audience, index) => (
             <motion.div
-              key={audience.title}
+              key={t(audience.titleKey)}
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, delay: 0.45 + index * 0.08, ease: EASE }}
@@ -344,8 +356,8 @@ export default function HomePage() {
                   return <Icon size={24} strokeWidth={2} aria-hidden="true" />;
                 })()}
               </div>
-              <h3 className="font-display text-lg font-bold text-foreground">{audience.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{audience.body}</p>
+              <h3 className="font-display text-lg font-bold text-foreground">{t(audience.titleKey)}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t(audience.bodyKey)}</p>
             </motion.div>
           ))}
         </div>
@@ -362,18 +374,12 @@ export default function HomePage() {
             {t("contact")}
           </h2>
         </motion.div>
-        <div className="mt-8 rounded-3xl border border-white/50 bg-card/92 sm:bg-card/85 p-6 shadow-sm sm:backdrop-blur-sm sm:p-10 sm:flex sm:items-center sm:justify-between">
-          <div className="text-center sm:text-left">
+        <div className="mt-8 rounded-3xl border border-white/50 bg-card/92 p-6 shadow-sm sm:bg-card/85 sm:p-10">
+          <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
             <h3 className="font-display text-lg font-bold text-foreground sm:text-xl">{t("contactBody")}</h3>
             <p className="mt-2 text-sm text-muted-foreground sm:text-base">{t("emailLabel")}</p>
-            <p className="mt-1 font-mono text-sm font-bold text-primary">{t("email")}</p>
+            <a href={`mailto:${t("email")}`} className="mt-2 inline-flex min-h-11 items-center justify-center rounded-xl bg-primary/10 px-5 py-2 font-mono text-sm font-bold text-primary underline-offset-4 hover:underline">{t("email")}</a>
           </div>
-          <button
-            onClick={() => navigate("/enter")}
-            className="mt-6 hidden sm:mt-0 sm:block rounded-2xl bg-primary px-7 py-3 text-base font-bold text-primary-foreground shadow-lg transition-transform hover:scale-105 active:scale-95"
-          >
-            {t("openApp")}
-          </button>
         </div>
       </section>
 
@@ -445,8 +451,9 @@ export default function HomePage() {
           className="text-center"
         >
           <h2 id="about-heading" className="font-display text-2xl font-extrabold text-foreground sm:text-3xl">
-            {t("aboutUs")}
+            {t("meetTeam")}
           </h2>
+          <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">{t("meetTeamSub")}</p>
         </motion.div>
         <div className="mt-10 flex flex-wrap justify-center gap-5">
           {team.map((member, index) => (

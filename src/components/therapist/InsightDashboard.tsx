@@ -5,6 +5,7 @@ import {
 import { consistencyScore, latencyProfile, learningCurve } from "@/lib/science";
 import { domainSummary, domainTrajectory, startTierForDomains } from "@/lib/childModel";
 import type { SessionTrace } from "@/lib/gameAnalytics";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface ResultPoint {
   completedAt: string;
@@ -44,6 +45,7 @@ function Gauge({ value }: { value: number }) {
 }
 
 function LatencyHistogram({ trace }: { trace: SessionTrace }) {
+  const { lang } = useLanguage();
   const latencies = trace.trials.filter((t) => t.correct).map((t) => t.latencyMs);
   if (latencies.length < 3) return null;
 
@@ -63,7 +65,7 @@ function LatencyHistogram({ trace }: { trace: SessionTrace }) {
   return (
     <div>
       <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-        Response time spread · median {profile.median < 1000 ? `${profile.median}ms` : `${(profile.median / 1000).toFixed(1)}s`} · {profile.band}
+        {lang === "sq" ? "Shpërndarja e kohës së përgjigjes · mesatarja" : "Response time spread · median"} {profile.median < 1000 ? `${profile.median}ms` : `${(profile.median / 1000).toFixed(1)}s`} · {profile.band}
       </p>
       <div className="mt-2 flex h-20 items-end gap-1">
         {buckets.map((bucket, index) => (
@@ -71,13 +73,14 @@ function LatencyHistogram({ trace }: { trace: SessionTrace }) {
         ))}
       </div>
       {profile.outliers > 0 ? (
-        <p className="mt-1 text-[10px] text-muted-foreground">{profile.outliers} unusually slow response{profile.outliers === 1 ? "" : "s"} outside the normal range.</p>
+        <p className="mt-1 text-[10px] text-muted-foreground">{lang === "sq" ? `${profile.outliers} përgjigje jashtëzakonisht të ngadalta jashtë intervalit të zakonshëm.` : `${profile.outliers} unusually slow response${profile.outliers === 1 ? "" : "s"} outside the normal range.`}</p>
       ) : null}
     </div>
   );
 }
 
 export default function InsightDashboard({ results, traces, childId }: { results: ResultPoint[]; traces?: SessionTrace[]; childId?: string }) {
+  const { lang } = useLanguage();
   const curve = useMemo(() => learningCurve(results), [results]);
   const latestIndependence = [...results]
     .reverse()
@@ -95,18 +98,18 @@ export default function InsightDashboard({ results, traces, childId }: { results
 
   return (
     <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-sky-50/60 to-indigo-50/50 p-4">
-      <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Insight Dashboard</p>
+      <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">{lang === "sq" ? "Paneli i njohurive" : "Insight Dashboard"}</p>
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Learning curve · recorded independence per session</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{lang === "sq" ? "Kurba e të nxënit · pavarësia e regjistruar për seancë" : "Learning curve · recorded independence per session"}</p>
           <ResponsiveContainer width="100%" height={150}>
             <LineChart data={curve.points}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(100,116,139,0.18)" />
               <XAxis dataKey="x" tick={{ fontSize: 10 }} />
               <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} />
               <Tooltip contentStyle={{ fontSize: 12, borderRadius: 12 }} />
-              <Line type="monotone" dataKey="y" name="Independence %" stroke="#4daace" strokeWidth={2.5} dot={{ r: 3 }} />
+              <Line type="monotone" dataKey="y" name={lang === "sq" ? "Pavarësia %" : "Independence %"} stroke="#4daace" strokeWidth={2.5} dot={{ r: 3 }} />
               {curve.regression ? (
                 <Line
                   type="linear"
@@ -126,10 +129,10 @@ export default function InsightDashboard({ results, traces, childId }: { results
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-4 text-center">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Latest recorded independence</p>
-          <div className="mt-1 text-foreground">{latestIndependence !== null ? <Gauge value={latestIndependence} /> : <p className="text-sm text-muted-foreground">No scored independence trials recorded yet</p>}</div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{lang === "sq" ? "Pavarësia e fundit e regjistruar" : "Latest recorded independence"}</p>
+          <div className="mt-1 text-foreground">{latestIndependence !== null ? <Gauge value={latestIndependence} /> : <p className="text-sm text-muted-foreground">{lang === "sq" ? "Ende nuk janë regjistruar prova me rezultat për pavarësinë" : "No scored independence trials recorded yet"}</p>}</div>
           {consistency > 0 ? (
-            <p className="mt-1 text-xs text-muted-foreground">Best correct streak: {Math.round(consistency * 100)}% of trials in a row</p>
+            <p className="mt-1 text-xs text-muted-foreground">{lang === "sq" ? "Seria më e mirë e përgjigjeve të sakta:" : "Best correct streak:"} {Math.round(consistency * 100)}% {lang === "sq" ? "e provave radhazi" : "of trials in a row"}</p>
           ) : null}
         </div>
 
@@ -141,7 +144,7 @@ export default function InsightDashboard({ results, traces, childId }: { results
 
         {domains.length > 0 ? (
           <div className="rounded-2xl border border-border bg-card p-4 md:col-span-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Ability by domain (model estimate)</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{lang === "sq" ? "Aftësitë sipas fushës (vlerësim i modelit)" : "Ability by domain (model estimate)"}</p>
             <div className="mt-2 space-y-1.5">
               {domains.map((entry) => {
                 const history = childId ? domainTrajectory(childId, entry.domain) : [];
@@ -174,7 +177,7 @@ export default function InsightDashboard({ results, traces, childId }: { results
             </div>
             {startTier ? (
               <p className="mt-2 text-xs font-semibold text-primary">
-                Model recommends starting new sessions at <span className="capitalize">{startTier}</span> difficulty.
+                {lang === "sq" ? "Modeli rekomandon që seancat e reja të fillojnë me vështirësi" : "Model recommends starting new sessions at"} <span className="capitalize">{startTier}</span> {lang === "sq" ? "." : "difficulty."}
               </p>
             ) : null}
           </div>

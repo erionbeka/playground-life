@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { GameConfig } from "@/data/games";
+import { useLanguage } from "@/context/LanguageContext";
 import { shuffleItems } from "@/lib/shuffle";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import { speak } from "@/lib/speech";
@@ -58,6 +59,11 @@ const SITUATION_BANK: Situation[] = [
 ];
 
 export default function SituationFeelingsEngine({ game, onInteraction, onComplete }: Props) {
+  const { lang } = useLanguage();
+  const sqFeelings: Record<string, string> = { happy: "I/e lumtur", sad: "I/e mërzitur", angry: "I/e zemëruar", surprised: "I/e befasuar", scared: "I/e frikësuar", calm: "I/e qetë" };
+  const sqStories: Record<string, string> = { "You get a shiny new toy!": "Merr një lodër të re e me shkëlqim!", "Your ice cream falls on the ground.": "Akullorja të bie në tokë.", "A balloon pops loudly out of nowhere.": "Një balonë pëlcet papritur me zhurmë.", "Someone knocks over your tower on purpose.": "Dikush ta rrëzon kullën me qëllim.", "Your friend shares their snack with you.": "Shoku ose shoqja ta ndan ushqimin me ty.", "Your favourite balloon flies away.": "Balona jote e preferuar fluturon larg.", "Thunder booms very close to the window.": "Dëgjohet një bubullimë e fortë afër dritares.", "You are wrapped in a warm blanket.": "Je mbështjellë me një batanije të ngrohtë.", "The lights go out suddenly.": "Dritat fiken papritur.", "A big dog barks right next to you.": "Një qen i madh leh pranë teje.", "You wait your turn patiently and then it is your turn!": "Pret me durim dhe pastaj vjen radha jote!", "Someone grabs your snack without asking.": "Dikush ta merr ushqimin pa të pyetur." };
+  const feelingText = (key: string) => lang === "sq" ? (sqFeelings[key] || key) : FEELINGS[key]?.label || key;
+  const storyText = (value: string) => lang === "sq" ? (sqStories[value] || value) : value;
   const { difficulty, supportLevel } = getAdaptiveGameConfig(game);
   const adaptive = useAdaptiveSupport({ baseDelay: 5500 });
 
@@ -103,9 +109,9 @@ export default function SituationFeelingsEngine({ game, onInteraction, onComplet
   useEffect(() => {
     if (!round) return;
     setWrongPicks([]);
-    speak(`${round.text} How would you feel?`);
+    speak(lang === "sq" ? `${sqStories[round.text] || round.text} Si do të ndiheshe?` : `${round.text} How would you feel?`);
     rec.mark();
-  }, [rec, round]);
+  }, [rec, round, lang]);
 
   if (!round) return null;
 
@@ -130,7 +136,7 @@ export default function SituationFeelingsEngine({ game, onInteraction, onComplet
       setCombo(comboRef.current);
       playHitSound(comboRef.current);
       fireBurst(50, 42, feeling.emoji);
-      speak(`Yes! You would feel ${feeling.label.toLowerCase()}.`);
+      speak(lang === "sq" ? `Po! Do të ndiheshe ${feelingText(key).toLowerCase()}.` : `Yes! You would feel ${feeling.label.toLowerCase()}.`);
       const nextRound = roundIndex + 1;
       if (nextRound >= rounds.length) {
         if (completedRef.current) return;
@@ -166,14 +172,14 @@ export default function SituationFeelingsEngine({ game, onInteraction, onComplet
     setWrongPicks((current) => [...current, pickKey]);
     wobble();
     playMissSound();
-    speak(`That is feeling ${feeling.label.toLowerCase()}. How would YOU feel?`);
+    speak(lang === "sq" ? `Kjo ndjenjë është ${feelingText(key).toLowerCase()}. Si do të ndiheshe TI?` : `That is feeling ${feeling.label.toLowerCase()}. How would YOU feel?`);
   };
 
   return (
     <div className="mx-auto max-w-lg">
       <LearningLabel game={game} />
       <div className="mb-3 rounded-2xl bg-muted/70 p-3 text-center">
-        <p className="text-xs font-black uppercase tracking-[0.2em] text-primary">How Do They Feel?</p>
+        <p className="text-xs font-black uppercase tracking-[0.2em] text-primary">{lang === "sq" ? "Si ndihen?" : "How Do They Feel?"}</p>
       </div>
 
       <div ref={boardRef} className="relative rounded-[2rem] border border-border bg-gradient-to-br from-emerald-50/80 to-sky-50/70 p-6 shadow-sm">
@@ -185,7 +191,7 @@ export default function SituationFeelingsEngine({ game, onInteraction, onComplet
 
         <motion.div layout className="mx-auto mb-5 w-fit rounded-3xl border border-border bg-card p-5 text-center shadow-sm">
           <span aria-hidden="true" className="block text-5xl">{round.cue}</span>
-          <p className="mt-3 max-w-xs font-display text-lg font-bold leading-snug text-foreground">{round.text}</p>
+          <p className="mt-3 max-w-xs font-display text-lg font-bold leading-snug text-foreground">{storyText(round.text)}</p>
         </motion.div>
 
         <motion.div animate={controls} className={`grid gap-3 ${optionKeys.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
@@ -198,7 +204,7 @@ export default function SituationFeelingsEngine({ game, onInteraction, onComplet
                 key={key}
                 onClick={() => handlePick(key)}
                 disabled={dimmed}
-                aria-label={feeling.label}
+                aria-label={feelingText(key)}
                 className={`touch-target rounded-3xl border-2 bg-card p-3 shadow-sm transition-colors ${
                   hintVisible && key === round.answer && !dimmed
                     ? "animate-pulse border-amber-400 ring-4 ring-amber-300/60"
@@ -208,14 +214,14 @@ export default function SituationFeelingsEngine({ game, onInteraction, onComplet
                 }`}
               >
                 <span aria-hidden="true" className="block text-5xl">{feeling.emoji}</span>
-                <span className="mt-1 block text-xs font-black uppercase tracking-wide text-muted-foreground">{feeling.label}</span>
+                <span className="mt-1 block text-xs font-black uppercase tracking-wide text-muted-foreground">{feelingText(key)}</span>
               </button>
             );
           })}
           <BurstLayer bursts={bursts} />
         </motion.div>
 
-        <p className="mt-4 text-center text-xs text-muted-foreground">Pick the face that matches the story.</p>
+        <p className="mt-4 text-center text-xs text-muted-foreground">{lang === "sq" ? "Zgjedhe fytyrën që përputhet me tregimin." : "Pick the face that matches the story."}</p>
       </div>
     </div>
   );

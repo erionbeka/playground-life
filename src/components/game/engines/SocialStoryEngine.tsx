@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { GameConfig } from "@/data/games";
+import { useLanguage } from "@/context/LanguageContext";
 import { speak } from "@/lib/speech";
 import LearningLabel from "../LearningLabel";
 import RoundProgress from "../RoundProgress";
@@ -22,6 +23,37 @@ interface StoryScenario {
     correct: boolean;
     feedback: string;
   }[];
+}
+
+const SQ_SOCIAL_COPY: Record<string, string> = {
+  "Sharing at Play": "Ndarja gjatë lojës",
+  "Blob wants to play with the red fire truck, but Sam is already holding it. What should Blob do?": "Blob dëshiron të luajë me kamionin e kuq të zjarrfikësve, por Sam po e mban në dorë. Çfarë mund të bëjë Blob?",
+  "Ask politely: 'Can I have a turn when you're done?'": "Pyet me mirësjellje: “A mund ta kem radhën kur të përfundosh?”",
+  "Great job! Asking politely is a kind and successful choice.": "Shumë mirë! Të kërkosh me mirësjellje është zgjedhje e mirë.",
+  "Grab the toy away": "Ia merr lodrën nga dora",
+  "That might upset Sam. Let's try asking with words instead.": "Kjo mund ta mërzisë Sam-in. Provojmë t’ia kërkojmë me fjalë.",
+  "Find another fun toy to play with together": "Gjeni një lodër tjetër argëtuese për të luajtur së bashku",
+  "Wonderful teamwork! Playing together is super fun.": "Bashkëpunim i mrekullueshëm! Të luash së bashku është shumë argëtuese.",
+  "Waiting Patiently": "Pritja me durim",
+  "Blob is standing in line for the slide, but there are two friends ahead. What should Blob do?": "Blob po pret në radhë për rrëshqitëse, por para tij janë edhe dy shokë. Çfarë mund të bëjë Blob?",
+  "Count slowly and wait for the turn": "Numëro ngadalë dhe prit radhën",
+  "Awesome patience! Taking turns keeps games safe and fun.": "Sa durim i mirë! Kur presim radhën, loja mbetet e sigurt dhe argëtuese.",
+  "Push ahead in line": "Shtyhet përpara në radhë",
+  "Everyone gets a turn if we wait patiently in line.": "Secili e ka radhën e vet kur presim me durim.",
+  "Cheer for friends going down the slide": "Inkurajoji shokët që rrëshqasin",
+  "So kind! Cheering for friends makes everyone happy.": "Sa gjest i mirë! Kur i inkurajojmë shokët, të gjithë ndihen mirë.",
+  "Handling Changes": "Përballimi i ndryshimeve",
+  "It is time to clean up blocks and go outside, but Blob wants to keep building. What should Blob do?": "Është koha t’i mbledhim kubat dhe të dalim jashtë, por Blob dëshiron të vazhdojë ndërtimin. Çfarë mund të bëjë Blob?",
+  "Take a deep breath and help clean up": "Merr frymë thellë dhe ndihmo në mbledhje",
+  "Fantastic self-control! Outside play awaits us.": "Shumë mirë që u përmbajte! Loja jashtë po na pret.",
+  "Throw the blocks on the floor": "I hedh kubat në dysheme",
+  "Throwing toys isn't safe. Let's take a calm breath together.": "Nuk është e sigurt t’i hedhim lodrat. Të marrim frymë qetë së bashku.",
+  "Ask: 'Can we build this again tomorrow?'": "Pyet: “A mund ta ndërtojmë përsëri nesër?”",
+  "Great problem-solving! Planning ahead makes transitions easy.": "Zgjidhje shumë e mirë! Kur planifikojmë paraprakisht, kalimi në aktivitetin tjetër bëhet më i lehtë.",
+  "Blob's Social Adventure": "Aventura shoqërore e Blob-it"
+};
+function socialText(value: string, lang: "en" | "sq"): string {
+  return lang === "sq" ? SQ_SOCIAL_COPY[value] || value : value;
 }
 
 const SOCIAL_SCENARIOS: StoryScenario[] = [
@@ -58,6 +90,7 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
 ];
 
 export default function SocialStoryEngine({ game, onInteraction, onComplete }: Props) {
+  const { lang } = useLanguage();
   const scenarios = useMemo(() => {
     const custom = game.config.scenarios as StoryScenario[] | undefined;
     return custom && custom.length > 0 ? custom : SOCIAL_SCENARIOS;
@@ -116,8 +149,8 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
       <div className="mb-6 rounded-3xl bg-card border border-border p-6 text-center shadow-lg relative overflow-hidden">
         <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-primary/10 blur-2xl pointer-events-none"></div>
         <span className="text-6xl mb-3 block">{currentScenario.emoji}</span>
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">Blob's Social Adventure</p>
-        <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">{currentScenario.title}</h2>
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">{socialText("Blob's Social Adventure", lang)}</p>
+        <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">{socialText(currentScenario.title, lang)}</h2>
         <p className="mt-3 text-base font-semibold text-foreground/90 bg-muted/60 p-4 rounded-2xl border border-border/60">
           {currentScenario.situation}
         </p>
@@ -151,7 +184,7 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
               className={`w-full touch-target flex items-center gap-4 rounded-3xl border-2 p-5 text-left transition-all shadow-sm ${btnStyle}`}
             >
               <span className="text-3xl flex-shrink-0">{choice.emoji}</span>
-              <span className="text-base font-bold text-foreground flex-grow">{choice.text}</span>
+              <span className="text-base font-bold text-foreground flex-grow">{socialText(choice.text, lang)}</span>
             </button>
           );
         })}

@@ -1,3 +1,4 @@
+import { useLanguage } from "@/context/LanguageContext";
 import { useEffect, useMemo, useState } from "react";
 import { productionApi } from "@/lib/productionApi";
 import {
@@ -33,7 +34,7 @@ function EngineContentFields({ game, update }: { game: AuthoredGame; update: (pa
       <div className="space-y-3">
         {items.map((value, index) => (
           <label key={index} className="block">
-            <span className="mb-1 block text-sm font-semibold">Pair list</span>
+            <span className="mb-1 block text-sm font-semibold">{t("Pair list", "Lista e çifteve")}</span>
             <input
               aria-label="pair list"
               value={value}
@@ -59,7 +60,7 @@ function EngineContentFields({ game, update }: { game: AuthoredGame; update: (pa
         {categories.map((category, index) => (
           <div key={index} className="grid gap-3">
             <label className="block">
-              <span className="mb-1 block text-sm font-semibold">Category</span>
+              <span className="mb-1 block text-sm font-semibold">{t("Category", "Kategoria")}</span>
               <input
                 aria-label="category"
                 value={category}
@@ -76,7 +77,7 @@ function EngineContentFields({ game, update }: { game: AuthoredGame; update: (pa
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-sm font-semibold">Items (one per line)</span>
+              <span className="mb-1 block text-sm font-semibold">{t("Items (one per line)", "Artikujt (një për rresht)")}</span>
               <textarea
                 aria-label="category items"
                 rows={4}
@@ -97,7 +98,7 @@ function EngineContentFields({ game, update }: { game: AuthoredGame; update: (pa
     return (
       <div className="space-y-3">
         <label className="block">
-          <span className="mb-1 block text-sm font-semibold">Items (one per line)</span>
+          <span className="mb-1 block text-sm font-semibold">{t("Items (one per line)", "Artikujt (një për rresht)")}</span>
           <textarea
             aria-label="items"
             rows={4}
@@ -107,7 +108,7 @@ function EngineContentFields({ game, update }: { game: AuthoredGame; update: (pa
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm font-semibold">Correct items (one per line)</span>
+          <span className="mb-1 block text-sm font-semibold">{t("Correct items (one per line)", "Artikujt e saktë (një për rresht)")}</span>
           <textarea
             aria-label="correct items"
             rows={3}
@@ -117,7 +118,7 @@ function EngineContentFields({ game, update }: { game: AuthoredGame; update: (pa
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm font-semibold">Target</span>
+          <span className="mb-1 block text-sm font-semibold">{t("Target", "Objektivi")}</span>
           <input
             aria-label="target"
             value={typeof game.config.target === "string" ? game.config.target : ""}
@@ -135,7 +136,7 @@ function EngineContentFields({ game, update }: { game: AuthoredGame; update: (pa
     return (
       <div className="space-y-3">
         <label className="block">
-          <span className="mb-1 block text-sm font-semibold">Card items (one per line)</span>
+          <span className="mb-1 block text-sm font-semibold">{t("Card items (one per line)", "Artikujt e kartelave (një për rresht)")}</span>
           <textarea
             aria-label="card items"
             rows={4}
@@ -158,7 +159,7 @@ function EngineContentFields({ game, update }: { game: AuthoredGame; update: (pa
         {rows.map((scenario, index) => (
           <div key={index} className="grid gap-3">
             <label className="block">
-              <span className="mb-1 block text-sm font-semibold">Situation</span>
+              <span className="mb-1 block text-sm font-semibold">{t("Situation", "Situata")}</span>
               <input
                 aria-label="situation"
                 value={scenario.situation || ""}
@@ -167,7 +168,7 @@ function EngineContentFields({ game, update }: { game: AuthoredGame; update: (pa
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-sm font-semibold">Request</span>
+              <span className="mb-1 block text-sm font-semibold">{t("Request", "Kërkesa")}</span>
               <input
                 aria-label="request"
                 value={scenario.request || ""}
@@ -176,7 +177,7 @@ function EngineContentFields({ game, update }: { game: AuthoredGame; update: (pa
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-sm font-semibold">Options (comma separated)</span>
+              <span className="mb-1 block text-sm font-semibold">{t("Options (comma separated)", "Opsionet (të ndara me presje)")}</span>
               <input
                 aria-label="options"
                 value={(scenario.options || []).map((option) => option.label || "").join(", ")}
@@ -198,7 +199,7 @@ function EngineContentFields({ game, update }: { game: AuthoredGame; update: (pa
   return (
     <div className="space-y-3">
       <label className="block">
-        <span className="mb-1 block text-sm font-semibold">Set items (one per line)</span>
+        <span className="mb-1 block text-sm font-semibold">{t("Set items (one per line)", "Artikujt e grupit (një për rresht)")}</span>
         <textarea
           aria-label="set items"
           rows={4}
@@ -208,7 +209,7 @@ function EngineContentFields({ game, update }: { game: AuthoredGame; update: (pa
         />
       </label>
       <label className="block">
-        <span className="mb-1 block text-sm font-semibold">Odd item index</span>
+        <span className="mb-1 block text-sm font-semibold">{t("Odd item index", "Pozicioni i artikullit ndryshe")}</span>
         <input
           aria-label="odd item index"
           type="number"
@@ -255,6 +256,8 @@ function CreateReviewButtons({
 }
 
 export default function GameAuthoring() {
+  const { lang } = useLanguage();
+  const t = (en: string, sq: string) => lang === "sq" ? sq : en;
   const [drafts, setDrafts] = useState<DraftRow[]>([]);
   const [editing, setEditing] = useState<AuthoredGame | null>(null);
   const [viewingDraft, setViewingDraft] = useState<DraftRow | null>(null);
@@ -394,8 +397,8 @@ export default function GameAuthoring() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="font-display text-lg font-bold text-foreground">Create games</h2>
-          <p className="text-sm text-muted-foreground">Build a game from scratch, then send it to a clinic admin for approval.</p>
+          <h2 className="font-display text-lg font-bold text-foreground">{t("Create games", "Krijo lojëra")}</h2>
+          <p className="text-sm text-muted-foreground">{t("Build a game from scratch, then send it to a clinic admin for approval.", "Krijo një lojë nga fillimi dhe dërgoja administratorit të klinikës për miratim.")}</p>
         </div>
         <button
           onClick={() => { setEditing(emptyGame); setStep(1); setOriginConfirmed(false); setSubmitNotice(""); }}
@@ -410,7 +413,7 @@ export default function GameAuthoring() {
       {viewingDraft ? (
         <div className="rounded-2xl border border-border bg-card p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="font-display text-sm font-bold text-foreground">Draft preview</h3>
+            <h3 className="font-display text-sm font-bold text-foreground">{t("Draft preview", "Parapamja e draftit")}</h3>
             <button onClick={() => setViewingDraft(null)} className="rounded-xl border border-border px-3 py-2 text-sm font-semibold touch-target">
               Close
             </button>
@@ -443,20 +446,20 @@ export default function GameAuthoring() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="block sm:col-span-2">
                 <label className="block">
-                  <span className="mb-1 block text-sm font-semibold">Game name</span>
+                  <span className="mb-1 block text-sm font-semibold">{t("Game name", "Emri i lojës")}</span>
                   <input aria-label="title" value={editing.title} maxLength={60}
                     onChange={(e) => update({ title: e.target.value })}
                     className="h-11 w-full rounded-xl border border-border bg-background px-3" />
                 </label>
               </div>
               <label className="block">
-                <span className="mb-1 block text-sm font-semibold">Emoji</span>
+                <span className="mb-1 block text-sm font-semibold">{t("Emoji", "Emoji")}</span>
                 <input aria-label="emoji" value={editing.emoji} maxLength={2}
                   onChange={(e) => update({ emoji: e.target.value })}
                   className="h-11 w-full rounded-xl border border-border bg-background px-3" />
               </label>
               <label className="block">
-                <span className="mb-1 block text-sm font-semibold">Engine</span>
+                <span className="mb-1 block text-sm font-semibold">{t("Engine", "Motori i lojës")}</span>
                 <select aria-label="engine" value={editing.engine}
                   onChange={(e) => update({ engine: e.target.value as AuthoredEngine, config: {} })}
                   className="h-11 w-full rounded-xl border border-border bg-background px-3">
@@ -466,36 +469,36 @@ export default function GameAuthoring() {
                 </select>
               </label>
               <label className="block sm:col-span-2">
-                <span className="mb-1 block text-sm font-semibold">Description</span>
+                <span className="mb-1 block text-sm font-semibold">{t("Description", "Përshkrimi")}</span>
                 <textarea aria-label="description" value={editing.description} maxLength={240}
                   onChange={(e) => update({ description: e.target.value })}
                   className="w-full rounded-xl border border-border bg-background px-3 py-2" rows={3} />
               </label>
               <label className="block">
-                <span className="mb-1 block text-sm font-semibold">Difficulty</span>
+                <span className="mb-1 block text-sm font-semibold">{t("Difficulty", "Vështirësia")}</span>
                 <select aria-label="difficulty" value={editing.difficulty}
                   onChange={(e) => update({ difficulty: e.target.value as AuthoredGame["difficulty"] })}
                   className="h-11 w-full rounded-xl border border-border bg-background px-3">
-                  <option value="easy">Easy</option>
-                  <option value="medium">Medium</option>
-                  <option value="hard">Hard</option>
+                  <option value="easy">{t("Easy", "E lehtë")}</option>
+                  <option value="medium">{t("Medium", "Mesatare")}</option>
+                  <option value="hard">{t("Hard", "E vështirë")}</option>
                 </select>
               </label>
               <label className="block">
-                <span className="mb-1 block text-sm font-semibold">Learning goal</span>
+                <span className="mb-1 block text-sm font-semibold">{t("Learning goal", "Qëllimi i të nxënit")}</span>
                 <input aria-label="learning goal" value={editing.learningGoal} maxLength={140}
                   onChange={(e) => update({ learningGoal: e.target.value })}
                   className="h-11 w-full rounded-xl border border-border bg-background px-3" />
               </label>
               <label className="block sm:col-span-2">
-                <span className="mb-1 block text-sm font-semibold">Success criteria (one per line)</span>
+                <span className="mb-1 block text-sm font-semibold">{t("Success criteria (one per line)", "Kriteret e suksesit (një për rresht)")}</span>
                 <textarea aria-label="success criteria"
                   value={editing.successCriteria.join("\n")}
                   onChange={(e) => update({ successCriteria: e.target.value.split("\n").filter(Boolean).slice(0, 3) })}
                   className="w-full rounded-xl border border-border bg-background px-3 py-2" rows={3} />
               </label>
               <label className="block sm:col-span-2">
-                <span className="mb-1 block text-sm font-semibold">Skills (comma separated)</span>
+                <span className="mb-1 block text-sm font-semibold">{t("Skills (comma separated)", "Aftësitë (të ndara me presje)")}</span>
                 <input aria-label="skills" value={editing.skills.join(", ")}
                   onChange={(e) => update({ skills: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })}
                   className="h-11 w-full rounded-xl border border-border bg-background px-3" />
@@ -512,7 +515,7 @@ export default function GameAuthoring() {
             <EngineContentFields game={editing} update={update} />
           ) : (
             <div className="space-y-4">
-              <h3 className="font-display text-sm font-bold text-foreground">Review games</h3>
+              <h3 className="font-display text-sm font-bold text-foreground">{t("Review games", "Shqyrto lojërat")}</h3>
               <div className="rounded-xl border border-border bg-background/40 p-3">
                 <GamePreview game={authoredGameToGameConfig({ ...editing, id: "preview-id", status: "approved", createdAt: new Date().toISOString() })} />
               </div>
@@ -534,7 +537,7 @@ export default function GameAuthoring() {
                   </p>
                 ) : null}
                 {!originConfirmed ? (
-                  <p className="mt-2 text-sm text-destructive">Confirm the origin of this game before submitting it for review.</p>
+                  <p className="mt-2 text-sm text-destructive">{t("Confirm the origin of this game before submitting it for review.", "Konfirmo prejardhjen e kësaj loje para se ta dërgosh për shqyrtim.")}</p>
                 ) : null}
               </div>
             </div>

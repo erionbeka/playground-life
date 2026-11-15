@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import type { SessionTrace, TrialRecord } from "@/lib/gameAnalytics";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
   trace: SessionTrace;
@@ -19,9 +20,10 @@ function emojiLead(option: string): string {
 }
 
 function LatencyChart({ trials }: { trials: TrialRecord[] }) {
+  const { lang } = useLanguage();
   const correct = trials.filter((t) => t.correct);
   if (correct.length < 2) {
-    return <p className="text-xs text-muted-foreground">Needs at least two correct answers to chart speed.</p>;
+    return <p className="text-xs text-muted-foreground">{lang === "sq" ? "Nevojiten së paku dy përgjigje të sakta për ta paraqitur shpejtësinë." : "Needs at least two correct answers to chart speed."}</p>;
   }
   const max = Math.max(...correct.map((t) => t.latencyMs), 100);
   const width = 280;
@@ -42,12 +44,13 @@ function LatencyChart({ trials }: { trials: TrialRecord[] }) {
 }
 
 function PositionHeatmap({ trials }: { trials: TrialRecord[] }) {
+  const { lang } = useLanguage();
   const positioned = trials.filter((t) => t.positionIndex >= 0 && t.choiceCount >= 2);
 
   const columns = [
-    { key: "left", label: "Left", taps: 0, correct: 0 },
-    { key: "middle", label: "Middle", taps: 0, correct: 0 },
-    { key: "right", label: "Right", taps: 0, correct: 0 },
+    { key: "left", label: lang === "sq" ? "Majtas" : "Left", taps: 0, correct: 0 },
+    { key: "middle", label: lang === "sq" ? "Në mes" : "Middle", taps: 0, correct: 0 },
+    { key: "right", label: lang === "sq" ? "Djathtas" : "Right", taps: 0, correct: 0 },
   ].map((column) => {
     const matches = positioned.filter((t) =>
       column.key === "left"
@@ -72,10 +75,10 @@ function PositionHeatmap({ trials }: { trials: TrialRecord[] }) {
   return (
     <div>
       <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-        Where they answered · {total} choice{total === 1 ? "" : "s"}
+        {lang === "sq" ? "Ku u përgjigj ·" : "Where they answered ·"} {total} {lang === "sq" ? "zgjedhje" : total === 1 ? "choice" : "choices"}
       </p>
       {total === 0 ? (
-        <p className="mt-2 text-xs text-muted-foreground">No positioned choices in this session.</p>
+        <p className="mt-2 text-xs text-muted-foreground">{lang === "sq" ? "Nuk ka zgjedhje me pozicion të regjistruara në këtë seancë." : "No positioned choices in this session."}</p>
       ) : (
         <>
           <div className="mt-2 flex gap-3">
@@ -91,13 +94,13 @@ function PositionHeatmap({ trials }: { trials: TrialRecord[] }) {
                     {Math.round(share * 100)}%
                   </div>
                   <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{column.label}</p>
-                  <p className="text-[10px] text-muted-foreground">{accuracy}% right</p>
+                  <p className="text-[10px] text-muted-foreground">{accuracy}% {lang === "sq" ? "saktë" : "right"}</p>
                 </div>
               );
             })}
           </div>
           {sideDominance >= 0.7 ? (
-            <p className="mt-2 text-[11px] font-semibold text-amber-700">⚠ One side dominates — rotate layouts next session.</p>
+            <p className="mt-2 text-[11px] font-semibold text-amber-700">{lang === "sq" ? "⚠ Mbizotëron njëra anë — ndërroji pozicionet në seancën e ardhshme." : "⚠ One side dominates — rotate layouts next session."}</p>
           ) : null}
         </>
       )}
@@ -106,15 +109,16 @@ function PositionHeatmap({ trials }: { trials: TrialRecord[] }) {
 }
 
 function TapFieldMap({ trials }: { trials: TrialRecord[] }) {
+  const { lang } = useLanguage();
   const withCoords = trials.filter((t) => typeof t.x === "number" && typeof t.y === "number");
 
   return (
     <div>
       <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-        Touch map · {withCoords.length} field touches
+        {lang === "sq" ? "Harta e prekjeve ·" : "Touch map ·"} {withCoords.length} {lang === "sq" ? "prekje në fushë" : "field touches"}
       </p>
       {withCoords.length === 0 ? (
-        <p className="mt-2 text-xs text-muted-foreground">Touch-map data comes from tap-challenge games.</p>
+        <p className="mt-2 text-xs text-muted-foreground">{lang === "sq" ? "Të dhënat e hartës së prekjeve vijnë nga lojërat me sfida me prekje." : "Touch-map data comes from tap-challenge games."}</p>
       ) : (
         (() => {
           const cells = new Map<string, { hits: number; total: number }>();
@@ -153,6 +157,7 @@ function TapFieldMap({ trials }: { trials: TrialRecord[] }) {
 }
 
 export default function TraceInspector({ trace }: Props) {
+  const { lang } = useLanguage();
   const [view, setView] = useState<View>("replay");
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -176,15 +181,15 @@ export default function TraceInspector({ trace }: Props) {
   }, [playing, cursor, trials]);
 
   const views: { key: View; label: string }[] = [
-    { key: "replay", label: "▶ Replay" },
-    { key: "maps", label: "◉ Maps" },
-    { key: "speed", label: "⚡ Speed" },
+    { key: "replay", label: lang === "sq" ? "▶ Riluaj" : "▶ Replay" },
+    { key: "maps", label: lang === "sq" ? "◉ Hartat" : "◉ Maps" },
+    { key: "speed", label: lang === "sq" ? "⚡ Shpejtësia" : "⚡ Speed" },
   ];
 
   return (
     <div className="rounded-2xl border border-primary/25 bg-gradient-to-br from-sky-50/70 to-indigo-50/50 p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="font-display text-sm font-bold text-foreground">Session replay & maps</p>
+        <p className="font-display text-sm font-bold text-foreground">{lang === "sq" ? "Riluajtja e seancës dhe hartat" : "Session replay & maps"}</p>
         <div className="flex gap-1 rounded-full bg-muted p-1">
           {views.map((entry) => (
             <button
@@ -203,7 +208,7 @@ export default function TraceInspector({ trace }: Props) {
 
       {view === "replay" ? (
         trials.length === 0 ? (
-          <p className="py-4 text-sm text-muted-foreground">This session recorded exploration only — no scored trials to replay.</p>
+          <p className="py-4 text-sm text-muted-foreground">{lang === "sq" ? "Në këtë seancë është regjistruar vetëm eksplorimi — nuk ka prova me rezultat për t’u riluajtur." : "This session recorded exploration only — no scored trials to replay."}</p>
         ) : (
           <>
             <div className="flex items-center gap-3">
@@ -213,7 +218,7 @@ export default function TraceInspector({ trace }: Props) {
                   setPlaying(!playing);
                 }}
                 className="touch-target grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground shadow disabled:opacity-40"
-                aria-label={playing ? "Pause replay" : "Play replay"}
+                aria-label={lang === "sq" ? (playing ? "Ndalo riluajtjen" : "Riluaj") : (playing ? "Pause replay" : "Play replay")}
               >
                 {playing ? "❚❚" : "▶"}
               </button>
@@ -224,7 +229,7 @@ export default function TraceInspector({ trace }: Props) {
                 value={cursor}
                 onChange={(event) => setCursor(Number(event.target.value))}
                 className="w-full accent-primary"
-                aria-label="Replay position"
+                aria-label={lang === "sq" ? "Pozicioni i riluajtjes" : "Replay position"}
               />
               <span className="w-16 shrink-0 text-right text-xs font-bold text-muted-foreground">
                 {cursor}/{trials.length}
@@ -238,7 +243,7 @@ export default function TraceInspector({ trace }: Props) {
                     {current.correct ? "✓" : "✕"}
                   </span>
                   <p className="text-sm font-bold text-foreground">{current.stimulus}</p>
-                  {current.prompted ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">prompted</span> : null}
+                  {current.prompted ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">{lang === "sq" ? "me ndihmë" : "prompted"}</span> : null}
                   <span className="ml-auto text-xs font-bold text-blue-600">{fmt(current.latencyMs)}</span>
                 </div>
 
@@ -265,7 +270,7 @@ export default function TraceInspector({ trace }: Props) {
                   </div>
                 ) : null}
                 {current.x !== undefined ? (
-                  <p className="mt-1 text-[11px] text-muted-foreground">Touched at {current.x}%, {current.y}%.</p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">{lang === "sq" ? "Prekur në" : "Touched at"} {current.x}%, {current.y}%.</p>
                 ) : null}
               </motion.div>
             ) : null}
@@ -278,9 +283,9 @@ export default function TraceInspector({ trace }: Props) {
           <PositionHeatmap trials={trials} />
           <TapFieldMap trials={trials} />
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">In-session events</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{lang === "sq" ? "Ngjarjet gjatë seancës" : "In-session events"}</p>
             {trace.events.length === 0 ? (
-              <p className="mt-1 text-xs text-muted-foreground">None recorded.</p>
+              <p className="mt-1 text-xs text-muted-foreground">{lang === "sq" ? "Nuk ka të regjistruara." : "None recorded."}</p>
             ) : (
               <ul className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">
                 {trace.events.slice(-6).map((event, index) => (
@@ -293,7 +298,7 @@ export default function TraceInspector({ trace }: Props) {
       ) : null}
 
       {view === "speed" ? (
-        trials.some((t) => t.correct) ? <LatencyChart trials={trials} /> : <p className="text-sm text-muted-foreground">No correct trials recorded yet.</p>
+        trials.some((t) => t.correct) ? <LatencyChart trials={trials} /> : <p className="text-sm text-muted-foreground">{lang === "sq" ? "Ende nuk janë regjistruar prova të sakta." : "No correct trials recorded yet."}</p>
       ) : null}
     </div>
   );

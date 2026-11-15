@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { GameConfig } from "@/data/games";
+import { useLanguage } from "@/context/LanguageContext";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import { speak } from "@/lib/speech";
 import { BurstLayer, useBursts } from "../Juice";
@@ -235,6 +236,50 @@ const REQUEST_PACKS: Record<string, RequestScenario[]> = {
   ],
 };
 
+const SQ_REQUEST_TEXT: Record<string, string> = {
+  "It is snack time and you choose what to eat.": "Është koha e zamrës dhe ti zgjedh çfarë të hash.",
+  "You are thirsty and want a drink.": "Ke etje dhe dëshiron të pish diçka.",
+  "You finished your snack and want more.": "E përfundove zamrën dhe dëshiron edhe pak.",
+  "A jar is stuck and you want it open.": "Kavanozi ka ngecur dhe dëshiron ta hapësh.",
+  "Your shoes are too hard to put on.": "E ke të vështirë t’i veshësh këpucët.",
+  "You cannot reach the toy on the shelf.": "Nuk arrin ta marrësh lodrën nga rafti.",
+  "Your cup is empty and you would like another sip.": "Gota jote është bosh dhe dëshiron edhe një gllënjkë.",
+  "You liked the song and want to hear it again.": "Të pëlqeu kënga dhe dëshiron ta dëgjosh përsëri.",
+  "You want one more bubble before lunch.": "Dëshiron edhe një flluskë para drekës.",
+  "Your plate is clean and you are finished eating.": "E përfundove ushqimin dhe pjata jote është bosh.",
+  "You finished the puzzle and are ready to stop.": "E përfundove puzzle-in dhe je gati të ndalosh.",
+  "Bath time is over and you are ready to get out.": "Koha e banjës përfundoi dhe je gati të dalësh.",
+  "Your body feels wiggly and you want a quiet moment.": "Trupi yt ka nevojë për lëvizje dhe dëshiron pak qetësi.",
+  "The music is too loud and you need it quieter.": "Muzika është shumë e zhurmshme dhe dëshiron ta ulësh zërin.",
+  "You want a slow walk in the hallway.": "Dëshiron të ecësh ngadalë në korridor.",
+  "Which color do you choose?": "Cilën ngjyrë e zgjedh?",
+  "Which animal do you choose?": "Cilin kafshë e zgjedh?",
+  "Which activity would you like?": "Cilin aktivitet do?",
+  "I want crackers, please": "Dua biskota të kripura, të lutem", "Apple, please": "Një mollë, të lutem", "Nod for crackers": "Bëj me kokë për biskota",
+  "Water, please": "Ujë, të lutem", "Point to my cup": "Tregoje gotën time", "Drink card, please": "Kartën e pijes, të lutem",
+  "More, please": "Edhe pak, të lutem", "Tap my 'more' card": "Preke kartën “edhe pak”", "Raise my hand": "Ngrije dorën",
+  "Help, please": "Ndihmë, të lutem", "Tap the help card": "Preke kartën e ndihmës", "Hand me the jar": "Ma jep kavanozin", "Sign 'help'": "Bëje shenjën “ndihmë”",
+  "Pull, please": "Tërhiqe, të lutem", "Show my shoe card": "Tregoje kartën e këpucës", "Point to my shoe": "Tregoje këpucën time",
+  "Up there, please": "Atje lart, të lutem", "Use my 'help' card": "Përdore kartën time të ndihmës", "Call me, please": "Më thirr, të lutem",
+  "More juice, please": "Edhe lëng, të lutem", "Slide my cup over": "Shtyje gotën time drejt meje",
+  "Again, please": "Edhe një herë, të lutem", "Nod 'yes' again": "Bëj përsëri me kokë për “po”", "Show my music card": "Tregoje kartën e muzikës",
+  "One more, please": "Edhe një, të lutem", "Hold up one finger": "Ngrije një gisht", "Tap the 'more' card": "Preke kartën “edhe pak”", "Point to the bubbles": "Tregoji flluskat",
+  "All done": "Përfundova", "Push my plate away": "Largoje pjatën time", "Tap my 'all done' card": "Preke kartën “përfundova”",
+  "Finished": "Mbarova", "Cover my eyes": "Mbuloji sytë", "Show my 'all done' card": "Tregoje kartën “përfundova”",
+  "I am done": "Përfundova", "Point to the towel": "Tregoje peshqirin", "Tap my card": "Preke kartën time",
+  "Break, please": "Dua pushim, të lutem", "Show my 'break' card": "Tregoje kartën “pushim”", "Rest my head": "Mbështete kokën", "Tap my shoulder": "Preke shpatullën time",
+  "Quieter, please": "Më qetë, të lutem", "Cover my ears": "Mbuloji veshët", "Point to my ears": "Tregoji veshët e mi",
+  "Walk, please": "Dua të eci, të lutem", "Stand up": "Ngrihu në këmbë", "Show my card": "Tregoje kartën time",
+  "Blue": "E kaltër", "Red": "E kuqe", "Yellow": "E verdhë", "Green": "E gjelbër", "Dog": "Qen", "Cat": "Mace", "Rabbit": "Lepur", "Bird": "Zog", "Bubbles": "Flluska", "Music": "Muzikë", "Blocks": "Kuba", "Drawing": "Vizatim",
+  "Good idea. That works.": "Ide e mirë. Kjo funksionon.", "Thanks for letting me know.": "Faleminderit që ma tregove.", "That is clear. Thank you.": "E kuptova. Faleminderit.",
+  "Any way you ask is okay — no wrong answers, no rush.": "Mund të kërkosh në çfarëdo mënyre — nuk ka përgjigje të gabuara dhe nuk ka nxitim.",
+  "Grow your message": "Zgjeroje mesazhin", "Request practice": "Praktikë për të kërkuar", help: "ndihmë", more: "më shumë", "break": "pushim", "all done": "përfundova"
+};
+function requestText(value: string, lang: "en" | "sq"): string {
+  if (lang !== "sq") return value;
+  return SQ_REQUEST_TEXT[value] || value;
+}
+
 function packForTheme(theme: string): RequestScenario[] {
   const key = theme.toLowerCase();
   if (key.includes("snack")) return REQUEST_PACKS.snack;
@@ -257,6 +302,7 @@ function sentenceCase(value: string) {
 }
 
 export default function ChoiceRequestEngine({ game, onInteraction, onComplete }: Props) {
+  const { lang } = useLanguage();
   const { supportLevel } = getAdaptiveGameConfig(game);
   const theme = String(game.config.theme || "help");
   const scenarios = useMemo(
@@ -289,9 +335,9 @@ export default function ChoiceRequestEngine({ game, onInteraction, onComplete }:
     rec.mark();
     rec.event("scenario_started", scenario.situation);
     if (supportLevel === "high") {
-      speak(`${scenario.situation} You can${scenario.options.length > 1 ? "" : ""} ask or show me.`);
+      speak(lang === "sq" ? `${requestText(scenario.situation, lang)} Mund të kërkosh ose të ma tregosh.` : `${scenario.situation} You can ask or show me.`);
     }
-  }, [rec, scenario, supportLevel]);
+  }, [rec, scenario, supportLevel, lang]);
 
   const handleOption = (option: RequestOption) => {
     onInteraction();
@@ -299,13 +345,13 @@ export default function ChoiceRequestEngine({ game, onInteraction, onComplete }:
     const nextExplored = explored + 1;
     playHitSound(1);
     fireBurst(50, 40, option.emoji);
-    const thank = KIND_THANKS[Math.min(nextExplored - 1, KIND_THANKS.length - 1)];
+    const thank = requestText(KIND_THANKS[Math.min(nextExplored - 1, KIND_THANKS.length - 1)], lang);
     const model = ladder[ladderRungFor(nextExplored)];
-    setFeedback(`${thank} You chose “${option.label}”. You can say or show: “${model}”.`);
+    setFeedback(lang === "sq" ? `${thank} Zgjodhe “${requestText(option.label, lang)}”. Mund të thuash ose të tregosh: “${requestText(model, lang)}”.` : `${thank} You chose “${option.label}”. You can say or show: “${model}”.`);
     const nextSelections = [...selectedOptions, option];
     setSelectedOptions(nextSelections);
     setExplored(nextExplored);
-    speak(`${thank} You chose ${option.label}. You can say or show ${model}.`);
+    speak(lang === "sq" ? `${thank} Zgjodhe ${requestText(option.label, lang)}. Mund të thuash ose të tregosh ${requestText(model, lang)}.` : `${thank} You chose ${option.label}. You can say or show ${model}.`);
 
     window.setTimeout(() => {
       setFeedback(null);
@@ -348,7 +394,7 @@ export default function ChoiceRequestEngine({ game, onInteraction, onComplete }:
     <div className="mx-auto max-w-lg">
       <LearningLabel game={game} />
       <div className="mb-2 text-center">
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">Request practice · {sentenceCase(theme)}</p>
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">{requestText("Request practice", lang)} · {lang === "sq" ? sentenceCase(requestText(theme, lang)) : sentenceCase(theme)}</p>
         <div className="mt-1">
           <RoundProgress current={current} total={activeScenarios.length} />
         </div>
@@ -356,12 +402,12 @@ export default function ChoiceRequestEngine({ game, onInteraction, onComplete }:
 
       <div className="relative mb-4 overflow-hidden rounded-2xl border border-border bg-card p-6">
         <p aria-hidden="true" className="mb-3 text-center text-5xl">{scenario.emoji}</p>
-        <h2 className="text-center font-display text-xl font-bold text-foreground">{scenario.situation}</h2>
+        <h2 className="text-center font-display text-xl font-bold text-foreground">{requestText(scenario.situation, lang)}</h2>
         <p className="mt-2 text-center text-xs text-muted-foreground">
-          Any way you ask is okay — no wrong answers, no rush.
+          {requestText("Any way you ask is okay — no wrong answers, no rush.", lang)}
         </p>
         <div className="mt-3 border-t border-border pt-3">
-          <p className="text-[11px] font-black uppercase tracking-[0.18em] text-muted-foreground">Grow your message</p>
+          <p className="text-[11px] font-black uppercase tracking-[0.18em] text-muted-foreground">{requestText("Grow your message", lang)}</p>
           <ol data-testid="request-ladder" className="mt-2 flex flex-wrap items-center justify-center gap-2">
             {ladder.map((step, index) => (
               <li
@@ -394,11 +440,11 @@ export default function ChoiceRequestEngine({ game, onInteraction, onComplete }:
               whileTap={{ scale: 0.94 }}
               whileHover={{ scale: 1.03 }}
               onClick={() => handleOption(option)}
-              aria-label={`${option.label} request`}
+              aria-label={`${requestText(option.label, lang)} request`}
               className="touch-target flex items-center gap-3 rounded-2xl border-2 border-border bg-card px-4 py-4 text-left shadow-sm transition-colors hover:border-primary"
             >
               <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-muted text-3xl">{option.emoji}</span>
-              <span className="text-sm font-semibold leading-snug text-foreground">{option.label}</span>
+              <span className="text-sm font-semibold leading-snug text-foreground">{requestText(option.label, lang)}</span>
             </motion.button>
           ))}
           <BurstLayer bursts={bursts} />

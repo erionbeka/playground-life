@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { reduceMotionEffects, useReducedMotionMode } from "@/lib/motion";
 import { useSensory } from "@/lib/sensory";
 import type { RewardResult } from "@/lib/rewards";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface CelebrationTheme {
   icon: string;
@@ -23,6 +24,7 @@ interface Props {
 }
 
 export default function CelebrationOverlay({ childName, childAvatar, message, themes, extensionPrompt, saveStatus, onContinue, regionRef }: Props) {
+  const { lang } = useLanguage();
   const reducedMotion = useReducedMotionMode();
   const { calmMode } = useSensory();
   const suppressed = reduceMotionEffects(reducedMotion, calmMode);
@@ -74,21 +76,21 @@ export default function CelebrationOverlay({ childName, childAvatar, message, th
           {childAvatar}
         </div>
 
-        <p className="text-xs font-semibold uppercase tracking-[0.35em] text-white/65">Session Complete</p>
-        <h2 className="mt-2 font-display text-3xl font-extrabold text-white sm:text-4xl">Amazing work, {childName}!</h2>
+        <p className="text-xs font-semibold uppercase tracking-[0.35em] text-white/65">{lang === "sq" ? "Seanca përfundoi" : "Session Complete"}</p>
+        <h2 className="mt-2 font-display text-3xl font-extrabold text-white sm:text-4xl">{lang === "sq" ? `Punë e mrekullueshme, ${childName}!` : `Amazing work, ${childName}!`}</h2>
         <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-white/82 sm:text-base">{message}</p>
         {saveStatus === "queued" ? (
           <p className="mt-3 rounded-xl border border-amber-200/30 bg-amber-200/10 px-3 py-2 text-sm text-amber-100">
-            Saved on this device. Waiting to sync with the clinic.
+            {lang === "sq" ? "U ruajt në këtë pajisje. Në pritje të sinkronizimit me klinikën." : "Saved on this device. Waiting to sync with the clinic."}
           </p>
         ) : (
-          <p className="mt-3 text-xs text-white/60">Activity record saved to the clinic.</p>
+          <p className="mt-3 text-xs text-white/60">{lang === "sq" ? "E dhëna e aktivitetit u ruajt në klinikë." : "Activity record saved to the clinic."}</p>
         )}
 
         <div className="mt-6 rounded-2xl border border-white/12 bg-white/6 p-4 text-left">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/55">Why this matters</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/55">{lang === "sq" ? "Pse ka rëndësi" : "Why this matters"}</p>
           <p className="mt-2 text-sm text-white/75">
-            Each finished activity helps the therapist and family see which skills are getting stronger and when it is time to move up to the next challenge.
+            {lang === "sq" ? "Çdo aktivitet i përfunduar e ndihmon terapistin dhe familjen të shohin cilat aftësi po forcohen dhe kur është koha për sfidën e radhës." : "Each finished activity helps the therapist and family see which skills are getting stronger and when it is time to move up to the next challenge."}
           </p>
         </div>
 
@@ -99,7 +101,7 @@ export default function CelebrationOverlay({ childName, childAvatar, message, th
           >
             <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em] text-white/70">
               <span aria-hidden="true">🌍</span>
-              Take it into the real world
+              {lang === "sq" ? "Provoje edhe në jetën e përditshme" : "Take it into the real world"}
             </p>
             <p className="mt-2 text-sm font-semibold leading-6 text-white/90">{extensionPrompt}</p>
           </div>
@@ -109,7 +111,7 @@ export default function CelebrationOverlay({ childName, childAvatar, message, th
           onClick={onContinue}
           className="mt-6 w-full rounded-full border border-white/20 bg-white/14 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/22"
         >
-          Continue
+          {lang === "sq" ? "Vazhdo" : "Continue"}
         </button>
       </motion.div>
     </motion.div>

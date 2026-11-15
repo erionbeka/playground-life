@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import Sparkline from "@/components/therapist/Sparkline";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
   results: Array<{ completedAt: string; score: number; accuracy?: number }>;
@@ -7,6 +8,8 @@ interface Props {
 
 /** Family-friendly progress snapshot: trend line + plain-language summary. */
 export default function FamilyProgress({ results }: Props) {
+  const { lang } = useLanguage();
+  const copy = lang === "sq" ? { empty: "Luajeni lojën e parë për ta parë përparimin këtu. 🌱", progress: "Përparimi", session: "seancë", sessions: "seanca", average: "rezultati mesatar", up: "Rezultatet po rriten — përparim i mrekullueshëm! 📈", down: "Një rënie e vogël është normale. Lojërat e njohura mund ta ndihmojnë fëmijën të rifitojë sigurinë.", steady: "Praktika e rregullt ndihmon në zhvillimin e aftësive." } : { empty: "Play the first game to start seeing progress here. 🌱", progress: "Progress", session: "session", sessions: "sessions", average: "average score", up: "Scores are climbing — wonderful progress! 📈", down: "A dip is normal. Familiar games can help rebuild confidence.", steady: "Steady practice is exactly what builds skills." };
   const stats = useMemo(() => {
     const sorted = [...results].sort((a, b) => a.completedAt.localeCompare(b.completedAt));
     const scores = sorted.map((r) => r.score);
@@ -22,25 +25,25 @@ export default function FamilyProgress({ results }: Props) {
   if (stats.sessions === 0) {
     return (
       <div className="mb-6 rounded-2xl border border-border bg-card/70 p-4 text-center">
-        <p className="text-sm text-muted-foreground">Play the first game to start seeing progress here. 🌱</p>
+        <p className="text-sm text-muted-foreground">{copy.empty}</p>
       </div>
     );
   }
 
   const message =
     stats.direction === "up"
-      ? "Scores are climbing — wonderful progress! 📈"
+      ? copy.up
       : stats.direction === "down"
-        ? "A dip is normal. Familiar games can help rebuild confidence."
-        : "Steady practice is exactly what builds skills.";
+        ? copy.down
+        : copy.steady;
 
   return (
     <div className="mb-6 rounded-2xl border border-primary/20 bg-gradient-to-br from-card to-primary/5 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Progress</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">{copy.progress}</p>
           <p className="mt-0.5 text-sm font-semibold text-foreground">
-            {stats.sessions} session{stats.sessions === 1 ? "" : "s"} · average score {stats.avg}%
+            {stats.sessions} {stats.sessions === 1 ? copy.session : copy.sessions} · {copy.average} {stats.avg}%
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">{message}</p>
         </div>
