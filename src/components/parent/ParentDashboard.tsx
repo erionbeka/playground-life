@@ -1,4 +1,4 @@
-import {copy.password}Input from "@/components/ui/{copy.password}Input";
+import PasswordInput from "@/components/ui/PasswordInput";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -14,16 +14,16 @@ export default function ParentDashboard() {
   const navigate = useNavigate();
   const { lang } = useLanguage();
   const copy = lang === "sq" ? {
-    restoring: "Po rikthehet sesioni i familjes", wait: "Prit pak derisa të rilidhemi me aktivitetet e fëmijës.", restoreFailed: "Sesioni i familjes nuk u rikthye", connection: "Nuk u lidhëm me serverin e klinikës. Sesioni yt mund të jetë ende aktiv. Kontrollo lidhjen dhe provo përsëri.", tryAgain: "Provo përsëri", entry: "Kthehu te hyrja", back: "Mbrapa", signIn: "Hyrja e familjes", signInHelp: "Shkruaje numrin e telefonit dhe fjalëkalimin për t’i hapur aktivitetet e fëmijës.", phone: "Numri i telefonit", phonePlaceholder: "Numri yt i telefonit", password: "Fjalëkalimi", passwordPlaceholder: "Shkruaje fjalëkalimin", signInButton: "Hyr", signInError: "Hyrja nuk u realizua. Kontrollo numrin e telefonit dhe fjalëkalimin, pastaj provo përsëri.", serverError: "Nuk po lidhemi me serverin e klinikës. Kontrollo lidhjen dhe provo përsëri.", genericSignInError: "Nuk mundëm të të kyçim tani. Provo përsëri.", activities: "Aktivitetet", signedInAs: "Hyrë si", family: "Familja", exit: "Dil", journey: "Rruga e personalizuar", stage: "faza", workingToward: "duke punuar drejt nivelit", recentAverage: "Mesatarja e fundit", {copy.across}: "në", completedGames: "lojëra të përfunduara.", upNext: "Në vazhdim:", chosenBecause: "Ky plan u zgjodh sepse", todaySession: "Seanca e sotme", classwork: "Seancë në klinikë", homework: "Seancë në shtëpi", games: "lojëra", with{copy.family}: "me familjen", solo: "vetëm", due: "Afati", startWith: "Fillo me", readyReview: "Kjo seancë është gati për shqyrtim", calm: "Mbajeni seancën të qetë dhe inkurajuese.", startToday: "Fillo seancën e sotme", sessionComplete: "Seanca përfundoi", today: "Sot", allToDo: "Të gjitha aktivitetet", completed: "Të përfunduara", toDo: "Për t’u bërë", support: "Niveli i mbështetjes", assignedTo: "Caktuar për", done: "U krye", play: "Luaj", allDone: "Kaq për sot!", noPending: "Nuk ka aktivitete të tjera për t’u përfunduar. Të lumtë!", fromTherapist: "Nga terapisti", week: "Plani i javës", adultSupport: "Mbështetja nga i rrituri", sessionTarget: "Kohëzgjatja e seancës", nextStep: "Hapi i ardhshëm", helpThisWeek: "Si të ndihmoni këtë javë", successLooks: "Si duket suksesi"
+    restoring: "Po rikthehet sesioni i familjes", wait: "Prit pak derisa të rilidhemi me aktivitetet e fëmijës.", restoreFailed: "Sesioni i familjes nuk u rikthye", connection: "Nuk u lidhëm me serverin e klinikës. Sesioni yt mund të jetë ende aktiv. Kontrollo lidhjen dhe provo përsëri.", tryAgain: "Provo përsëri", entry: "Kthehu te hyrja", back: "Mbrapa", signIn: "Hyrja e familjes", signInHelp: "Shkruaje numrin e telefonit dhe fjalëkalimin për t’i hapur aktivitetet e fëmijës.", phone: "Numri i telefonit", phonePlaceholder: "Numri yt i telefonit", password: "Fjalëkalimi", passwordPlaceholder: "Shkruaje fjalëkalimin", signInButton: "Hyr", activities: "Aktivitetet", signedInAs: "Hyrë si", family: "Familja", exit: "Dil", journey: "Rruga e personalizuar", stage: "faza", workingToward: "duke punuar drejt nivelit", recentAverage: "Mesatarja e fundit", across: "në", completedGames: "lojëra të përfunduara.", upNext: "Në vazhdim:", chosenBecause: "Ky plan u zgjodh sepse", todaySession: "Seanca e sotme", classwork: "Seancë në klinikë", homework: "Seancë në shtëpi", withFamily: "me familjen", solo: "vetëm", due: "Afati", startWith: "Fillo me", readyReview: "Kjo seancë është gati për shqyrtim", calm: "Mbajeni seancën të qetë dhe inkurajuese.", startToday: "Fillo seancën e sotme", sessionComplete: "Seanca përfundoi", today: "Sot", allToDo: "Të gjitha aktivitetet", completed: "Të përfunduara", toDo: "Për t’u bërë", support: "Niveli i mbështetjes", assignedTo: "Caktuar për", done: "U krye", play: "Luaj", allDone: "Kaq për sot!", noPending: "Nuk ka aktivitete të tjera për t’u përfunduar. Të lumtë!", fromTherapist: "Nga terapisti", week: "Plani i javës", adultSupport: "Mbështetja nga i rrituri", sessionTarget: "Kohëzgjatja e seancës", nextStep: "Hapi i ardhshëm", helpThisWeek: "Si të ndihmoni këtë javë", successLooks: "Si duket suksesi"
   } : {
-    restoring: "{copy.restoring}", wait: "Please wait while we reconnect you to your child’s activities.", restoreFailed: "Couldn’t restore your family session", connection: "We couldn’t connect to the clinic server. Your session may still be valid. Check your connection and try again.", tryAgain: "{copy.tryAgain}", entry: "{copy.entry}", back: "{copy.back}", signIn: "{copy.signIn}", signInHelp: "Sign in with your phone number and password to open your child’s activities.", phone: "{copy.phone}", phonePlaceholder: "{copy.phonePlaceholder}", password: "{copy.password}", passwordPlaceholder: "{copy.passwordPlaceholder}", signInButton: "{copy.signInButton}", signInError: "We couldn’t sign you in. Check the phone number and password and try again.", serverError: "Can’t reach the clinic server. Check your connection and try again.", genericSignInError: "We couldn’t sign you in right now. Please try again.", activities: "Activities", signedInAs: "{copy.signedInAs", family: "Family", exit: "{copy.exit}", journey: "{copy.journey}", stage: "stage", workingToward: "working toward", recentAverage: "{copy.recentAverage}", {copy.across}: "{copy.across}", completedGames: "{copy.completedGames}", upNext: "{copy.upNext}", chosenBecause: "{copy.chosenBecause}", todaySession: "Today’s Session", classwork: "Classwork session", homework: "Homework session", games: "games", with{copy.family}: "with family", solo: "solo", due: "{copy.due}", startWith: "{copy.startWith}", readyReview: "{copy.readyReview}", calm: "{copy.calm}", startToday: "Start today’s session", sessionComplete: "{copy.sessionComplete}", today: copy.today, allToDo: copy.allToDo, completed: copy.completed, toDo: copy.toDo, support: "Support level", assignedTo: "Assigned to", done: copy.done, play: copy.play, allDone: "{copy.allDone}", noPending: "{copy.noPending}", fromTherapist: "From therapist", week: "Week", adultSupport: "Adult support", sessionTarget: "Session target", nextStep: "Next step", helpThisWeek: "{copy.helpThisWeek}", successLooks: "{copy.successLooks}"
+    restoring: "{copy.restoring}", wait: "Please wait while we reconnect you to your child’s activities.", restoreFailed: "Couldn’t restore your family session", connection: "We couldn’t connect to the clinic server. Your session may still be valid. Check your connection and try again.", tryAgain: "{copy.tryAgain}", entry: "{copy.entry}", back: "Back", signIn: "{copy.signIn}", signInHelp: "Sign in with your phone number and password to open your child’s activities.", phone: "{copy.phone}", phonePlaceholder: "{copy.phonePlaceholder}", password: "Password", passwordPlaceholder: "{copy.passwordPlaceholder}", signInButton: "Sign In", activities: "Activities", signedInAs: "Signed in as", family: "Family", exit: "Exit", journey: "Personalized Journey", stage: "stage", workingToward: "working toward", recentAverage: "Recent average", across: "across", completedGames: "completed games.", upNext: "Up next:", chosenBecause: "This plan was chosen because", todaySession: "Today’s Session", classwork: "Classwork session", homework: "Homework session", withFamily: "with family", solo: "solo", due: "Due", startWith: "Start with", readyReview: "This session is ready to review", calm: "Keep the session calm and encouraging.", startToday: "Start today’s session", sessionComplete: "Session complete", today: "Today", allToDo: "All To Do", completed: "Completed", toDo: "To Do", support: "Support level", assignedTo: "Assigned to", done: "Done", play: "Play", allDone: "All Done!", noPending: "No homework pending. Great job!", fromTherapist: "From therapist", week: "Week", adultSupport: "Adult support", sessionTarget: "Session target", nextStep: "Next step", helpThisWeek: "How to help this week", successLooks: "What success looks like"
   };
   const catalog = useCatalog();
   const [playingGameId, setPlayingGameId] = useState<string | null>(null);
   const [signedInFamilyMemberId, setSignedInFamilyMemberId] = useState<string | null>(null);
   const [familyView, setFamilyView] = useState<"today" | "all" | "completed">("today");
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [password, set{copy.password}] = useState("");
+  const [password, setPassword] = useState("");
   const [signInError, setSignInError] = useState("");
 
   const child = useMemo(
@@ -78,7 +78,7 @@ export default function ParentDashboard() {
     setCurrentAssignment(null);
     setSignedInFamilyMemberId(null);
     setPhoneNumber("");
-    set{copy.password}("");
+    setPassword("");
     setSignInError("");
   };
 
@@ -105,7 +105,8 @@ export default function ParentDashboard() {
             {copy.restoreFailed}
           </h1>
           <p className="mb-6 text-sm text-muted-foreground">
-            {copy.connection}
+            We couldn't connect to the clinic server. Your session may still be valid.
+            Check your connection and try again.
           </p>
           <button
             type="button"
@@ -159,7 +160,7 @@ export default function ParentDashboard() {
                   const match = await signInFamily(normalizedPhoneNumber, password);
 
                   if (!match) {
-                    setSignInError("{copy.signInError}");
+                    setSignInError("We couldn't sign you in. Check the phone number and password and try again.");
                     return;
                   }
 
@@ -169,8 +170,8 @@ export default function ParentDashboard() {
                 } catch (err) {
                   setSignInError(
                     err instanceof ApiError && err.code === "network"
-                      ? "{copy.serverError}"
-                      : "{copy.genericSignInError}"
+                      ? "Can't reach the clinic server. Check your connection and try again."
+                      : "We couldn't sign you in right now. Please try again."
                   );
                 }
               }}
@@ -195,13 +196,13 @@ export default function ParentDashboard() {
 
               <div className="space-y-2">
                 <label htmlFor="family-password" className="block text-sm font-semibold text-foreground">
-                  {copy.password}
+                  Password
                 </label>
-                <{copy.password}Input
+                <PasswordInput
                   id="family-password"
                   value={password}
                   onChange={(event) => {
-                    set{copy.password}(event.target.value);
+                    setPassword(event.target.value);
                     if (signInError) setSignInError("");
                   }}
                   autoComplete="current-password"
@@ -216,7 +217,7 @@ export default function ParentDashboard() {
                 type="submit"
                 className="touch-target w-full rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground shadow-[0_16px_40px_rgba(77,170,206,0.28)] transition hover:brightness-105"
               >
-                {copy.signInButton}
+                Sign In
               </button>
             </form>
           </motion.div>
@@ -243,14 +244,14 @@ export default function ParentDashboard() {
       <header className="flex items-center justify-between border-b border-border bg-card/85 px-4 py-4 backdrop-blur-md sm:px-6">
         <div className="flex items-center gap-3">
           <button onClick={resetFamilySession} className="touch-target text-sm text-muted-foreground hover:text-foreground">
-            {copy.back}
+            Back
           </button>
           <span className="text-2xl">{child?.avatar}</span>
           <div>
-            <h1 className="font-display text-xl font-bold text-foreground">{child?.name}&apos;s Activities</h1>
+            <h1 className="font-display text-xl font-bold text-foreground">{child?.name} · {copy.activities}</h1>
             {signedInFamilyMember ? (
               <p className="text-xs text-muted-foreground">
-                {copy.signedInAs {signedInFamilyMember.avatar} {signedInFamilyMember.name}
+                {copy.signedInAs} {signedInFamilyMember.avatar} {signedInFamilyMember.name}
               </p>
             ) : child?.familyMembers && child.familyMembers.length > 0 ? (
               <p className="text-xs text-muted-foreground">
@@ -268,7 +269,7 @@ export default function ParentDashboard() {
           }}
           className="touch-target px-3 text-sm text-muted-foreground hover:text-foreground"
         >
-          {copy.exit}
+          Exit
         </button>
       </header>
 
@@ -277,14 +278,14 @@ export default function ParentDashboard() {
           <div className="mb-6 rounded-2xl border border-primary/15 bg-primary/5 p-4">
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">{copy.journey}</p>
             <p className="mt-1 font-display text-lg font-bold capitalize text-foreground">
-              {personalizationSummary.progressionStage} {copy.stage} - {copy.workingToward} {personalizationSummary.recommendedDifficulty}
+              {personalizationSummary.progressionStage} stage - working toward {personalizationSummary.recommendedDifficulty}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {copy.recentAverage} {personalizationSummary.recentAvgScore || personalizationSummary.avgScore}% {copy.across} {personalizationSummary.completedGamesCount} {copy.completedGames}
+              Recent average {personalizationSummary.recentAvgScore || personalizationSummary.avgScore}% across {personalizationSummary.completedGamesCount} completed games.
             </p>
             {personalizationSummary.nextChallengeCategories.length > 0 ? (
               <p className="mt-1 text-xs text-muted-foreground">
-                {copy.upNext} {personalizationSummary.nextChallengeCategories.map((category) => category.replace("-", " ")).join(", ")}
+                Up next: {personalizationSummary.nextChallengeCategories.map((category) => category.replace("-", " ")).join(", ")}
               </p>
             ) : null}
             <p className="mt-2 text-sm text-foreground">
@@ -321,17 +322,17 @@ export default function ParentDashboard() {
                     ) : null}
                   </div>
                   <span className="rounded-full bg-accent/20 px-3 py-1 text-xs font-semibold text-foreground">
-                    {copy.due} {nextAssignment.dueDate}
+                    Due {nextAssignment.dueDate}
                   </span>
                 </div>
                 <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
                   <div className="rounded-xl bg-muted p-3">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{copy.startWith}</p>
                     <p className="mt-1 text-sm font-semibold text-foreground">
-                      {nextGameId ? getCatalogGameById(nextGameId)?.name || nextGameId : "{copy.readyReview}"}
+                      {nextGameId ? getCatalogGameById(nextGameId)?.name || nextGameId : "This session is ready to review"}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {nextAssignment.monthlyPlan?.familyGuidance?.[0] || "{copy.calm}"}
+                      {nextAssignment.monthlyPlan?.familyGuidance?.[0] || "Keep the session calm and encouraging."}
                     </p>
                   </div>
                   {nextGameId ? (
@@ -342,11 +343,11 @@ export default function ParentDashboard() {
                       }}
                       className="touch-target rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
                     >
-                      {copy.startToday}
+                      Start today&apos;s session
                     </button>
                   ) : (
                     <div className="rounded-xl bg-secondary/15 px-5 py-3 text-sm font-semibold text-foreground">
-                      {copy.sessionComplete}
+                      Session complete
                     </div>
                   )}
                 </div>
@@ -385,7 +386,7 @@ export default function ParentDashboard() {
                   <motion.div key={assignment.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
                     <div className="mb-3 flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-muted-foreground">{copy.due} {assignment.dueDate}</p>
+                        <p className="text-sm text-muted-foreground">Due {assignment.dueDate}</p>
                         <p className="text-sm font-semibold text-foreground">
                           {assignment.gameIds.length} games - {assignment.difficulty} - {assignment.mode === "shared" ? "With Family" : "Solo"}
                         </p>
@@ -393,11 +394,11 @@ export default function ParentDashboard() {
                           {assignment.type}
                         </p>
                         {assignment.supportLevel ? (
-                          <p className="mt-1 text-xs text-muted-foreground">{copy.support}: {assignment.supportLevel}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">Support level: {assignment.supportLevel}</p>
                         ) : null}
                         {assignedFamilyMember ? (
                           <p className="mt-1 text-xs font-semibold text-primary">
-                            {copy.assignedTo}: {assignedFamilyMember.avatar} {assignedFamilyMember.name}
+                            Assigned to: {assignedFamilyMember.avatar} {assignedFamilyMember.name}
                           </p>
                         ) : null}
                       </div>
@@ -417,14 +418,14 @@ export default function ParentDashboard() {
 
                     {assignment.monthlyPlan ? (
                       <div className="mb-4 rounded-xl border border-primary/15 bg-primary/5 p-4">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">{copy.week} {assignment.monthlyPlan.weekNumber} plan</p>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Week {assignment.monthlyPlan.weekNumber} plan</p>
                         <p className="mt-1 text-sm font-semibold text-foreground">{assignment.monthlyPlan.objective}</p>
                         <p className="mt-1 text-xs text-muted-foreground">{assignment.monthlyPlan.rationale}</p>
                         <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
-                          <p>{copy.support}: {assignment.monthlyPlan.supportLevel}</p>
-                          <p>{copy.adultSupport}: {assignment.monthlyPlan.adultSupport}</p>
-                          <p>{copy.sessionTarget}: {assignment.monthlyPlan.sessionLengthMinutes} min</p>
-                          <p>{copy.nextStep}: {assignment.monthlyPlan.progressionDecision}</p>
+                          <p>Support level: {assignment.monthlyPlan.supportLevel}</p>
+                          <p>Adult support: {assignment.monthlyPlan.adultSupport}</p>
+                          <p>Session target: {assignment.monthlyPlan.sessionLengthMinutes} min</p>
+                          <p>Next step: {assignment.monthlyPlan.progressionDecision}</p>
                         </div>
                         <div className="mt-3">
                           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{copy.helpThisWeek}</p>
@@ -468,7 +469,7 @@ export default function ParentDashboard() {
                               <p className="text-xs text-muted-foreground">{game?.estimatedMinutes || 5} min</p>
                               {done && childPersonalization ? <p className="mt-1 text-xs italic text-muted-foreground">{childPersonalization}</p> : null}
                             </div>
-                            {done ? <span className="text-sm font-bold text-secondary">Done</span> : <span className="text-sm font-bold text-primary">Play</span>}
+                            {done ? <span className="text-sm font-bold text-secondary">{copy.done}</span> : <span className="text-sm font-bold text-primary">{copy.play}</span>}
                           </button>
                         );
                       })}
