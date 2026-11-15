@@ -65,6 +65,7 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
   const [errors, setErrors] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [lastChoice, setLastChoice] = useState<string | null>(null);
+  const [instructionReplayed, setInstructionReplayed] = useState(false);
   const completedRef = useRef(false);
   const transitionLockedRef = useRef(false);
   const transitionTimerRef = useRef<number | null>(null);
@@ -115,7 +116,7 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
         finalErrors > 0
           ? "Completed " + totalSteps + " direction steps after " + finalErrors + " incorrect selections."
           : "Completed every direction step without an incorrect selection.",
-        "A retry after an incorrect choice is not recorded as an adult prompt.",
+        "Responses after an explicit direction replay are recorded as model-prompted.",
       ],
     });
     onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
@@ -137,7 +138,8 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
         correct: false,
         positionIndex: options.findIndex((entry) => entry.label === option.label),
         choiceCount: options.length,
-        prompted: false,
+        prompted: instructionReplayed,
+        promptLevel: instructionReplayed ? "model" : "independent",
         options: options.map((entry) => entry.label),
       });
       feedbackTimerRef.current = window.setTimeout(() => {
@@ -174,12 +176,14 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
           setRoundIndex((value) => value + 1);
           setStepIndex(0);
           setLastChoice(null);
+          setInstructionReplayed(false);
           transitionLockedRef.current = false;
           setTransitionPending(false);
         }
       } else {
         setStepIndex(nextStep);
         setLastChoice(null);
+        setInstructionReplayed(false);
         transitionLockedRef.current = false;
         setTransitionPending(false);
       }
@@ -206,6 +210,7 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
           onClick={() => {
             rec.mark();
             rec.event("instruction_replayed", direction.say);
+            setInstructionReplayed(true);
             speak(direction.say);
             onInteraction();
           }}
