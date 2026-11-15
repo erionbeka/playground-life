@@ -3,6 +3,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useApp } from "@/context/AppContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { ApiError } from "@/lib/productionApi";
 import CaseloadOverview from "./CaseloadOverview";
 import ChildList from "./ChildList";
@@ -33,6 +34,8 @@ export default function TherapistDashboard() {
   } = useApp();
 
   const navigate = useNavigate();
+  const { lang } = useLanguage();
+  const copy = lang === "sq" ? { restoring: "Po rikthehet sesioni yt", wait: "Prit derisa të rilidhemi me panelin e terapistit.", restoreFailed: "Sesioni nuk u rikthye", tryAgain: "Provo përsëri", entry: "Kthehu te hyrja", back: "Mbrapa", signIn: "Hyrja e terapistit", signInHelp: "Qasje e sigurt në klinikë për caktimin e aktiviteteve, miratimet, raportet dhe historikun e veprimeve.", email: "Email-i i klinikës", password: "Fjalëkalimi", signInButton: "Hyr", forgot: "E ke harruar fjalëkalimin?", resetHelp: "Nëse kjo adresë i përket një llogarie të terapistit, do të dërgohet një lidhje për rivendosje.", sendReset: "Dërgo lidhjen", clinic: "Klinika", dashboard: "Paneli i terapistit", signedIn: "Hyrë si", signOut: "Dil", sections: "Seksionet e panelit" } : { restoring: "Restoring your session", wait: "Please wait while we reconnect you to your therapist dashboard.", restoreFailed: "Couldn’t restore your session", tryAgain: "Try Again", entry: "Back to Entry", back: "Back", signIn: "Therapist Sign In", signInHelp: "Secure clinic access for assignments, approvals, reports, and audit history.", email: "Clinic email", password: "Password", signInButton: "Sign In", forgot: "Forgot password?", resetHelp: "A reset link will be sent if this is a therapist account with that email.", sendReset: "Send reset link", clinic: "Clinic", dashboard: "Therapist Dashboard", signedIn: "Signed in as", signOut: "Sign Out", sections: "Therapist dashboard sections" };
   const [tab, setTab] = useState<Tab>("overview");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -112,7 +115,7 @@ export default function TherapistDashboard() {
               }}
               className="touch-target -ml-2 mb-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-muted-foreground transition hover:bg-accent/15 hover:text-foreground"
             >
-              ← Back
+              ← {copy.back}
             </button>
 
             <div className="mb-8 text-center">
@@ -213,7 +216,7 @@ export default function TherapistDashboard() {
                 </button>
                 {showForgot ? (
                   <div className="mt-3 space-y-2">
-                    <p className="text-xs text-muted-foreground">A reset link will be sent if this is a therapist account with that email.</p>
+                    <p className="text-xs text-muted-foreground">{copy.resetHelp}</p>
                     <button
                       type="button"
                       disabled={!email.trim()}
@@ -251,13 +254,13 @@ export default function TherapistDashboard() {
     <div className="min-h-screen">
       <header className="flex flex-col gap-3 border-b border-border bg-card/85 px-4 py-3 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="shrink-0 text-2xl">Clinic</span>
+          <span className="shrink-0 text-2xl">{copy.clinic}</span>
           <div className="min-w-0">
             <h1 className="font-display text-lg font-bold text-foreground sm:text-xl">
               Therapist Dashboard
             </h1>
             <p className="truncate text-xs text-muted-foreground">
-              Signed in as {session.displayName}
+              {copy.signedIn} {session.displayName}
             </p>
           </div>
         </div>
@@ -274,7 +277,7 @@ export default function TherapistDashboard() {
       </header>
 
       <nav
-        aria-label="Therapist dashboard sections"
+        aria-label={copy.sections}
         className="flex gap-1 overflow-x-auto px-3 pt-3 sm:px-6 sm:pt-4"
       >
         {tabs.map((entry) => (
