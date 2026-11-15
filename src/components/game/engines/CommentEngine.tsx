@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 import { motion } from "framer-motion";
 import { GameConfig } from "@/data/games";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
@@ -67,6 +68,8 @@ function readScenes(game: GameConfig): CommentScene[] {
 }
 
 export default function CommentEngine({ game, onInteraction, onComplete }: Props) {
+  const { lang } = useLanguage();
+  const sq = lang === "sq";
   const { supportLevel } = getAdaptiveGameConfig(game);
   const scenes = useMemo(() => readScenes(game), [game]);
   const roundCount = Math.min(Math.max(1, Number(game.config.rounds) || 4), scenes.length);
@@ -77,13 +80,23 @@ export default function CommentEngine({ game, onInteraction, onComplete }: Props
   const [feedback, setFeedback] = useState<string | null>(null);
   const completedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
-  const activeScene = scenes[roundIndex];
+  const authoredScenes = Array.isArray(game.config.scenes) && game.config.scenes.length > 0;
+  const fallbackTranslations: Record<string, string> = {
+    Pizza: "Picë", Puppy: "Këlysh", Balloon: "Tullumbace",
+    yummy: "E shijshme", "What is on it?": "Çfarë ka sipër?", "not for me": "Nuk është për mua", "I like it": "Më pëlqen", wow: "Uau",
+    cute: "I lezetshëm", "What is the dog doing?": "Çfarë po bën qeni?", look: "Shiko",
+    pretty: "E bukur", "Where is it going?": "Ku po shkon?", up: "Lart",
+  };
+  const sourceScene = scenes[roundIndex];
+  const activeScene = sourceScene && sq && !authoredScenes
+    ? { ...sourceScene, label: fallbackTranslations[sourceScene.label] || sourceScene.label, comments: sourceScene.comments.map((comment) => ({ ...comment, label: fallbackTranslations[comment.label] || comment.label })) }
+    : sourceScene;
 
   useEffect(() => {
     if (!activeScene || completedRef.current) return;
     rec.mark();
     rec.event("comment_scene", activeScene.label);
-    speak(`Look. ${activeScene.label}. What do you think?`);
+    speak(sq ? `Shiko. ${activeScene.label}. Çfarë mendon?` : `Look. ${activeScene.label}. What do you think?`);
   }, [activeScene, rec]);
 
   const finish = () => {
@@ -101,8 +114,8 @@ export default function CommentEngine({ game, onInteraction, onComplete }: Props
           masteryThreshold: masteryForSupport(supportLevel),
           attemptsBySkill: { commenting: roundCount },
           observations: [
-            "Commenting is open-ended: every comment is accepted and expanded by the adult.",
-            "The goal is sharing a reaction, not producing one predetermined answer.",
+            sq ? "Komentimi është i hapur: çdo koment pranohet dhe zgjerohet nga i rrituri." : "Commenting is open-ended: every comment is accepted and expanded by the adult.",
+            sq ? "Qëllimi është të ndash një reagim, jo të japësh një përgjigje të paracaktuar." : "The goal is sharing a reaction, not producing one predetermined answer.",
           ],
         }),
       ),
@@ -143,14 +156,14 @@ export default function CommentEngine({ game, onInteraction, onComplete }: Props
     <div className="mx-auto max-w-lg" data-testid="comment-engine" data-game-engine={game.engine}>
       <div className="mb-2 flex flex-col items-center gap-1 text-center">
         <LearningLabel game={game} />
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">Share a comment</p>
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">{sq ? "Ndaje një koment" : "Share a comment"}</p>
         <RoundProgress current={roundIndex} total={roundCount} />
       </div>
 
       <div className="mb-4 rounded-2xl border border-border bg-card p-6 text-center">
         <p aria-hidden="true" className="text-6xl" data-testid="comment-scene">{activeScene.scene}</p>
         <h2 className="mt-2 font-display text-xl font-bold text-foreground">{activeScene.label}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">What do you think? Any comment is okay.</p>
+        <p className="mt-1 text-sm text-muted-foreground">{sq ? "Çfarë mendon? Çdo koment është në rregull." : "What do you think? Any comment is okay."}</p>
         <button
           type="button"
           onClick={() => {
@@ -160,10 +173,10 @@ export default function CommentEngine({ game, onInteraction, onComplete }: Props
           className="mt-3 rounded-full border-2 border-primary/40 bg-primary/5 px-4 py-2 text-sm font-bold text-primary touch-target"
           data-testid="comment-hear-model"
         >
-          Hear the model
+          {sq ? "Dëgjo shembullin" : "Hear the model"}
         </button>
         <p aria-live="polite" className="mt-2 min-h-[1.25rem] text-sm font-semibold text-foreground">
-          {feedback || (chosen ? `You chose: ${chosen.label}` : " ")}
+          {feedback || (chosen ? (sq ? `Zgjodhe: ${chosen.label}` : `You chose: ${chosen.label}`) : " ")}
         </p>
       </div>
 
@@ -174,7 +187,7 @@ export default function CommentEngine({ game, onInteraction, onComplete }: Props
             type="button"
             whileTap={{ scale: 0.94 }}
             onClick={() => handleComment(comment)}
-            aria-label={`Comment ${comment.label}`}
+            aria-label={sq ? `Komento: ${comment.label}` : `Comment ${comment.label}`}
             className="touch-target flex items-center gap-3 rounded-2xl border-2 border-border bg-card px-4 py-4 text-left shadow-sm transition-colors hover:border-primary"
             data-testid={`comment-option-${comment.label}`}
           >
