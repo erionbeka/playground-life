@@ -211,6 +211,7 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
           onClick={() => {
             rec.mark();
             rec.event("instruction_replayed", prompt.prompt);
+            setModelRepeated(true);
             speak(prompt.prompt.replace(/___/g, "hmm"));
             onInteraction();
           }}
