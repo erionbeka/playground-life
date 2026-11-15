@@ -273,7 +273,7 @@ const SQ_REQUEST_TEXT: Record<string, string> = {
   "Blue": "E kaltër", "Red": "E kuqe", "Yellow": "E verdhë", "Green": "E gjelbër", "Dog": "Qen", "Cat": "Mace", "Rabbit": "Lepur", "Bird": "Zog", "Bubbles": "Flluska", "Music": "Muzikë", "Blocks": "Kuba", "Drawing": "Vizatim",
   "Good idea. That works.": "Ide e mirë. Kjo funksionon.", "Thanks for letting me know.": "Faleminderit që ma tregove.", "That is clear. Thank you.": "E kuptova. Faleminderit.",
   "Any way you ask is okay — no wrong answers, no rush.": "Mund të kërkosh në çfarëdo mënyre — nuk ka përgjigje të gabuara dhe nuk ka nxitim.",
-  "Grow your message": "Zgjeroje mesazhin", "Request practice": "Praktikë për të kërkuar", help: "ndihmë", more: "më shumë", break: "pushim", "all done": "përfundova"
+  "Grow your message": "Zgjeroje mesazhin", "Request practice": "Praktikë për të kërkuar", help: "ndihmë", more: "më shumë", "break": "pushim", "all done": "përfundova"
 };
 function requestText(value: string, lang: "en" | "sq"): string {
   if (lang !== "sq") return value;
