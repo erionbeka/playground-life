@@ -35,7 +35,7 @@ export default function TherapistDashboard() {
 
   const navigate = useNavigate();
   const { lang } = useLanguage();
-  const copy = lang === "sq" ? { restoring: "Po rikthehet sesioni yt", wait: "Prit derisa të rilidhemi me panelin e terapistit.", restoreFailed: "Sesioni nuk u rikthye", tryAgain: "Provo përsëri", entry: "Kthehu te hyrja", back: "Mbrapa", signIn: "Hyrja e terapistit", signInHelp: "Qasje e sigurt në klinikë për caktimin e aktiviteteve, miratimet, raportet dhe historikun e veprimeve.", email: "Email-i i klinikës", password: "Fjalëkalimi", signInButton: "Hyr", forgot: "E ke harruar fjalëkalimin?", resetHelp: "Nëse kjo adresë i përket një llogarie të terapistit, do të dërgohet një lidhje për rivendosje.", sendReset: "Dërgo lidhjen", clinic: "Klinika", dashboard: "Paneli i terapistit", signedIn: "Hyrë si", signOut: "Dil", sections: "Seksionet e panelit", restoreConnectionHelp: "Nuk mundëm të lidhemi me serverin e klinikës. Sesioni mund të jetë ende aktiv. Kontrollo lidhjen dhe provo përsëri.", signInFailed: "Nuk mundëm të të identifikojmë. Kontrollo email-in dhe fjalëkalimin e klinikës.", serverUnavailable: "Nuk mund të lidhemi me serverin e klinikës. Kontrollo lidhjen dhe provo përsëri.", signInRetry: "Nuk mundëm të të identifikojmë tani. Provo përsëri.", resetQueued: "Nëse llogaria ekziston, email-i për rivendosje është dërguar.", resetFailed: "Kërkesa dështoi.", serverUnavailableShort: "Nuk mund të lidhemi me serverin e klinikës." } : { restoring: "Restoring your session", wait: "{copy.wait}", restoreFailed: "Couldn’t restore your session", tryAgain: "Try Again", entry: "Back to Entry", back: "Back", signIn: "Therapist Sign In", signInHelp: "{copy.signInHelp} audit history.", email: "Clinic email", password: "Password", signInButton: "Sign In", forgot: "Forgot password?", resetHelp: "A reset link will be sent if this is a therapist account with that email.", sendReset: "Send reset link", clinic: "Clinic", dashboard: "Therapist Dashboard", signedIn: "Signed in as", signOut: "Sign Out", sections: "Therapist dashboard sections", restoreConnectionHelp: "We couldn’t connect to the clinic server. Your session may still be valid. Check your connection and try again.", signInFailed: "We couldn’t sign you in. Check the clinic email and password.", serverUnavailable: "Can’t reach the clinic server. Check your connection and try again.", signInRetry: "We couldn’t sign you in right now. Please try again.", resetQueued: copy.resetQueued, resetFailed: copy.resetFailed, serverUnavailableShort: "Can’t reach the clinic server." };
+  const copy = lang === "sq" ? { restoring: "Po rikthehet sesioni yt", wait: "Prit derisa të rilidhemi me panelin e terapistit.", restoreFailed: "Sesioni nuk u rikthye", tryAgain: "Provo përsëri", entry: "Kthehu te hyrja", back: "Mbrapa", signIn: "Hyrja e terapistit", signInHelp: "Qasje e sigurt në klinikë për caktimin e aktiviteteve, miratimet, raportet dhe historikun e veprimeve.", email: "Email-i i klinikës", password: "Fjalëkalimi", signInButton: "Hyr", forgot: "E ke harruar fjalëkalimin?", resetHelp: "Nëse kjo adresë i përket një llogarie të terapistit, do të dërgohet një lidhje për rivendosje.", sendReset: "Dërgo lidhjen", clinic: "Klinika", dashboard: "Paneli i terapistit", signedIn: "Hyrë si", signOut: "Dil", sections: "Seksionet e panelit", restoreConnectionHelp: "Nuk mundëm të lidhemi me serverin e klinikës. Sesioni mund të jetë ende aktiv. Kontrollo lidhjen dhe provo përsëri.", signInFailed: "Nuk mundëm të të identifikojmë. Kontrollo email-in dhe fjalëkalimin e klinikës.", serverUnavailable: "Nuk mund të lidhemi me serverin e klinikës. Kontrollo lidhjen dhe provo përsëri.", signInRetry: "Nuk mundëm të të identifikojmë tani. Provo përsëri.", resetQueued: "Nëse llogaria ekziston, email-i për rivendosje është dërguar.", resetFailed: "Kërkesa dështoi.", serverUnavailableShort: "Nuk mund të lidhemi me serverin e klinikës." } : { restoring: "Restoring your session", wait: "Please wait while we reconnect you to your therapist dashboard.", restoreFailed: "Couldn’t restore your session", tryAgain: "Try Again", entry: "Back to Entry", back: "Back", signIn: "Therapist Sign In", signInHelp: "Secure clinic access for assignments, approvals, reports, and audit history.", email: "Clinic email", password: "Password", signInButton: "Sign In", forgot: "Forgot password?", resetHelp: "A reset link will be sent if this is a therapist account with that email.", sendReset: "Send reset link", clinic: "Clinic", dashboard: "Therapist Dashboard", signedIn: "Signed in as", signOut: "Sign Out", sections: "Therapist dashboard sections", restoreConnectionHelp: "We couldn’t connect to the clinic server. Your session may still be valid. Check your connection and try again.", signInFailed: "We couldn’t sign you in. Check the clinic email and password.", serverUnavailable: "Can’t reach the clinic server. Check your connection and try again.", signInRetry: "We couldn’t sign you in right now. Please try again.", resetQueued: "If that account exists, a reset email has been queued.", resetFailed: "Request failed.", serverUnavailableShort: "Can’t reach the clinic server." };
   const [tab, setTab] = useState<Tab>("overview");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -75,7 +75,6 @@ export default function TherapistDashboard() {
           </h1>
           <p className="mb-6 text-sm text-muted-foreground">
             {copy.restoreConnectionHelp}
-            be valid. Check your connection and try again.
           </p>
           <button
             type="button"
@@ -120,11 +119,10 @@ export default function TherapistDashboard() {
 
             <div className="mb-8 text-center">
               <h1 className="mb-2 font-display text-3xl font-extrabold text-foreground">
-                Therapist Sign In
+                {copy.signIn}
               </h1>
               <p className="text-sm text-muted-foreground sm:text-base">
                 {copy.signInHelp}
-                audit history.
               </p>
             </div>
 
@@ -158,7 +156,7 @@ export default function TherapistDashboard() {
                   htmlFor="therapist-email"
                   className="block text-sm font-semibold text-foreground"
                 >
-                  Clinic email
+                  {copy.email}
                 </label>
                 <input
                   id="therapist-email"
@@ -179,7 +177,7 @@ export default function TherapistDashboard() {
                   htmlFor="therapist-password"
                   className="block text-sm font-semibold text-foreground"
                 >
-                  Password
+                  {copy.password}
                 </label>
                 <PasswordInput
                   id="therapist-password"
@@ -201,7 +199,7 @@ export default function TherapistDashboard() {
                 type="submit"
                 className="touch-target w-full rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground shadow-[0_16px_40px_rgba(77,170,206,0.28)] transition hover:brightness-105"
               >
-                Sign In
+                {copy.signInButton}
               </button>
               <div className="text-center">
                 <button
@@ -212,7 +210,7 @@ export default function TherapistDashboard() {
                   }}
                   className="text-sm text-muted-foreground underline hover:text-foreground"
                 >
-                  Forgot password?
+                  {copy.forgot}
                 </button>
                 {showForgot ? (
                   <div className="mt-3 space-y-2">
@@ -237,7 +235,7 @@ export default function TherapistDashboard() {
                       }}
                       className="touch-target w-full rounded-xl bg-secondary px-4 py-2 font-semibold text-secondary-foreground disabled:opacity-50"
                     >
-                      Send reset link
+                      {copy.sendReset}
                     </button>
                     {forgotMsg ? <p role="status" className="text-sm text-muted-foreground">{forgotMsg}</p> : null}
                   </div>
@@ -257,7 +255,7 @@ export default function TherapistDashboard() {
           <span className="shrink-0 text-2xl">{copy.clinic}</span>
           <div className="min-w-0">
             <h1 className="font-display text-lg font-bold text-foreground sm:text-xl">
-              Therapist Dashboard
+              {copy.dashboard}
             </h1>
             <p className="truncate text-xs text-muted-foreground">
               {copy.signedIn} {session.displayName}
@@ -272,7 +270,7 @@ export default function TherapistDashboard() {
           }}
           className="touch-target self-start rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:bg-accent/10 hover:text-foreground sm:self-auto"
         >
-          Sign Out
+          {copy.signOut}
         </button>
       </header>
 
