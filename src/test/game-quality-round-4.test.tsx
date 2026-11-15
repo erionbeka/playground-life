@@ -2,6 +2,7 @@ import { ComponentType } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GameConfig } from "@/data/games";
+import type { GameCompletionMetrics } from "@/components/game/gameCompletion";
 import { ENGINE_COMPONENTS } from "@/components/game/GameEngineView";
 
 vi.mock("@/lib/speech", () => ({ speak: vi.fn() }));
@@ -9,16 +10,7 @@ vi.mock("@/lib/speech", () => ({ speak: vi.fn() }));
 interface EngineProps {
   game: GameConfig;
   onInteraction: () => void;
-  onComplete: (score: number, socialScore?: number, metrics?: {
-    completedSuccessfully: boolean;
-    trials: number;
-    correctTrials: number;
-    errors: number;
-    accuracy: number;
-    attemptsBySkill?: Record<string, number>;
-    observations?: string[];
-    trace?: { trials: Array<{ correct: boolean; prompted: boolean }> };
-  }) => void;
+  onComplete: (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => void;
 }
 
 async function advance(ms: number) {
