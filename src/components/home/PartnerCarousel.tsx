@@ -14,7 +14,7 @@ const partners = [
       sq: "Shërbime shëndetësore dhe terapeutike multidisiplinare.",
     },
     href: "https://qt-heimerer.eu/",
-    logo: "https://qm-heimerer.eu/wp-content/uploads/2026/02/Logo_Pa-tekst-e1772631961929.png",
+    logo: "https://icr-lab.eu/wp-content/uploads/2023/08/logo_Quendra_Terapeutike_Heimerer.png",
     logoAlt: "QMH symbol",
     logoClass: "h-24 w-24",
   },
