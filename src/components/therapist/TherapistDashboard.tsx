@@ -35,7 +35,7 @@ export default function TherapistDashboard() {
 
   const navigate = useNavigate();
   const { lang } = useLanguage();
-  const copy = lang === "sq" ? { restoring: "Po rikthehet sesioni yt", wait: "Prit derisa të rilidhemi me panelin e terapistit.", restoreFailed: "Sesioni nuk u rikthye", tryAgain: "Provo përsëri", entry: "Kthehu te hyrja", back: "Mbrapa", signIn: "Hyrja e terapistit", signInHelp: "Qasje e sigurt në klinikë për caktimin e aktiviteteve, miratimet, raportet dhe historikun e veprimeve.", email: "Email-i i klinikës", password: "Fjalëkalimi", signInButton: "Hyr", forgot: "E ke harruar fjalëkalimin?", resetHelp: "Nëse kjo adresë i përket një llogarie të terapistit, do të dërgohet një lidhje për rivendosje.", sendReset: "Dërgo lidhjen", clinic: "Klinika", dashboard: "Paneli i terapistit", signedIn: "Hyrë si", signOut: "Dil", sections: "Seksionet e panelit" } : { restoring: "Restoring your session", wait: "Please wait while we reconnect you to your therapist dashboard.", restoreFailed: "Couldn’t restore your session", tryAgain: "Try Again", entry: "Back to Entry", back: "Back", signIn: "Therapist Sign In", signInHelp: "Secure clinic access for assignments, approvals, reports, and audit history.", email: "Clinic email", password: "Password", signInButton: "Sign In", forgot: "Forgot password?", resetHelp: "A reset link will be sent if this is a therapist account with that email.", sendReset: "Send reset link", clinic: "Clinic", dashboard: "Therapist Dashboard", signedIn: "Signed in as", signOut: "Sign Out", sections: "Therapist dashboard sections" };
+  const copy = lang === "sq" ? { restoring: "Po rikthehet sesioni yt", wait: "Prit derisa të rilidhemi me panelin e terapistit.", restoreFailed: "Sesioni nuk u rikthye", tryAgain: "Provo përsëri", entry: "Kthehu te hyrja", back: "Mbrapa", signIn: "Hyrja e terapistit", signInHelp: "Qasje e sigurt në klinikë për caktimin e aktiviteteve, miratimet, raportet dhe historikun e veprimeve.", email: "Email-i i klinikës", password: "Fjalëkalimi", signInButton: "Hyr", forgot: "E ke harruar fjalëkalimin?", resetHelp: "Nëse kjo adresë i përket një llogarie të terapistit, do të dërgohet një lidhje për rivendosje.", sendReset: "Dërgo lidhjen", clinic: "Klinika", dashboard: "Paneli i terapistit", signedIn: "Hyrë si", signOut: "Dil", sections: "Seksionet e panelit", restoreConnectionHelp: "Nuk mundëm të lidhemi me serverin e klinikës. Sesioni mund të jetë ende aktiv. Kontrollo lidhjen dhe provo përsëri.", signInFailed: "Nuk mundëm të të identifikojmë. Kontrollo email-in dhe fjalëkalimin e klinikës.", serverUnavailable: "Nuk mund të lidhemi me serverin e klinikës. Kontrollo lidhjen dhe provo përsëri.", signInRetry: "Nuk mundëm të të identifikojmë tani. Provo përsëri.", resetQueued: "Nëse llogaria ekziston, email-i për rivendosje është dërguar.", resetFailed: "Kërkesa dështoi.", serverUnavailableShort: "Nuk mund të lidhemi me serverin e klinikës." } : { restoring: "Restoring your session", wait: "{copy.wait}", restoreFailed: "Couldn’t restore your session", tryAgain: "Try Again", entry: "Back to Entry", back: "Back", signIn: "Therapist Sign In", signInHelp: "{copy.signInHelp} audit history.", email: "Clinic email", password: "Password", signInButton: "Sign In", forgot: "Forgot password?", resetHelp: "A reset link will be sent if this is a therapist account with that email.", sendReset: "Send reset link", clinic: "Clinic", dashboard: "Therapist Dashboard", signedIn: "Signed in as", signOut: "Sign Out", sections: "Therapist dashboard sections", restoreConnectionHelp: "We couldn’t connect to the clinic server. Your session may still be valid. Check your connection and try again.", signInFailed: "We couldn’t sign you in. Check the clinic email and password.", serverUnavailable: "Can’t reach the clinic server. Check your connection and try again.", signInRetry: "We couldn’t sign you in right now. Please try again.", resetQueued: copy.resetQueued, resetFailed: copy.resetFailed, serverUnavailableShort: "Can’t reach the clinic server." };
   const [tab, setTab] = useState<Tab>("overview");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -55,7 +55,7 @@ export default function TherapistDashboard() {
             Restoring your session
           </h1>
           <p className="text-sm text-muted-foreground">
-            Please wait while we reconnect you to your therapist dashboard.
+            {copy.wait}
           </p>
         </div>
       </div>
@@ -71,10 +71,10 @@ export default function TherapistDashboard() {
       <div className="flex min-h-screen items-center justify-center p-6">
         <div className="w-full max-w-md rounded-3xl border border-border bg-card p-8 text-center shadow-lg">
           <h1 className="mb-3 font-display text-2xl font-bold text-foreground">
-            Couldn't restore your session
+            {copy.restoreFailed}
           </h1>
           <p className="mb-6 text-sm text-muted-foreground">
-            We couldn't connect to the clinic server. Your session may still
+            {copy.restoreConnectionHelp}
             be valid. Check your connection and try again.
           </p>
           <button
@@ -123,7 +123,7 @@ export default function TherapistDashboard() {
                 Therapist Sign In
               </h1>
               <p className="text-sm text-muted-foreground sm:text-base">
-                Secure clinic access for assignments, approvals, reports, and
+                {copy.signInHelp}
                 audit history.
               </p>
             </div>
@@ -138,7 +138,7 @@ export default function TherapistDashboard() {
 
                   if (!authenticated) {
                     setError(
-                      "We couldn't sign you in. Check the clinic email and password."
+                      copy.signInFailed
                     );
                     return;
                   }
@@ -147,8 +147,8 @@ export default function TherapistDashboard() {
                 } catch (err) {
                   setError(
                     err instanceof ApiError && err.code === "network"
-                      ? "Can't reach the clinic server. Check your connection and try again."
-                      : "We couldn't sign you in right now. Please try again."
+                      ? copy.serverUnavailable
+                      : copy.signInRetry
                   );
                 }
               }}
@@ -230,9 +230,9 @@ export default function TherapistDashboard() {
                             body: JSON.stringify({ email }),
                           });
                           const body = await response.json().catch(() => ({}));
-                          setForgotMsg(body.message || (response.ok ? "If that account exists, a reset email has been queued." : "Request failed."));
+                          setForgotMsg(body.message || (response.ok ? copy.resetQueued : copy.resetFailed));
                         } catch {
-                          setForgotMsg("Can't reach the clinic server.");
+                          setForgotMsg(copy.serverUnavailableShort);
                         }
                       }}
                       className="touch-target w-full rounded-xl bg-secondary px-4 py-2 font-semibold text-secondary-foreground disabled:opacity-50"
