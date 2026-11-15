@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { GameConfig } from "@/data/games";
-import { clamp, getAdaptiveGameConfig, shouldShowCountdown } from "@/lib/gameProgression";
+import { getAdaptiveGameConfig, shouldShowCountdown } from "@/lib/gameProgression";
 import { useSensory } from "@/lib/sensory";
+import { createSessionRecorder } from "@/lib/gameAnalytics";
+import { buildCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
 
 interface Props {
   game: GameConfig;
   onInteraction: () => void;
-  onComplete: (score: number) => void;
+  onComplete: (score: number, socialScore?: number, metrics?: import("../gameCompletion").GameCompletionMetrics) => void;
 }
 
 const themeVisuals: Record<string, { emoji: string; background: string; renderAs?: "emoji" | "balloon" }> = {
@@ -54,37 +56,37 @@ export const FALL_THEMES = new Set([
 ]);
 
 const iconMap: Record<string, string> = {
-  butterfly: "B",
-  bubble: "o",
-  star: "*",
-  fish: "><>",
-  balloon: "O",
-  spark: "+",
-  leaf: "L",
-  snow: "x",
-  drop: "v",
-  bird: "V",
-  ladybug: "@",
-  flower: "F",
-  jellyfish: "J",
-  rocket: "^",
-  cloud: "C",
-  trace: "/",
-  dot: ".",
-  block: "#",
-  pinch: "<>",
-  wave: "~",
-  path: "=",
-  ball: "o",
-  hold: "O",
-  drag: "D",
-  circle: "O",
-  bolt: "Z",
-  target: "+",
-  move: "->",
+  butterfly: "🦋",
+  bubble: "🫧",
+  star: "⭐",
+  fish: "🐟",
+  balloon: "🎈",
+  spark: "✨",
+  leaf: "🍃",
+  snow: "❄️",
+  drop: "💧",
+  bird: "🐦",
+  ladybug: "🐞",
+  flower: "🌸",
+  jellyfish: "🪼",
+  rocket: "🚀",
+  cloud: "☁️",
+  trace: "✏️",
+  dot: "🔵",
+  block: "🧱",
+  pinch: "🤏",
+  wave: "🌊",
+  path: "🛤️",
+  ball: "⚽",
+  hold: "🫧",
+  drag: "🖐️",
+  circle: "⭕",
+  bolt: "⚡",
+  target: "🎯",
+  move: "↔️",
 };
 
-const distractorPool = ["x", "+", "~", ".", "#"];
+const distractorPool = ["🍕", "🚗", "🧩", "🎩", "📘"];
 
 interface Target {
   id: number;
@@ -93,6 +95,7 @@ interface Target {
   label: string;
   size: number;
   rotation: number;
+  spawnedAt: number;
   kind: "target" | "distractor";
 }
 
@@ -113,6 +116,7 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
   const speed = (game.config.speed as string) || "medium";
   const { difficulty, supportLevel, readinessStage } = getAdaptiveGameConfig(game);
   const { calmMode } = useSensory();
+  const recorder = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const timed = shouldShowCountdown(calmMode, supportLevel);
   const [targets, setTargets] = useState<Target[]>([]);
   const [hits, setHits] = useState(0);
@@ -121,6 +125,7 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
   const [timeLeft, setTimeLeft] = useState<number | null>(timed ? 24 : null);
   const idRef = useRef(0);
   const completedRef = useRef(false);
+  const resolvedTargetsRef = useRef(new Set<number>());
   const missTimeoutsRef = useRef<number[]>([]);
   const spawnLoopRef = useRef<number | null>(null);
   const timeLeftRef = useRef(timeLeft);
@@ -135,11 +140,6 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
   const spawnInterval = supportLevel === "high" ? baseSpawnInterval + 250 + readinessAdjustment : supportLevel === "light" ? Math.max(450, baseSpawnInterval - 120 + readinessAdjustment) : baseSpawnInterval + readinessAdjustment;
   const baseTargetLifetime = speed === "slow" ? 2400 : speed === "medium" ? 2000 : 1600;
   const targetLifetime = supportLevel === "high" ? baseTargetLifetime + 350 : supportLevel === "light" ? Math.max(1200, baseTargetLifetime - 180) : baseTargetLifetime;
-
-  const accuracy = useMemo(() => {
-    const totalAttempts = hits + missed + wrongTaps;
-    return totalAttempts > 0 ? Math.round((hits / totalAttempts) * 100) : 100;
-  }, [hits, missed, wrongTaps]);
 
   const progress = useMemo(() => Math.round((hits / goal) * 100), [goal, hits]);
 
@@ -177,8 +177,38 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
     missTimeoutsRef.current.forEach((timeoutId) => window.clearTimeout(timeoutId));
     missTimeoutsRef.current = [];
     completedRef.current = true;
-    onComplete(clamp(Math.round((accuracy + progress) / 2), 35, 100));
-  }, [accuracy, onComplete, progress, timeLeft]);
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const activeTargets = targets.filter((target) => !resolvedTargetsRef.current.has(target.id));
+    const activeOmissions = activeTargets.filter((target) => target.kind === "target");
+    activeTargets.forEach((target) => {
+      resolvedTargetsRef.current.add(target.id);
+      if (target.kind === "target") {
+        recorder.trial({
+          stimulus: `tapping:${theme}:${target.label}`,
+          correct: false,
+          latencyMs: Math.max(0, Math.round(now - target.spawnedAt)),
+          options: [target.label],
+        });
+      }
+    });
+    setTargets([]);
+    const finalMissed = missed + activeOmissions.length;
+    setMissed(finalMissed);
+    const trials = hits + finalMissed + wrongTaps;
+    const metrics = buildCompletionMetrics({
+      trials,
+      correctTrials: hits,
+      errors: finalMissed + wrongTaps,
+      masteryThreshold: masteryForSupport(supportLevel),
+      attemptsBySkill: { visualAttention: trials, motorCoordination: trials },
+      observations: [
+        `Reached ${hits} of ${goal} targets.`,
+        `${finalMissed} targets expired or remained unselected; ${wrongTaps} decoys were selected.`,
+        "A target that expired or remained unselected is recorded as an omission, not a successful response.",
+      ],
+    });
+    onComplete(metrics.accuracy, undefined, withTrace(recorder, metrics));
+  }, [goal, hits, missed, onComplete, recorder, supportLevel, targets, theme, timeLeft, wrongTaps]);
 
   useEffect(() => {
     if (hits < goal || completedRef.current) return;
@@ -186,8 +216,21 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
     missTimeoutsRef.current.forEach((timeoutId) => window.clearTimeout(timeoutId));
     missTimeoutsRef.current = [];
     completedRef.current = true;
-    onComplete(clamp(Math.round((accuracy + progress) / 2), 60, 100));
-  }, [accuracy, goal, hits, onComplete, progress]);
+    const trials = hits + missed + wrongTaps;
+    const metrics = buildCompletionMetrics({
+      trials,
+      correctTrials: hits,
+      errors: missed + wrongTaps,
+      masteryThreshold: masteryForSupport(supportLevel),
+      attemptsBySkill: { visualAttention: trials, motorCoordination: trials },
+      observations: [
+        `Reached ${hits} of ${goal} targets.`,
+        `${missed} targets expired before selection; ${wrongTaps} decoys were selected.`,
+        "A target that expired is recorded as an omission, not a successful response.",
+      ],
+    });
+    onComplete(metrics.accuracy, undefined, withTrace(recorder, metrics));
+  }, [goal, hits, missed, onComplete, recorder, supportLevel, wrongTaps]);
 
   const spawnTarget = useCallback(() => {
     if (timeLeftRef.current === 0 || hitsRef.current >= goal) return;
@@ -195,14 +238,21 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
     const id = idRef.current++;
     const spawnDistractor = showDistractors && Math.random() > (difficulty === "hard" || supportLevel === "light" ? 0.45 : 0.72);
     const kind: Target["kind"] = spawnDistractor ? "distractor" : "target";
+    const label = kind === "target" ? visual.emoji : distractorPool[id % distractorPool.length];
+    const spawnedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
     const timeoutId = window.setTimeout(() => {
-      setTargets((currentTargets) => {
-        const currentTarget = currentTargets.find((target) => target.id === id);
-        if (currentTarget?.kind === "target") {
-          setMissed((currentMissed) => currentMissed + 1);
-        }
-        return currentTargets.filter((target) => target.id !== id);
-      });
+      if (resolvedTargetsRef.current.has(id)) return;
+      resolvedTargetsRef.current.add(id);
+      if (kind === "target") {
+        setMissed((currentMissed) => currentMissed + 1);
+        recorder.trial({
+          stimulus: `tapping:${theme}:${label}`,
+          correct: false,
+          latencyMs: targetLifetime,
+          options: [label],
+        });
+      }
+      setTargets((currentTargets) => currentTargets.filter((target) => target.id !== id));
     }, targetLifetime);
 
     missTimeoutsRef.current.push(timeoutId);
@@ -213,18 +263,20 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
         id,
         x: 8 + Math.random() * 76,
         y: 12 + Math.random() * 62,
-        label: kind === "target" ? visual.emoji : distractorPool[id % distractorPool.length],
+        label,
         size: 54 + Math.round(Math.random() * 14),
         rotation: -12 + Math.round(Math.random() * 24),
+        spawnedAt,
         kind,
       },
     ]);
-  }, [difficulty, goal, showDistractors, supportLevel, targetLifetime, visual.emoji]);
+  }, [difficulty, goal, recorder, showDistractors, supportLevel, targetLifetime, theme, visual.emoji]);
 
   useEffect(() => {
-    if (timeLeft === 0 || hits >= goal) return;
+    if (timeLeftRef.current === 0 || hitsRef.current >= goal) return;
 
     const runLoop = () => {
+      if (timeLeftRef.current === 0 || hitsRef.current >= goal) return;
       spawnTarget();
       if (timeLeftRef.current === 0 || hitsRef.current >= goal) return;
       spawnLoopRef.current = window.setTimeout(runLoop, spawnInterval);
@@ -238,7 +290,7 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
         spawnLoopRef.current = null;
       }
     };
-  }, [goal, hits, spawnInterval, spawnTarget, timeLeft]);
+  }, [goal, spawnInterval, spawnTarget]);
 
   useEffect(() => {
     return () => {
@@ -252,9 +304,20 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
   }, []);
 
   const handleTap = (id: number) => {
+    if (resolvedTargetsRef.current.has(id)) return;
     onInteraction();
+    resolvedTargetsRef.current.add(id);
     const tapped = targets.find((target) => target.id === id);
     setTargets((currentTargets) => currentTargets.filter((target) => target.id !== id));
+    if (tapped) {
+      const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+      recorder.trial({
+        stimulus: `tapping:${theme}:${tapped.label}`,
+        correct: tapped.kind === "target",
+        latencyMs: Math.max(0, Math.round(now - tapped.spawnedAt)),
+        options: [tapped.label],
+      });
+    }
     if (tapped?.kind === "target") {
       setHits((currentScore) => currentScore + 1);
     } else {
@@ -267,7 +330,6 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
       <div className="mb-3 flex justify-between text-sm text-muted-foreground">
         <span>{calmMode ? "Take your time 🌈" : timed ? `⏱ ${timeLeft}s` : null}</span>
         <span>Targets {hits}/{goal}</span>
-        <span>Accuracy {accuracy}%</span>
       </div>
       <div className="mb-3 h-3 overflow-hidden rounded-full bg-muted">
         <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(progress, 100)}%` }} />
@@ -288,12 +350,8 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
             Ignore the decoys
           </div>
         ) : null}
-        <div className="absolute left-4 bottom-4 rounded-full bg-white/65 px-3 py-1 text-[11px] font-semibold text-slate-700 shadow-sm">
-          Support: {supportLevel} · Stage: {readinessStage}
-        </div>
 
-        <AnimatePresence>
-          {targets.map((target) => (
+        {targets.map((target) => (
             <motion.button
               key={target.id}
               initial={{ opacity: 0, scale: 0.4, y: 20 }}
@@ -317,16 +375,14 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
             >
               {target.kind === "target" && visual.renderAs === "balloon" ? <BalloonTarget size={target.size} /> : (iconMap[target.label] || target.label)}
             </motion.button>
-          ))}
-        </AnimatePresence>
+        ))}
 
         {timeLeft === 0 || hits >= goal ? (
           <div className="absolute inset-0 flex items-center justify-center rounded-[2rem] bg-card/72 backdrop-blur-sm">
             <div className="text-center">
-              <p className="mb-2 text-5xl">Play</p>
-              <p className="font-display text-xl font-bold text-foreground">You caught {hits} targets!</p>
-              <p className="mt-1 text-sm text-muted-foreground">Accuracy: {accuracy}%</p>
-              <p className="mt-1 text-sm text-muted-foreground">Decoys tapped: {wrongTaps}</p>
+              <p className="mb-2 text-5xl">🎉</p>
+              <p className="font-display text-xl font-bold text-foreground">You found {hits} targets!</p>
+              <p className="mt-1 text-sm text-muted-foreground">Great exploring!</p>
             </div>
           </div>
         ) : null}
