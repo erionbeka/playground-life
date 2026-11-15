@@ -136,8 +136,9 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
         stimulus: direction.say,
         correct: false,
         positionIndex: options.findIndex((entry) => entry.label === option.label),
-      choiceCount: options.length,
-      options: options.map((entry) => entry.label),
+        choiceCount: options.length,
+        prompted: false,
+        options: options.map((entry) => entry.label),
       });
       feedbackTimerRef.current = window.setTimeout(() => {
         feedbackTimerRef.current = null;
