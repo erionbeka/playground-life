@@ -273,7 +273,7 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
   }, [difficulty, goal, recorder, showDistractors, supportLevel, targetLifetime, theme, visual.emoji]);
 
   useEffect(() => {
-    if (timeLeft === 0 || hitsRef.current >= goal) return;
+    if (timeLeftRef.current === 0 || hitsRef.current >= goal) return;
 
     const runLoop = () => {
       if (timeLeftRef.current === 0 || hitsRef.current >= goal) return;
@@ -290,7 +290,7 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
         spawnLoopRef.current = null;
       }
     };
-  }, [goal, spawnInterval, spawnTarget, timeLeft]);
+  }, [goal, spawnInterval, spawnTarget]);
 
   useEffect(() => {
     return () => {
