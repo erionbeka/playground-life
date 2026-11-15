@@ -9,7 +9,11 @@ function readInitialLanguage(): AppLanguage {
 }
 
 interface LanguageContextValue { lang: AppLanguage; setLang: (language: AppLanguage) => void; }
-const LanguageContext = createContext<LanguageContextValue | null>(null);
+const DEFAULT_LANGUAGE_CONTEXT: LanguageContextValue = {
+  lang: "en",
+  setLang: () => undefined,
+};
+const LanguageContext = createContext<LanguageContextValue>(DEFAULT_LANGUAGE_CONTEXT);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<AppLanguage>(readInitialLanguage);
@@ -23,7 +27,5 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 }
 
 export function useLanguage() {
-  const context = useContext(LanguageContext);
-  if (!context) throw new Error("useLanguage must be used within LanguageProvider");
-  return context;
+  return useContext(LanguageContext);
 }
