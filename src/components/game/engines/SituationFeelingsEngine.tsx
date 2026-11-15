@@ -109,9 +109,9 @@ export default function SituationFeelingsEngine({ game, onInteraction, onComplet
   useEffect(() => {
     if (!round) return;
     setWrongPicks([]);
-    speak(`${round.text} How would you feel?`);
+    speak(lang === "sq" ? `${sqStories[round.text] || round.text} Si do të ndiheshe?` : `${round.text} How would you feel?`);
     rec.mark();
-  }, [rec, round]);
+  }, [rec, round, lang]);
 
   if (!round) return null;
 
