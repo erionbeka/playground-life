@@ -86,6 +86,7 @@ export default function CountingEngine({ game, onInteraction, onComplete }: Prop
   const errorsRef = useRef(0);
   const completedRef = useRef(false);
   const promptRequestedRef = useRef(false);
+  const promptedResponsesRef = useRef(0);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
 
   const hearPrompt = () => {
@@ -104,6 +105,7 @@ export default function CountingEngine({ game, onInteraction, onComplete }: Prop
       setErrors(errorsRef.current);
       const prompted = promptRequestedRef.current;
       promptRequestedRef.current = false;
+      if (prompted) promptedResponsesRef.current += 1;
       rec.trial({ stimulus: `count ${itemName}`, correct: false, choiceCount: options.length, prompted, promptLevel: prompted ? "model" : "independent" });
       setFeedback("Not quite. Count the pictures again, then try another number.");
       window.setTimeout(() => {
@@ -115,6 +117,7 @@ export default function CountingEngine({ game, onInteraction, onComplete }: Prop
 
     const prompted = promptRequestedRef.current;
     promptRequestedRef.current = false;
+    if (prompted) promptedResponsesRef.current += 1;
     rec.trial({ stimulus: `count ${itemName}`, correct: true, choiceCount: options.length, prompted, promptLevel: prompted ? "model" : "independent" });
     setFeedback("That's it. You counted them!");
     window.setTimeout(() => {
@@ -129,6 +132,7 @@ export default function CountingEngine({ game, onInteraction, onComplete }: Prop
           trials: totalErrors + 1,
           correctTrials: 1,
           errors: totalErrors,
+          promptsNeeded: promptedResponsesRef.current,
           masteryThreshold: masteryForSupport(supportLevel),
           attemptsBySkill: { counting: totalErrors + 1, numeracy: 1 },
           observations: [
