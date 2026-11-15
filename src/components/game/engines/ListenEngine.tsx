@@ -62,10 +62,10 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
 
   const [roundIndex, setRoundIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
-  const [stepHadError, setStepHadError] = useState(false);
   const [errors, setErrors] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [lastChoice, setLastChoice] = useState<string | null>(null);
+  const [instructionReplayed, setInstructionReplayed] = useState(false);
   const completedRef = useRef(false);
   const transitionLockedRef = useRef(false);
   const transitionTimerRef = useRef<number | null>(null);
@@ -101,22 +101,25 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
     if (completedRef.current) return;
     completedRef.current = true;
     const totalSteps = directions.slice(0, roundCount).reduce((sum, entry) => sum + entry.steps.length, 0);
-    const score = Math.max(40, 100 - finalErrors * 10);
-    onComplete(
-      score,
-      undefined,
-      withTrace(
-        rec,
-        buildCompletionMetrics({
-          trials: totalSteps,
-          correctTrials: Math.max(0, totalSteps - finalErrors),
-          errors: finalErrors,
-          masteryThreshold: masteryForSupport(supportLevel),
-          attemptsBySkill: { listening: totalSteps, directions: roundCount },
-          observations: ["Receptive direction game; the child selects named symbols in order."],
-        }),
-      ),
-    );
+    const metrics = buildCompletionMetrics({
+      trials: totalSteps + finalErrors,
+      correctTrials: totalSteps,
+      errors: finalErrors,
+      masteryThreshold: masteryForSupport(supportLevel),
+      attemptsBySkill: {
+        listening: totalSteps + finalErrors,
+        directionSteps: totalSteps,
+        directions: roundCount,
+      },
+      observations: [
+        "Receptive direction activity; the child selects named symbols in order.",
+        finalErrors > 0
+          ? "Completed " + totalSteps + " direction steps after " + finalErrors + " incorrect selections."
+          : "Completed every direction step without an incorrect selection.",
+        "Responses after an explicit direction replay are recorded as model-prompted.",
+      ],
+    });
+    onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
   };
 
   const handleOption = (option: ListenOption) => {
@@ -128,14 +131,16 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
     if (option.label !== expected) {
       const nextErrors = errors + 1;
       setErrors(nextErrors);
-      setStepHadError(true);
       setFeedback("Not quite. Try again, or use the sound button to hear the direction.");
       if (feedbackTimerRef.current !== null) window.clearTimeout(feedbackTimerRef.current);
       rec.trial({
         stimulus: direction.say,
         correct: false,
-        positionIndex: direction.options.findIndex((entry) => entry.label === option.label),
-        choiceCount: direction.options.length,
+        positionIndex: options.findIndex((entry) => entry.label === option.label),
+        choiceCount: options.length,
+        prompted: instructionReplayed,
+        promptLevel: instructionReplayed ? "model" : "independent",
+        options: options.map((entry) => entry.label),
       });
       feedbackTimerRef.current = window.setTimeout(() => {
         feedbackTimerRef.current = null;
@@ -147,9 +152,11 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
     rec.trial({
       stimulus: direction.say,
       correct: true,
-      positionIndex: direction.options.findIndex((entry) => entry.label === option.label),
-      choiceCount: direction.options.length,
-      prompted: stepHadError,
+      positionIndex: options.findIndex((entry) => entry.label === option.label),
+      choiceCount: options.length,
+      options: options.map((entry) => entry.label),
+      prompted: instructionReplayed,
+      promptLevel: instructionReplayed ? "model" : "independent",
     });
     transitionLockedRef.current = true;
     setTransitionPending(true);
@@ -169,15 +176,15 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
         } else {
           setRoundIndex((value) => value + 1);
           setStepIndex(0);
-          setStepHadError(false);
           setLastChoice(null);
+          setInstructionReplayed(false);
           transitionLockedRef.current = false;
           setTransitionPending(false);
         }
       } else {
         setStepIndex(nextStep);
-        setStepHadError(false);
         setLastChoice(null);
+        setInstructionReplayed(false);
         transitionLockedRef.current = false;
         setTransitionPending(false);
       }
@@ -204,6 +211,7 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
           onClick={() => {
             rec.mark();
             rec.event("instruction_replayed", direction.say);
+            setInstructionReplayed(true);
             speak(direction.say);
             onInteraction();
           }}

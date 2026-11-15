@@ -99,10 +99,12 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
 
   const [roundIndex, setRoundIndex] = useState(0);
   const [errors, setErrors] = useState(0);
-  const [correctRounds, setCorrectRounds] = useState(0);
-  const [roundHadError, setRoundHadError] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [modelRepeated, setModelRepeated] = useState(false);
   const completedRef = useRef(false);
+  const transitionLockedRef = useRef(false);
+  const transitionTimerRef = useRef<number | null>(null);
+  const [transitionPending, setTransitionPending] = useState(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const prompt = prompts[roundIndex];
   const options = useMemo(() => {
@@ -114,6 +116,12 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
   }, [prompt, optionLimit]);
 
   useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!prompt || completedRef.current) return;
     rec.mark();
     rec.event("intraverbal_prompt", prompt.prompt);
@@ -121,29 +129,32 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
     speak(spoken);
   }, [prompt, rec]);
 
-  const finish = (finalErrors: number, finalCorrect: number) => {
+  const finish = (finalErrors: number) => {
     if (completedRef.current) return;
     completedRef.current = true;
-    const score = Math.max(40, 100 - finalErrors * 15);
-    onComplete(
-      score,
-      undefined,
-      withTrace(
-        rec,
-        buildCompletionMetrics({
-          trials: roundCount,
-          correctTrials: finalCorrect,
-          errors: finalErrors,
-          masteryThreshold: masteryForSupport(supportLevel),
-          attemptsBySkill: { intraverbals: roundCount },
-          observations: ["Intraverbal fill-in game; the child completes a familiar phrase after a spoken model."],
-        }),
-      ),
-    );
+    const metrics = buildCompletionMetrics({
+      trials: roundCount + finalErrors,
+      correctTrials: roundCount,
+      errors: finalErrors,
+      masteryThreshold: masteryForSupport(supportLevel),
+      attemptsBySkill: {
+        intraverbalResponses: roundCount + finalErrors,
+        phraseCompletions: roundCount,
+      },
+      observations: [
+        "Forced-choice phrase completion after a spoken and displayed prompt.",
+        finalErrors > 0
+          ? "Completed " + roundCount + " phrases after " + finalErrors + " incorrect selections."
+          : "Completed every phrase without an incorrect selection.",
+        "Selecting a phrase ending does not establish spontaneous or generalized conversational language.",
+        "A correct response after the phrase is repeated is recorded as model-prompted.",
+      ],
+    });
+    onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
   };
 
   const handleOption = (option: IntraverbalOption) => {
-    if (!prompt || completedRef.current) return;
+    if (!prompt || completedRef.current || transitionLockedRef.current) return;
     onInteraction();
     const isCorrect = option.label === prompt.answer;
     rec.trial({
@@ -151,29 +162,34 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
       correct: isCorrect,
       positionIndex: options.findIndex((entry) => entry.label === option.label),
       choiceCount: options.length,
-      prompted: roundHadError,
+      prompted: modelRepeated,
+      promptLevel: modelRepeated ? "model" : "independent",
+      options: options.map((entry) => entry.label),
     });
 
     if (!isCorrect) {
       setErrors((value) => value + 1);
-      setRoundHadError(true);
+      setModelRepeated(true);
       setFeedback("Good try. Let's hear the phrase again.");
       speak(`Good try. ${prompt.prompt.replace(/___/g, "hmm")}`);
       return;
     }
 
-    const nextCorrect = correctRounds + (roundHadError ? 0 : 1);
-    setCorrectRounds(nextCorrect);
+    transitionLockedRef.current = true;
+    setTransitionPending(true);
     setFeedback(`Yes! ${prompt.answer}.`);
     speak(`Yes! ${prompt.answer}.`);
 
-    window.setTimeout(() => {
+    transitionTimerRef.current = window.setTimeout(() => {
+      transitionTimerRef.current = null;
       setFeedback(null);
       if (roundIndex + 1 >= roundCount) {
-        finish(errors, nextCorrect);
+        finish(errors);
       } else {
         setRoundIndex((value) => value + 1);
-        setRoundHadError(false);
+        setModelRepeated(false);
+        transitionLockedRef.current = false;
+        setTransitionPending(false);
       }
     }, supportLevel === "high" ? 1400 : 1000);
   };
@@ -193,6 +209,9 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
         <button
           type="button"
           onClick={() => {
+            rec.mark();
+            rec.event("instruction_replayed", prompt.prompt);
+            setModelRepeated(true);
             speak(prompt.prompt.replace(/___/g, "hmm"));
             onInteraction();
           }}
@@ -213,6 +232,7 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
             type="button"
             whileTap={{ scale: 0.94 }}
             onClick={() => handleOption(option)}
+            disabled={transitionPending}
             aria-label={`Choose ${option.label}`}
             className="touch-target flex flex-col items-center gap-2 rounded-2xl border-2 border-border bg-card px-3 py-5 shadow-sm transition-colors hover:border-primary"
             data-testid={`intraverbal-option-${option.label}`}

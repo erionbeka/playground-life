@@ -755,7 +755,7 @@ describe("regressions", () => {
     const metrics = onComplete.mock.calls[0][2];
     expect(onComplete.mock.calls[0][1]).toBeUndefined();
     expect(metrics.promptsNeeded).toBeUndefined();
-    expect(metrics.trace.trials.map((trial: { prompted: boolean }) => trial.prompted)).toEqual([false, true, false]);
+    expect(metrics.trace.trials.map((trial: { prompted: boolean }) => trial.prompted)).toEqual([false, false, true]);
     expect(metrics.trace.events.some((event: { type: string }) => event.type === "instruction_replayed")).toBe(true);
   });
 
