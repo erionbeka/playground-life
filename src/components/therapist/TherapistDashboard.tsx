@@ -250,7 +250,7 @@ export default function TherapistDashboard() {
 
   return (
     <div className="min-h-screen">
-      <header className="flex flex-col gap-3 border-b border-border bg-card/85 px-4 py-3 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
+      <header className="flex flex-col gap-3 border-b border-border bg-card/85 px-4 py-3 pr-24 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4 sm:pr-28">
         <div className="flex min-w-0 items-center gap-3">
           <span className="shrink-0 text-2xl">{copy.clinic}</span>
           <div className="min-w-0">
@@ -325,7 +325,7 @@ export default function TherapistDashboard() {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
-        className="mx-3 mb-6 mt-3 min-w-0 rounded-xl border border-border bg-card/88 p-3 backdrop-blur-md sm:mx-6 sm:p-6"
+        className="mx-auto mb-6 mt-3 w-full max-w-[1600px] min-w-0 px-3 sm:px-6"
       >
         {tab === "children" && <ChildList />}
         {tab === "sessions" && sessionView === "history" && <HomeworkReview />}
