@@ -42,7 +42,7 @@ const childSchema = z.object({
   firstName: z.string().min(1),
   displayName: z.string().min(1),
   avatar: z.string().optional(),
-  birthDate: childBirthDateSchema.optional(),
+  birthDate: childBirthDateSchema,
   diagnosis: z.string().optional(),
   notes: z.string().default(""),
   personalizationProfile: z.record(z.string(), z.unknown()).default({}),
