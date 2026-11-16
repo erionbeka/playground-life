@@ -118,4 +118,13 @@ describe("atomic assignment batches", () => {
 
     expect(withTransactionMock).not.toHaveBeenCalled();
   });
+
+  it("rejects impossible calendar dates before opening a transaction", async () => {
+    await request(buildApp())
+      .post("/api/assignments/batch")
+      .send({ assignments: [assignment({ dueDate: "2026-02-31" })] })
+      .expect(400);
+
+    expect(withTransactionMock).not.toHaveBeenCalled();
+  });
 });
