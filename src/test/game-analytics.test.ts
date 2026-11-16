@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createSessionRecorder,
   isValidMatchingReplayBoard,
+  isValidActivityReplaySnapshot,
   validMatchingReplayIndexes,
   independenceRate,
   longStallCount,
@@ -154,6 +155,18 @@ describe("game analytics", () => {
     expect(validMatchingReplayIndexes([2], 2)).toBeNull();
     expect(validMatchingReplayIndexes([0, 1, 2], 3)).toBeNull();
     expect(validMatchingReplayIndexes(["0"], 2)).toBeNull();
+  });
+
+
+  it("validates bounded activity replay snapshots", () => {
+    expect(isValidActivityReplaySnapshot("counting", { count: 4, emoji: "🍎", itemName: "apples", options: [3, 4, 5] })).toBe(true);
+    expect(isValidActivityReplaySnapshot("counting", { count: 31, emoji: "🍎", itemName: "apples", options: [3, 4, 5] })).toBe(false);
+    expect(isValidActivityReplaySnapshot("counting", { count: 4, emoji: "🍎", itemName: "apples", options: [3, "4", 5] })).toBe(false);
+    expect(isValidActivityReplaySnapshot("sorting", { categories: ["Farm", "City"], items: [{ emoji: "🐄", categoryIndex: 0 }, { emoji: "🚕", categoryIndex: 1 }] })).toBe(true);
+    expect(isValidActivityReplaySnapshot("sorting", { categories: ["Farm"], items: [{ emoji: "🐄", categoryIndex: 1 }] })).toBe(false);
+    expect(isValidActivityReplaySnapshot("memory", { items: ["🐶", "🐱", "🐰"], choices: ["🐱", "🐰", "🐶"], answerIndex: 1 })).toBe(true);
+    expect(isValidActivityReplaySnapshot("memory", { items: ["🐶", "🐱"], choices: ["🐶", "🐱"], answerIndex: 4 })).toBe(false);
+    expect(isValidActivityReplaySnapshot("memory", { items: ["🐶".repeat(30), "🐱"], choices: ["🐶", "🐱"], answerIndex: 0 })).toBe(false);
   });
 
   it("recorder measures latency from last mark and supports explicit overrides", () => {

@@ -85,6 +85,42 @@ export function validMatchingReplayIndexes(
   return new Set(indexes).size === indexes.length ? indexes : null;
 }
 
+
+export type ActivityReplayKind = "counting" | "sorting" | "memory";
+
+/** Validate bounded, client-originated activity snapshots before rendering replay. */
+export function isValidActivityReplaySnapshot(kind: ActivityReplayKind, value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const data = value as Record<string, unknown>;
+  const shortText = (entry: unknown, max: number) =>
+    typeof entry === "string" && entry.length > 0 && entry.length <= max;
+
+  if (kind === "counting") {
+    return Number.isSafeInteger(data.count) && (data.count as number) >= 1 && (data.count as number) <= 30 &&
+      shortText(data.emoji, 16) && shortText(data.itemName, 40) &&
+      Array.isArray(data.options) && data.options.length >= 1 && data.options.length <= 8 &&
+      data.options.every((option) => Number.isSafeInteger(option) && (option as number) >= 1 && (option as number) <= 100);
+  }
+  if (kind === "sorting") {
+    return Array.isArray(data.categories) && data.categories.length >= 1 && data.categories.length <= 8 &&
+      data.categories.every((category) => shortText(category, 80)) &&
+      Array.isArray(data.items) && data.items.length >= 1 && data.items.length <= 64 &&
+      data.items.every((entry) => {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+        const item = entry as Record<string, unknown>;
+        return shortText(item.emoji, 16) && Number.isSafeInteger(item.categoryIndex) &&
+          (item.categoryIndex as number) >= 0 && (item.categoryIndex as number) < data.categories.length;
+      });
+  }
+  return Array.isArray(data.items) && data.items.length >= 2 && data.items.length <= 8 &&
+    data.items.every((item) => shortText(item, 40)) &&
+    Array.isArray(data.choices) && data.choices.length >= 2 && data.choices.length <= 8 &&
+    data.choices.every((item) => shortText(item, 40)) &&
+    Number.isSafeInteger(data.answerIndex) && (data.answerIndex as number) >= 0 &&
+    (data.answerIndex as number) < data.items.length &&
+    data.choices.includes(data.items[data.answerIndex as number]);
+}
+
 export type InsightTone = "good" | "watch" | "info";
 
 export interface Insight {
