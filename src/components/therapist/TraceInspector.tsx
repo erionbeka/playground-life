@@ -254,6 +254,40 @@ function ActivityBoardReplay({ trace, at }: { trace: SessionTrace; at: number })
   const { lang } = useLanguage();
   const events = Array.isArray(trace.events) ? trace.events : [];
   const withinTime = events.filter((event) => Number.isFinite(event.at) && event.at <= at).slice(0, 10000);
+  const sequenceEvent = events.find((event) => event.type === "replay_sequence_board_initialized");
+  if (sequenceEvent && isValidActivityReplaySnapshot("sequence", sequenceEvent.data)) {
+    const data = sequenceEvent.data as { items: string[]; choices: string[] };
+    const selections = withinTime
+      .filter((event) => event.type === "replay_sequence_choice")
+      .map((event) => event.data)
+      .filter((entry) => entry && Number.isSafeInteger(entry.position) &&
+        (entry.position as number) >= 0 && (entry.position as number) < data.items.length &&
+        typeof entry.symbol === "string" && data.choices.includes(entry.symbol) &&
+        typeof entry.correct === "boolean");
+    const latestByPosition = new Map<number, { symbol: string; correct: boolean }>();
+    for (const entry of selections) {
+      latestByPosition.set(entry.position as number, { symbol: entry.symbol as string, correct: entry.correct as boolean });
+    }
+    return <div className="mb-3 rounded-2xl border border-border bg-card p-3">
+      <p className="mb-2 text-xs font-bold text-foreground">{lang === "sq" ? "Renditja e regjistruar" : "Recorded sequence"}</p>
+      <div className="mb-3 flex flex-wrap justify-center gap-2 rounded-xl bg-muted p-3">
+        {data.items.map((item, index) => {
+          const selection = latestByPosition.get(index);
+          const statusClass = !selection ? "border-border bg-card" : selection.correct ? "border-emerald-500 bg-emerald-50" : "border-rose-400 bg-rose-50";
+          return <div key={index} className={"flex min-w-14 flex-col items-center rounded-lg border p-2 " + statusClass}>
+            <span className="text-[10px] font-bold text-muted-foreground">{index + 1}</span>
+            <span className="text-2xl" aria-hidden="true">{selection ? (emojiFor(selection.symbol) || selection.symbol) : "—"}</span>
+            <span className="max-w-20 truncate text-[10px] font-semibold">{selection?.symbol || "—"}</span>
+          </div>;
+        })}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {data.choices.map((choice) => <span key={choice} className="rounded-lg border border-border bg-muted/40 p-2 text-center text-xs font-semibold">{emojiFor(choice) || choice} {choice}</span>)}
+      </div>
+      <p className="mt-2 text-[10px] text-muted-foreground">{lang === "sq" ? "E rindërtuar nga ngjarjet e regjistruara" : "Rebuilt from recorded events"}</p>
+    </div>;
+  }
+
   const countingEvent = events.find((event) => event.type === "replay_counting_board_initialized");
   if (countingEvent && isValidActivityReplaySnapshot("counting", countingEvent.data)) {
     const data = countingEvent.data as { count: number; emoji: string; itemName: string; options: number[] };

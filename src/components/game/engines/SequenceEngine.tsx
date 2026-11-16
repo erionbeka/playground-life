@@ -61,6 +61,10 @@ export default function SequenceEngine({ game, onInteraction, onComplete }: Prop
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
 
   useEffect(() => {
+    rec.event("replay_sequence_board_initialized", "Sequence board captured", { items: sequence, choices: base });
+  }, [base, rec, sequence]);
+
+  useEffect(() => {
     if (phase !== "watch") return;
     if (flashIndex >= sequence.length) {
       const timer = window.setTimeout(() => {
@@ -89,6 +93,11 @@ export default function SequenceEngine({ game, onInteraction, onComplete }: Prop
       choiceCount: base.length,
       prompted: false,
       options: base,
+    });
+    rec.event("replay_sequence_choice", "Sequence choice recorded", {
+      position: progress,
+      symbol,
+      correct: isCorrect,
     });
 
     if (isCorrect) {
