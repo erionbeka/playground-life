@@ -325,7 +325,7 @@ export default function TherapistDashboard() {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
-        className="mx-3 mb-6 mt-3 min-w-0 rounded-xl border border-border bg-card/88 p-3 backdrop-blur-md sm:mx-6 sm:p-6"
+        className="mx-auto mb-6 mt-3 w-full max-w-[1600px] min-w-0 px-3 sm:px-6"
       >
         {tab === "children" && <ChildList />}
         {tab === "sessions" && sessionView === "history" && <HomeworkReview />}
