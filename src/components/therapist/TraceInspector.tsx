@@ -168,46 +168,68 @@ interface MatchingReplayCard {
 
 function MatchingBoardReplay({ trace, at }: { trace: SessionTrace; at: number }) {
   const { lang } = useLanguage();
+  // Replay payloads are client-originated data. Reject malformed or oversized boards
+  // rather than partially rendering untrusted content or allocating an unbounded grid.
   const boardEvent = trace.events.find((event) => event.type === "replay_board_initialized");
   const rawCards = boardEvent?.data?.cards;
   const variant = boardEvent?.data?.variant;
-  if (!Array.isArray(rawCards) || !boardEvent) return null;
+  if (
+    !boardEvent || !Number.isFinite(boardEvent.at) || !Array.isArray(rawCards) ||
+    rawCards.length < 2 || rawCards.length > 64 ||
+    (variant !== "open" && variant !== "flip" && variant !== "shadow") ||
+    trace.events.length > 10000
+  ) return null;
 
-  const cards: MatchingReplayCard[] = rawCards.flatMap((value) => {
-    if (!value || typeof value !== "object") return [];
+  const cards: MatchingReplayCard[] = [];
+  const cardIds = new Set<number>();
+  for (const value of rawCards) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
     const card = value as Record<string, unknown>;
-    if (typeof card.id !== "number" || typeof card.label !== "string" || typeof card.pairId !== "number") return [];
-    return [{
-      id: card.id,
-      label: card.label,
-      pairId: card.pairId,
+    if (
+      !Number.isSafeInteger(card.id) || (card.id as number) < 0 ||
+      !Number.isSafeInteger(card.pairId) || (card.pairId as number) < 0 ||
+      typeof card.label !== "string" || card.label.length === 0 || card.label.length > 120 ||
+      (card.role !== undefined && card.role !== "reference" && card.role !== "shadow") ||
+      cardIds.has(card.id as number)
+    ) return null;
+    cardIds.add(card.id as number);
+    cards.push({
+      id: card.id as number, label: card.label, pairId: card.pairId as number,
       role: card.role === "reference" || card.role === "shadow" ? card.role : undefined,
-      flipped: false,
-      matched: false,
-    }];
-  });
-  if (!cards.length) return null;
+      flipped: false, matched: false,
+    });
+  }
+
+  const validIndexes = (value: unknown, expectedLength?: number): number[] | null => {
+    if (!Array.isArray(value) || value.length === 0 || value.length > 2 ||
+        (expectedLength !== undefined && value.length !== expectedLength)) return null;
+    if (!value.every((index) => Number.isSafeInteger(index) && (index as number) >= 0 && (index as number) < cards.length)) return null;
+    const indexes = value as number[];
+    return new Set(indexes).size === indexes.length ? indexes : null;
+  };
 
   const orderedEvents = trace.events
-    .filter((event) => event.at >= boardEvent.at && event.at <= at)
+    .filter((event) => Number.isFinite(event.at) && event.at >= boardEvent.at && event.at <= at)
+    .slice(0, 10000)
     .sort((left, right) => left.at - right.at);
 
   for (const event of orderedEvents) {
     const data = event.data;
     if (!data) continue;
-    if (event.type === "replay_card_revealed" && typeof data.cardIndex === "number") {
-      const card = cards[data.cardIndex];
-      if (card) card.flipped = true;
+    if (event.type === "replay_card_revealed") {
+      const index = data.cardIndex;
+      if (!Number.isSafeInteger(index) || (index as number) < 0 || (index as number) >= cards.length) continue;
+      const card = cards[index as number];
+      if (data.cardId !== card.id) continue;
+      card.flipped = true;
     }
-    if (event.type === "replay_pair_resolved" && data.matched === true && Array.isArray(data.cardIndexes)) {
-      for (const index of data.cardIndexes) {
-        if (typeof index === "number" && cards[index]) cards[index].matched = true;
-      }
+    if (event.type === "replay_pair_resolved" && data.matched === true) {
+      const indexes = validIndexes(data.cardIndexes, 2);
+      if (indexes) for (const index of indexes) cards[index].matched = true;
     }
-    if (event.type === "replay_cards_hidden" && Array.isArray(data.cardIndexes)) {
-      for (const index of data.cardIndexes) {
-        if (typeof index === "number" && cards[index] && !cards[index].matched) cards[index].flipped = false;
-      }
+    if (event.type === "replay_cards_hidden") {
+      const indexes = validIndexes(data.cardIndexes);
+      if (indexes) for (const index of indexes) if (!cards[index].matched) cards[index].flipped = false;
     }
   }
 
