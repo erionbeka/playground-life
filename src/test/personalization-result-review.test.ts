@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { HomeworkAssignment } from "@/context/AppContext";
-import { analyzeMonthlyPlanWeekOutcome, getAcceptedGameResults } from "@/lib/personalization";
+import type { Child, HomeworkAssignment } from "@/context/AppContext";
+import { allGames } from "@/data/games";
+import { analyzeMonthlyPlanWeekOutcome, getAcceptedGameResults, getPersonalizationSummary } from "@/lib/personalization";
 
 function assignmentWithResults(results: Array<Record<string, unknown>>, gameIds = ["game-1"]) {
   return {
@@ -122,4 +123,136 @@ describe("reviewed game-result evidence", () => {
 
     expect(analyzeMonthlyPlanWeekOutcome(assignment)).toBeNull();
   });
+
+  it("keeps AAC participation in completion without using it as scored performance", () => {
+    const requestGame = allGames.find((game) => game.engine === "choice-request");
+    const scoredGame = allGames.find((game) => game.engine !== "choice-request");
+    if (!requestGame || !scoredGame) throw new Error("Expected built-in AAC and scored games");
+
+    const assignment = assignmentWithResults([
+      {
+        id: "aac-result",
+        gameId: requestGame.id,
+        completedAt: "2026-11-14T09:00:00.000Z",
+        durationSeconds: 90,
+        score: 0,
+        interactions: 5,
+        reviewStatus: "accepted",
+      },
+      {
+        id: "scored-result",
+        gameId: scoredGame.id,
+        completedAt: "2026-11-14T10:00:00.000Z",
+        durationSeconds: 90,
+        score: 90,
+        interactions: 12,
+        reviewStatus: "accepted",
+        promptsNeeded: 1,
+        emotionalRegulation: 8,
+        frustrationEvents: 0,
+      },
+    ], [requestGame.id, scoredGame.id]);
+
+    const review = analyzeMonthlyPlanWeekOutcome(assignment);
+    expect(review?.metrics).toMatchObject({
+      averageScore: 90,
+      totalFrustration: 0,
+      completionRate: 100,
+    });
+    expect(review?.recommendation).toBe("advance");
+  });
+
+  it("does not infer scored progress or zero frustration from AAC-only participation", () => {
+    const requestGame = allGames.find((game) => game.engine === "choice-request");
+    if (!requestGame) throw new Error("Expected a built-in AAC game");
+
+    const assignment = assignmentWithResults([
+      {
+        id: "aac-result",
+        gameId: requestGame.id,
+        completedAt: "2026-11-14T09:00:00.000Z",
+        durationSeconds: 90,
+        score: 0,
+        interactions: 5,
+        reviewStatus: "accepted",
+      },
+    ], [requestGame.id]);
+
+    const review = analyzeMonthlyPlanWeekOutcome(assignment);
+    expect(review?.metrics).toMatchObject({
+      averageScore: null,
+      totalFrustration: null,
+      completionRate: 100,
+    });
+    expect(review?.recommendation).toBe("hold");
+    expect(review?.reasons).toContain("No scored results; review participation separately.");
+  });
+
+  it("does not let AAC-only participation lower difficulty recommendations", () => {
+    const requestGame = allGames.find((game) => game.engine === "choice-request");
+    if (!requestGame) throw new Error("Expected a built-in AAC game");
+
+    const child = {
+      id: "child-1",
+      name: "Child",
+      avatar: "🌱",
+      notes: "",
+      diagnosis: "",
+      skillProfile: {},
+      therapyGoals: [],
+      progressionSettings: { recommendedDifficulty: "hard" },
+      personalizationProfile: {
+        preferredStyle: "visual",
+        communicationLevel: "phrases",
+        reinforcementType: "social",
+        promptLevel: "light",
+        transitionDifficulty: "low",
+        interests: [],
+        strengths: [],
+        supportNeeds: [],
+        sensoryPreferences: [],
+        triggerPatterns: [],
+        regulationSupports: [],
+        clinicalRatings: {
+          communicationSupport: 1,
+          regulationSupport: 1,
+          transitionSupport: 1,
+          promptDependence: 1,
+          reinforcementResponse: 1,
+        },
+        clinicalRatingHistory: [{
+          recordedBy: "therapist-1",
+          recordedAt: "2026-11-14T09:00:00.000Z",
+          communicationSupport: 1,
+          regulationSupport: 1,
+          transitionSupport: 1,
+          promptDependence: 1,
+          reinforcementResponse: 1,
+        }],
+      },
+    } as unknown as Child;
+    const assignment = assignmentWithResults([
+      {
+        id: "aac-result-1",
+        gameId: requestGame.id,
+        completedAt: "2026-11-13T09:00:00.000Z",
+        durationSeconds: 90,
+        score: 0,
+        interactions: 5,
+        reviewStatus: "accepted",
+      },
+      {
+        id: "aac-result-2",
+        gameId: requestGame.id,
+        completedAt: "2026-11-14T09:00:00.000Z",
+        durationSeconds: 90,
+        score: 0,
+        interactions: 5,
+        reviewStatus: "accepted",
+      },
+    ], [requestGame.id]);
+
+    expect(getPersonalizationSummary(child, [assignment]).recommendedDifficulty).toBe("hard");
+  });
+
 });
