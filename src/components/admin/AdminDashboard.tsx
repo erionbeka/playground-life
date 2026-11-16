@@ -425,12 +425,12 @@ export default function AdminDashboard() {
   if (session?.isSuperadmin) {
     return (
       <div className="min-h-screen">
-        <header className="flex flex-col gap-3 border-b border-border bg-card/85 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <header className="flex flex-col gap-3 border-b border-border bg-card/85 px-4 py-4 pr-24 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:pr-28">
           <div>
             <h1 className="font-display text-xl font-bold text-foreground">{copy.platformDirectory}</h1>
             <p className="text-sm text-muted-foreground">{copy.signedIn} {session.displayName} · {copy.accountMetadata}</p>
           </div>
-          <button onClick={signOut} className="touch-target self-start rounded-lg px-3 text-sm text-muted-foreground hover:bg-accent/10 hover:text-foreground sm:self-auto">
+          <button type="button" onClick={async () => { await signOut(); navigate("/enter"); }} className="touch-target inline-flex self-start items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 text-sm font-bold text-foreground shadow-sm transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:self-auto">
             Sign Out
           </button>
         </header>
@@ -491,12 +491,12 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen">
-      <header className="flex flex-col gap-3 border-b border-border bg-card/85 px-4 py-3 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
+      <header className="flex flex-col gap-3 border-b border-border bg-card/85 px-4 py-3 pr-24 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4 sm:pr-28">
         <div className="min-w-0">
           <h1 className="font-display text-lg font-bold text-foreground sm:text-xl">{copy.dashboard}</h1>
           <p className="truncate text-xs text-muted-foreground">Signed in as {session.displayName}</p>
         </div>
-        <button onClick={signOut} className="touch-target self-start rounded-lg px-3 text-sm text-muted-foreground hover:bg-accent/10 hover:text-foreground sm:self-auto">
+        <button type="button" onClick={async () => { await signOut(); navigate("/enter"); }} className="touch-target inline-flex self-start items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 text-sm font-bold text-foreground shadow-sm transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:self-auto">
           Sign Out
         </button>
       </header>
