@@ -147,8 +147,12 @@ export function independenceRate(trials: TrialRecord[]): number | undefined {
   return Math.round((independent / trials.length) * 100);
 }
 
-export function medianCorrectLatency(trials: TrialRecord[]): number {
-  return median(trials.filter((trial) => trial.correct).map((trial) => trial.latencyMs));
+/** Median latency for correct trials, or undefined when no valid observation exists. */
+export function medianCorrectLatency(trials: TrialRecord[]): number | undefined {
+  const latencies = trials
+    .filter((trial) => trial.correct && Number.isFinite(trial.latencyMs) && trial.latencyMs >= 0)
+    .map((trial) => trial.latencyMs);
+  return latencies.length > 0 ? median(latencies) : undefined;
 }
 
 export function sideBiasIndex(trials: TrialRecord[]): number {
@@ -188,7 +192,7 @@ export function longStallCount(trials: TrialRecord[], thresholdMs = 15000): numb
 
 export interface TraceSummary {
   independenceRate?: number;
-  medianLatencyMs: number;
+  medianLatencyMs?: number;
   insights: Insight[];
 }
 
@@ -218,7 +222,7 @@ export function summarizeTrace(trace: SessionTrace): TraceSummary {
     detail: "The therapy goal is prompts trending toward zero across sessions.",
   });
 
-  if (latency > 0) {
+  if (latency != null && latency > 0) {
     insights.push({
       kind: "latency",
       tone: "info",

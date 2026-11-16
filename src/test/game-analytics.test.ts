@@ -50,6 +50,34 @@ describe("game analytics", () => {
     expect(medianCorrectLatency(trials)).toBe(400);
   });
 
+  it("returns unavailable latency when there are no correct trials", () => {
+    expect(medianCorrectLatency([])).toBeUndefined();
+    expect(medianCorrectLatency([
+      makeTrial({ correct: false, latencyMs: 1200 }),
+      makeTrial({ correct: false, latencyMs: 2400 }),
+    ])).toBeUndefined();
+  });
+
+  it("ignores invalid latency observations rather than reporting them", () => {
+    expect(medianCorrectLatency([
+      makeTrial({ correct: true, latencyMs: Number.NaN }),
+      makeTrial({ correct: true, latencyMs: Number.POSITIVE_INFINITY }),
+      makeTrial({ correct: true, latencyMs: -1 }),
+    ])).toBeUndefined();
+  });
+
+  it("does not add a response-time insight when no correct response was recorded", () => {
+    const summary = summarizeTrace({
+      gameId: "game-test",
+      startedAt: 0,
+      endedAt: 3000,
+      trials: [makeTrial({ correct: false, latencyMs: 1200 })],
+      events: [],
+    });
+    expect(summary.medianLatencyMs).toBeUndefined();
+    expect(summary.insights.some((insight) => insight.kind === "latency")).toBe(false);
+  });
+
   it("flags dominant-side answering across positioned choices", () => {
     const leftHeavy = [
       makeTrial({ positionIndex: 0, choiceCount: 3 }),
@@ -94,7 +122,6 @@ describe("game analytics", () => {
 
   it("recorder measures latency from last mark and supports explicit overrides", () => {
     let clock = 0;
-    const originalNow = performance.now;
     vi.stubGlobal("performance", { now: () => clock });
 
     const recorder = createSessionRecorder("game-001");
@@ -110,7 +137,6 @@ describe("game analytics", () => {
     expect(trace.trials[1].latencyMs).toBe(1200);
 
     vi.unstubAllGlobals();
-    void originalNow;
   });
 
   it("summarizes a trace into human-readable insights", () => {
