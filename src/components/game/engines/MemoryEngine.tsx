@@ -57,19 +57,22 @@ export default function MemoryEngine({ game, onInteraction, onComplete }: Props)
   const [feedback, setFeedback] = useState("");
 
   useEffect(() => {
+    rec.event("replay_memory_board_initialized", "Memory board captured", { items: visibleItems, choices, answerIndex });
     rec.mark();
     const timer = window.setTimeout(() => {
       rec.mark();
+      rec.event("replay_memory_phase", "Memory quiz began", { phase: "quiz" });
       setPhase("quiz");
     }, supportLevel === "high" ? 2400 : supportLevel === "light" ? 1400 : 1800);
     return () => window.clearTimeout(timer);
-  }, [rec, supportLevel]);
+  }, [rec, supportLevel, visibleItems, choices, answerIndex]);
 
   const handleSelect = (item: string) => {
     if (phase !== "quiz" || wrongPicks.includes(item)) return;
     onInteraction();
     const positionIndex = choices.indexOf(item);
     const isCorrect = item === answer;
+    rec.event("replay_memory_choice", "Memory choice selected", { item, positionIndex, correct: isCorrect });
     rec.trial({
       stimulus: `memory-position:${answerIndex + 1}`,
       correct: isCorrect,

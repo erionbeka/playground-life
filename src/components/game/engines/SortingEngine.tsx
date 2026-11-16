@@ -91,12 +91,17 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
   const completedRef = useRef(false);
 
   useEffect(() => {
-    setItems(createItems(normalized, itemsPerCategory, authoredMap));
+    const nextItems = createItems(normalized, itemsPerCategory, authoredMap);
+    setItems(nextItems);
+    rec.event("replay_sorting_board_initialized", "Sorting board captured", {
+      categories,
+      items: nextItems.map((item) => ({ emoji: item.emoji, categoryIndex: item.categoryIndex })),
+    });
     setIndex(0);
     setErrors(0);
     setFeedback(null);
     completedRef.current = false;
-  }, [categoriesKey, itemsPerCategory, normalized, authoredMap]);
+  }, [categoriesKey, itemsPerCategory, normalized, authoredMap, categories, rec]);
 
   useEffect(() => {
     rec.mark();
@@ -109,6 +114,10 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
     onInteraction();
 
     const isCorrect = choice === current.categoryIndex;
+    rec.event("replay_sorting_choice", "Sorting category selected", {
+      itemIndex: index, emoji: current.emoji, categoryIndex: current.categoryIndex,
+      selectedCategoryIndex: choice, correct: isCorrect,
+    });
     rec.trial({
       stimulus: `sorting:${current.emoji}`,
       correct: isCorrect,

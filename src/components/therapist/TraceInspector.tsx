@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { isValidMatchingReplayBoard, validMatchingReplayIndexes, type SessionTrace, type TrialRecord } from "@/lib/gameAnalytics";
+import { isValidActivityReplaySnapshot, isValidMatchingReplayBoard, validMatchingReplayIndexes, type SessionTrace, type TrialRecord } from "@/lib/gameAnalytics";
 import { useLanguage } from "@/context/LanguageContext";
 import { emojiFor } from "@/lib/gameAssets";
 
@@ -249,6 +249,65 @@ function MatchingBoardReplay({ trace, at }: { trace: SessionTrace; at: number })
   );
 }
 
+
+function ActivityBoardReplay({ trace, at }: { trace: SessionTrace; at: number }) {
+  const { lang } = useLanguage();
+  const events = Array.isArray(trace.events) ? trace.events : [];
+  const withinTime = events.filter((event) => Number.isFinite(event.at) && event.at <= at).slice(0, 10000);
+  const countingEvent = events.find((event) => event.type === "replay_counting_board_initialized");
+  if (countingEvent && isValidActivityReplaySnapshot("counting", countingEvent.data)) {
+    const data = countingEvent.data as { count: number; emoji: string; itemName: string; options: number[] };
+    const choices = withinTime.filter((event) => event.type === "replay_counting_choice").map((event) => event.data)
+      .filter((entry) => entry && Number.isSafeInteger(entry.choice) && (entry.choice as number) >= 1 && (entry.choice as number) <= 100);
+    const choice = choices[choices.length - 1];
+    return <div className="mb-3 rounded-2xl border border-border bg-card p-3">
+      <p className="mb-2 text-xs font-bold text-foreground">{lang === "sq" ? "Pamja e lojës" : "Game view"}</p>
+      <div className="mb-3 grid grid-cols-5 gap-2">{Array.from({ length: data.count }, (_, index) => <span key={index} className="grid aspect-square place-items-center rounded-lg bg-muted text-2xl">{data.emoji}</span>)}</div>
+      <div className="grid grid-cols-4 gap-2">{data.options.map((option) => <span key={option} className={`rounded-lg border p-2 text-center text-sm font-bold ${choice && choice.choice === option ? "border-primary bg-primary/10" : "border-border bg-muted/40"}`}>{option}</span>)}</div>
+      <p className="mt-2 text-[10px] text-muted-foreground">{lang === "sq" ? "E rindërtuar nga ngjarjet e regjistruara" : "Rebuilt from recorded events"}</p>
+    </div>;
+  }
+
+  const sortingEvent = events.find((event) => event.type === "replay_sorting_board_initialized");
+  if (sortingEvent && isValidActivityReplaySnapshot("sorting", sortingEvent.data)) {
+    const data = sortingEvent.data as { categories: string[]; items: Array<{ emoji: string; categoryIndex: number }> };
+    const choices = withinTime.filter((event) => event.type === "replay_sorting_choice").map((event) => event.data)
+      .filter((entry) => entry && Number.isSafeInteger(entry.itemIndex) && Number.isSafeInteger(entry.selectedCategoryIndex) &&
+        (entry.itemIndex as number) >= 0 && (entry.itemIndex as number) < data.items.length &&
+        (entry.selectedCategoryIndex as number) >= 0 && (entry.selectedCategoryIndex as number) < data.categories.length);
+    const latest = choices[choices.length - 1];
+    const activeIndex = latest ? latest.itemIndex as number : 0;
+    const active = data.items[activeIndex];
+    return <div className="mb-3 rounded-2xl border border-border bg-card p-3">
+      <p className="mb-2 text-xs font-bold text-foreground">{lang === "sq" ? "Pamja e lojës" : "Game view"} · {activeIndex + 1}/{data.items.length}</p>
+      <div className="mb-3 flex flex-wrap gap-1.5">{data.items.map((item, index) => <span key={index} className={`grid h-9 w-9 place-items-center rounded-lg border text-xl ${index < activeIndex || (index === activeIndex && latest) ? "border-emerald-400 bg-emerald-50" : "border-border bg-muted/50"}`}>{item.emoji}</span>)}</div>
+      <div className="mb-2 grid place-items-center rounded-xl bg-muted py-3 text-4xl">{active?.emoji || "🧩"}</div>
+      <div className="grid grid-cols-2 gap-2">{data.categories.map((category, index) => <span key={index} className={`rounded-lg border p-2 text-center text-xs font-semibold ${latest && latest.selectedCategoryIndex === index ? (latest.correct === true ? "border-emerald-500 bg-emerald-50" : "border-rose-400 bg-rose-50") : "border-border bg-muted/40"}`}>{category}</span>)}</div>
+      <p className="mt-2 text-[10px] text-muted-foreground">{lang === "sq" ? "E rindërtuar nga ngjarjet e regjistruara" : "Rebuilt from recorded events"}</p>
+    </div>;
+  }
+
+  const memoryEvent = events.find((event) => event.type === "replay_memory_board_initialized");
+  if (memoryEvent && isValidActivityReplaySnapshot("memory", memoryEvent.data)) {
+    const data = memoryEvent.data as { items: string[]; choices: string[]; answerIndex: number };
+    const quizStarted = withinTime.some((event) => event.type === "replay_memory_phase" && event.data?.phase === "quiz");
+    const selections = withinTime.filter((event) => event.type === "replay_memory_choice").map((event) => event.data)
+      .filter((entry) => entry && typeof entry.item === "string" && entry.item.length <= 40);
+    const selection = selections[selections.length - 1];
+    return <div className="mb-3 rounded-2xl border border-border bg-card p-3">
+      <p className="mb-2 text-xs font-bold text-foreground">{lang === "sq" ? "Pamja e lojës" : "Game view"}</p>
+      {!quizStarted
+        ? <div className="flex flex-wrap justify-center gap-3 rounded-xl bg-muted p-4">{data.items.map((item, index) => <span key={index} className="text-3xl">{item}</span>)}</div>
+        : <>
+          <div className="mb-2 grid grid-cols-2 gap-2">{data.choices.map((item, index) => <span key={index} className={`rounded-xl border p-3 text-center text-2xl ${selection && selection.item === item ? (selection.correct === true ? "border-emerald-500 bg-emerald-50" : "border-rose-400 bg-rose-50") : "border-border bg-muted/40"}`}>{item}</span>)}</div>
+          <p className="text-[10px] text-muted-foreground">{lang === "sq" ? `Pozicioni i kërkuar: ${data.answerIndex + 1}` : `Target position: ${data.answerIndex + 1}`}</p>
+        </>}
+      <p className="mt-2 text-[10px] text-muted-foreground">{lang === "sq" ? "E rindërtuar nga ngjarjet e regjistruara" : "Rebuilt from recorded events"}</p>
+    </div>;
+  }
+  return null;
+}
+
 export default function TraceInspector({ trace }: Props) {
   const { lang } = useLanguage();
   const [view, setView] = useState<View>("replay");
@@ -332,6 +391,7 @@ export default function TraceInspector({ trace }: Props) {
             {current ? (
               <>
               {trace.provenance?.engine === "matching" ? <MatchingBoardReplay trace={trace} at={current.at} /> : null}
+              <ActivityBoardReplay trace={trace} at={current.at} />
               <motion.div key={cursor} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} className="mt-3 rounded-2xl border border-border bg-card p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`grid h-8 w-8 place-items-center rounded-full text-sm font-black text-white ${current.correct ? "bg-emerald-500" : "bg-rose-400"}`}>

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { GameConfig } from "@/data/games";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
@@ -89,6 +89,10 @@ export default function CountingEngine({ game, onInteraction, onComplete }: Prop
   const promptedResponsesRef = useRef(0);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
 
+  useEffect(() => {
+    rec.event("replay_counting_board_initialized", "Counting board captured", { count: answer, emoji, itemName, options });
+  }, [rec, answer, emoji, itemName, options]);
+
   const hearPrompt = () => {
     promptRequestedRef.current = true;
     rec.event("instruction_audio_requested", "The child requested the counting instruction in audio.");
@@ -99,6 +103,7 @@ export default function CountingEngine({ game, onInteraction, onComplete }: Prop
     if (selected !== null || completedRef.current) return;
     onInteraction();
     setSelected(value);
+    rec.event("replay_counting_choice", "Number selected", { choice: value, correct: value === answer });
 
     if (value !== answer) {
       errorsRef.current += 1;
