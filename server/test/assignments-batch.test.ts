@@ -1,0 +1,121 @@
+// @vitest-environment node
+import express from "express";
+import request from "supertest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const queryMock = vi.hoisted(() => vi.fn());
+const transactionQueryMock = vi.hoisted(() => vi.fn());
+const withTransactionMock = vi.hoisted(() => vi.fn());
+const writeAuditMock = vi.hoisted(() => vi.fn());
+const insertIds = vi.hoisted(() => ({ next: 0 }));
+
+vi.mock("../db.ts", () => ({
+  query: queryMock,
+  withTransaction: withTransactionMock,
+  pool: { connect: vi.fn() },
+}));
+vi.mock("../audit.ts", () => ({ writeAudit: writeAuditMock }));
+vi.mock("../gameEligibility.ts", () => ({ isEligibleAssignmentGame: vi.fn(async () => true) }));
+vi.mock("../middleware.ts", () => ({
+  requireAuth: (req: express.Request, _res: express.Response, next: express.NextFunction) => {
+    req.user = {
+      id: "11111111-1111-4111-8111-111111111111",
+      clinicId: "22222222-2222-4222-8222-222222222222",
+      role: "admin",
+      name: "Test Admin",
+      sessionVersion: 0,
+    };
+    next();
+  },
+  requireRole: (...roles: string[]) => (req: express.Request, res: express.Response, next: express.NextFunction) =>
+    req.user && roles.includes(req.user.role) ? next() : res.status(403).json({ error: "Insufficient permissions" }),
+}));
+
+const assignmentsRoute = (await import("../routes/assignments.ts")).default;
+const childId = "33333333-3333-4333-8333-333333333333";
+const familyUserId = "44444444-4444-4444-8444-444444444444";
+
+function buildApp() {
+  const app = express();
+  app.use(express.json());
+  app.use("/api/assignments", assignmentsRoute);
+  app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error(error);
+    res.status(500).json({ error: "Internal server error" });
+  });
+  return app;
+}
+
+function assignment(overrides: Record<string, unknown> = {}) {
+  return {
+    childId,
+    assignedFamilyUserId: familyUserId,
+    type: "homework",
+    gameIds: ["game-1"],
+    difficulty: "easy",
+    mode: "shared",
+    notes: "",
+    dueDate: "2026-11-20",
+    skillFocus: ["attention"],
+    supportLevel: "moderate",
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  queryMock.mockReset();
+  transactionQueryMock.mockReset();
+  writeAuditMock.mockReset();
+  insertIds.next = 0;
+  withTransactionMock.mockReset();
+  withTransactionMock.mockImplementation(async (operation: (client: { query: typeof transactionQueryMock }) => Promise<unknown>) =>
+    operation({ query: transactionQueryMock })
+  );
+  transactionQueryMock.mockImplementation(async (sql: string) => {
+    if (sql.includes("SELECT id FROM children")) return { rows: [{ id: childId }] };
+    if (sql.includes("SELECT 1 FROM family_child_links")) return { rowCount: 1, rows: [{ "?column?": 1 }] };
+    if (sql.includes("INSERT INTO assignments")) {
+      insertIds.next += 1;
+      return { rows: [{ id: `assignment-${insertIds.next}`] };
+    }
+    return { rows: [] };
+  });
+});
+
+describe("atomic assignment batches", () => {
+  it("creates all monthly assignments in one transaction", async () => {
+    const response = await request(buildApp())
+      .post("/api/assignments/batch")
+      .send({ assignments: [1, 2, 3, 4].map((week) => assignment({ notes: `Week ${week}` })) })
+      .expect(201);
+
+    expect(response.body.ids).toEqual(["assignment-1", "assignment-2", "assignment-3", "assignment-4"]);
+    expect(transactionQueryMock.mock.calls.filter(([sql]) => String(sql).includes("INSERT INTO assignments"))).toHaveLength(4);
+    expect(writeAuditMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("creates nothing when an assigned family member is not linked", async () => {
+    transactionQueryMock.mockImplementation(async (sql: string) => {
+      if (sql.includes("SELECT id FROM children")) return { rows: [{ id: childId }] };
+      if (sql.includes("SELECT 1 FROM family_child_links")) return { rowCount: 0, rows: [] };
+      return { rows: [] };
+    });
+
+    await request(buildApp())
+      .post("/api/assignments/batch")
+      .send({ assignments: [assignment()] })
+      .expect(404);
+
+    expect(transactionQueryMock.mock.calls.some(([sql]) => String(sql).includes("INSERT INTO assignments"))).toBe(false);
+    expect(writeAuditMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a batch larger than four assignments", async () => {
+    await request(buildApp())
+      .post("/api/assignments/batch")
+      .send({ assignments: [1, 2, 3, 4, 5].map(() => assignment()) })
+      .expect(400);
+
+    expect(withTransactionMock).not.toHaveBeenCalled();
+  });
+});
