@@ -202,6 +202,26 @@ export default function HomeworkReview() {
     [filteredAssignments, getChild]
   );
 
+  // Only surface signals attached to therapist-accepted results, and retain the exact session page as evidence.
+  const evidenceSignals = useMemo(
+    () => filteredAssignments.flatMap((assignment) =>
+      getAcceptedGameResults(assignment).flatMap((result) => {
+        const page = assignment.results.findIndex((entry) =>
+          result.id ? entry.id === result.id : entry === result
+        );
+        if (page < 0) return [];
+        return (result.insights || []).map((insight, index) => ({
+          id: result.id || assignment.id + ":" + result.gameId + ":" + page + ":" + index,
+          assignment,
+          result,
+          page,
+          insight,
+        }));
+      })
+    ).slice(0, 24),
+    [filteredAssignments]
+  );
+
   const handleResultReview = async (
     assignmentId: string,
     resultId: string,
@@ -396,6 +416,45 @@ export default function HomeworkReview() {
 
       {reviewMode === "detailed" ? (
       <>
+      <section className="mb-6 rounded-xl bg-muted p-4" aria-labelledby="evidence-signals-heading">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 id="evidence-signals-heading" className="font-display font-semibold text-foreground">{t("Session signals", "Sinjalet e seancave")}</h3>
+          <span className="text-xs text-muted-foreground">{t("Exploratory · accepted results only", "Eksploruese · vetëm rezultatet e pranuara")}</span>
+        </div>
+        {evidenceSignals.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("No recorded signals are available for the selected sessions.", "Nuk ka sinjale të regjistruara për seancat e zgjedhura.")}</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+            {evidenceSignals.map(({ id, assignment, result, page, insight }) => {
+              const game = getCatalogGameById(result.gameId);
+              return (
+                <article key={id} className="rounded-xl border border-border bg-card p-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-foreground">{insight.label}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{getChild(assignment.childId)?.name || t("Child", "Fëmija")} · {game?.name || result.gameId} · {result.completedAt}</p>
+                    </div>
+                    <span className={"shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold " + (insight.tone === "watch" ? "bg-amber-100 text-amber-900" : insight.tone === "good" ? "bg-emerald-100 text-emerald-900" : "bg-slate-100 text-slate-700")}>
+                      {insight.tone === "watch" ? t("Review", "Shqyrto") : insight.tone === "good" ? t("Positive signal", "Sinjal pozitiv") : t("Info", "Info")}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-sm text-foreground">{insight.detail}</p>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
+                    <span className="text-[11px] text-muted-foreground">
+                      {result.trace
+                        ? result.trace.trials.length + " " + t("trials", "prova") + " · " + result.trace.events.length + " " + t("events", "ngjarje")
+                        : t("Summary only · no replay trace", "Vetëm përmbledhje · pa gjurmë riluajtjeje")}
+                    </span>
+                    <button type="button" onClick={() => setSessionReview({ assignment, page })} className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary transition hover:bg-primary/10">
+                      {result.trace ? t("Open evidence", "Hap dëshminë") : t("Open summary", "Hap përmbledhjen")} →
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
         <div className="rounded-xl bg-muted p-4">
           <h3 className="mb-3 font-display font-semibold text-foreground">{t("Approval Workflow", "Procesi i miratimit")}</h3>

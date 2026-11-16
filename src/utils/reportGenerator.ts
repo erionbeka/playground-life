@@ -101,6 +101,45 @@ export function generateReport(data: ReportData) {
   });
   y += 6;
 
+  const acceptedResultSet = new Set(data.allResults);
+  const evidenceSessions = data.assignments.flatMap((assignment) => {
+    const child = data.children.find((entry) => entry.id === assignment.childId);
+    return assignment.results.flatMap((result) => {
+      if (!acceptedResultSet.has(result) || !result.insights?.length) return [];
+      return [{ childName: child?.name || "Unknown", result }];
+    });
+  });
+  if (evidenceSessions.length > 0) {
+    checkPage();
+    addText("RECORDED SIGNALS & SESSION EVIDENCE", 15, y, { fontSize: 11, fontStyle: "bold", color: [80, 120, 200] });
+    y += 7;
+    addText("Each signal points to its accepted source session. Signals are exploratory app outputs, not clinical conclusions.", 15, y, { fontSize: 8, color: [100, 100, 100], maxWidth: 180 });
+    y += 8;
+    evidenceSessions.forEach(({ childName, result }, index) => {
+      const evidenceRef = "E-" + (index + 1);
+      const gameName = getCatalogGameById(result.gameId)?.name || result.gameId;
+      checkPage();
+      doc.setFillColor(239, 246, 255);
+      doc.roundedRect(15, y - 4, pageWidth - 30, 8, 2, 2, "F");
+      addText(evidenceRef + " · " + childName + " · " + gameName + " · " + result.completedAt, 18, y + 1, { fontSize: 8, fontStyle: "bold", color: [30, 64, 120] });
+      y += 8;
+      result.insights?.forEach((insight) => {
+        const line = insight.label + ": " + insight.detail + " [" + evidenceRef + "]";
+        const wrapped = doc.splitTextToSize(line, pageWidth - 38);
+        checkPage();
+        addText(line, 20, y, { fontSize: 7, color: [60, 60, 60], maxWidth: pageWidth - 38 });
+        y += Math.max(4, wrapped.length * 3.5);
+      });
+      const evidenceDetail = result.trace
+        ? result.trace.trials.length + " trials · " + result.trace.events.length + " events · replay data available"
+        : "Summary only · replay data not captured";
+      checkPage();
+      addText("Source " + evidenceRef + ": " + evidenceDetail, 20, y, { fontSize: 7, color: [110, 110, 110] });
+      y += 6;
+    });
+    y += 3;
+  }
+
   checkPage();
   addText("ASSIGNMENT DETAILS", 15, y, { fontSize: 12, fontStyle: "bold", color: [80, 120, 200] });
   y += 8;
