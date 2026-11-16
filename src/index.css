@@ -122,3 +122,79 @@ button, [role='button'] { min-height: 44px; }
 
 /* Prevent long-press selection on touch devices */
 img, svg, canvas { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none; }
+
+
+/* Shared game experience foundation */
+.game-player-canvas {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 12% 8%, hsl(var(--sky) / 0.14), transparent 38%),
+    radial-gradient(ellipse at 88% 26%, hsl(var(--lavender) / 0.16), transparent 36%),
+    hsl(var(--background));
+}
+
+.game-player-toolbar {
+  position: relative;
+  z-index: 10;
+  border-bottom: 1px solid hsl(var(--border) / 0.8);
+  background: hsl(var(--card) / 0.82);
+  box-shadow: 0 6px 24px hsl(var(--foreground) / 0.035);
+  backdrop-filter: blur(16px);
+}
+
+.game-stage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 76rem;
+  min-height: min(64vh, 52rem);
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid hsl(var(--border) / 0.9);
+  border-radius: 2rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  background:
+    linear-gradient(145deg, hsl(var(--card) / 0.97), hsl(var(--background) / 0.96));
+  box-shadow:
+    0 22px 60px hsl(var(--foreground) / 0.055),
+    inset 0 1px 0 hsl(0 0% 100% / 0.75);
+}
+
+.game-stage::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: radial-gradient(circle, hsl(var(--primary) / 0.12) 1px, transparent 1.5px);
+  background-position: 12px 12px;
+  background-size: 28px 28px;
+  content: "";
+  opacity: 0.3;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, black, transparent 78%);
+}
+
+.game-stage__content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+
+.game-stage--calm::before {
+  opacity: 0.12;
+}
+
+@media (max-width: 639px) {
+  .game-stage {
+    min-height: 58vh;
+    border-radius: 1.5rem;
+    padding: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-stage,
+  .game-player-toolbar {
+    scroll-behavior: auto;
+    transition: none;
+  }
+}
