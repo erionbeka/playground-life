@@ -123,11 +123,12 @@ export function isValidActivityReplaySnapshot(kind: ActivityReplayKind, value: u
       data.choices.includes(data.items[data.answerIndex as number]);
   }
 
-  return Array.isArray(data.items) && data.items.length >= 1 && data.items.length <= 8 &&
-    data.items.every((item) => shortText(item, 40)) &&
-    Array.isArray(data.choices) && data.choices.length >= 2 && data.choices.length <= 8 &&
-    data.choices.every((item) => shortText(item, 40)) &&
-    data.items.every((item) => data.choices.includes(item));
+  if (!Array.isArray(data.items) || data.items.length < 1 || data.items.length > 8 ||
+      !data.items.every((item) => shortText(item, 40))) return false;
+  if (!Array.isArray(data.choices) || data.choices.length < 2 || data.choices.length > 8) return false;
+  const choices = data.choices;
+  return choices.every((item) => shortText(item, 40)) &&
+    data.items.every((item) => choices.includes(item));
 }
 
 export type InsightTone = "good" | "watch" | "info";
