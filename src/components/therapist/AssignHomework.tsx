@@ -226,7 +226,7 @@ export default function AssignHomework() {
 
   return (
     <div>
-      <h2 className="mb-6 font-display text-lg font-bold text-foreground">{t("Assign Homework", "Cakto detyrë")}</h2>
+      <h2 className="mb-6 font-display text-lg font-bold text-foreground">{t("Plan a session", "Planifiko seancën")}</h2>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-4">
@@ -290,9 +290,6 @@ export default function AssignHomework() {
                 {showAdvanced ? "Hide extras" : "Show more"}
               </button>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Quick assign keeps the therapist flow focused on child, pathway, categories, and selected games. Open extras only when you need manual adjustments.
-            </p>
           </div>
 
           {pendingApprovals.length > 0 ? (
