@@ -31,11 +31,16 @@ function isValidCalendarDate(value: string): boolean {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
+const gameIdsSchema = z.array(z.string().min(1).max(128)).min(1).refine(
+  (gameIds) => new Set(gameIds).size === gameIds.length,
+  "Game IDs must be unique"
+);
+
 const assignmentSchema = z.object({
   childId: z.string().uuid(),
   assignedFamilyUserId: z.string().uuid().optional(),
   type: z.enum(["homework", "classwork"]),
-  gameIds: z.array(z.string()).min(1),
+  gameIds: gameIdsSchema,
   difficulty: z.enum(["easy", "medium", "hard"]),
   mode: z.enum(["single", "shared", "multiplayer"]),
   notes: z.string().default(""),
@@ -109,7 +114,12 @@ router.post("/", requireAuth, requireRole("admin", "therapist"), async (req, res
        FOR UPDATE`,
       [parsed.data.childId, req.user?.clinicId]
     );
-    if (!child.rows[0]) return null;
+    if (!child.rows[0]) return { kind: "not-found" as const };
+
+    for (const gameId of parsed.data.gameIds) {
+      const eligible = await isEligibleAssignmentGame(gameId, req.user!.clinicId, client);
+      if (!eligible) return { kind: "ineligible" as const, gameId };
+    }
 
     const inserted = await client.query<{ id: string }>(
       `INSERT INTO assignments (
@@ -149,7 +159,7 @@ router.post("/", requireAuth, requireRole("admin", "therapist"), async (req, res
       ]
     );
 
-    if (!inserted.rows[0]) return null;
+    if (!inserted.rows[0]) return { kind: "not-found" as const };
 
     const assignmentId = inserted.rows[0].id;
     await writeAudit(
@@ -160,11 +170,16 @@ router.post("/", requireAuth, requireRole("admin", "therapist"), async (req, res
       { childId: parsed.data.childId, type: parsed.data.type },
       client
     );
-    return assignmentId;
+    return { kind: "created" as const, id: assignmentId };
   });
 
-  if (!created) return res.status(404).json({ error: "Child or assigned family member not found" });
-  return res.status(201).json({ id: created });
+  if (created.kind === "ineligible") {
+    return res.status(400).json({ error: "Game is not eligible for assignment", gameId: created.gameId });
+  }
+  if (created.kind === "not-found") {
+    return res.status(404).json({ error: "Child or assigned family member not found" });
+  }
+  return res.status(201).json({ id: created.id });
 });
 
 const assignmentBatchSchema = z.object({
@@ -183,7 +198,13 @@ router.post("/batch", requireAuth, requireRole("admin", "therapist"), async (req
        ORDER BY id FOR UPDATE`,
       [childIds, req.user?.clinicId]
     );
-    if (children.rows.length !== childIds.length) return null;
+    if (children.rows.length !== childIds.length) return { kind: "not-found" as const };
+
+    const gameIds = new Set(parsed.data.assignments.flatMap((assignment) => assignment.gameIds));
+    for (const gameId of gameIds) {
+      const eligible = await isEligibleAssignmentGame(gameId, req.user!.clinicId, client);
+      if (!eligible) return { kind: "ineligible" as const, gameId };
+    }
 
     for (const assignment of parsed.data.assignments) {
       if (!assignment.assignedFamilyUserId) continue;
@@ -192,7 +213,7 @@ router.post("/batch", requireAuth, requireRole("admin", "therapist"), async (req
          WHERE child_id = $1 AND user_id = $2 AND clinic_id = $3`,
         [assignment.childId, assignment.assignedFamilyUserId, req.user?.clinicId]
       );
-      if (link.rowCount === 0) return null;
+      if (link.rowCount === 0) return { kind: "not-found" as const };
     }
 
     const ids: string[] = [];
@@ -228,11 +249,16 @@ router.post("/batch", requireAuth, requireRole("admin", "therapist"), async (req
         batch: true,
       }, client);
     }
-    return ids;
+    return { kind: "created" as const, ids };
   });
 
-  if (!created) return res.status(404).json({ error: "Child or assigned family member not found" });
-  return res.status(201).json({ ids: created });
+  if (created.kind === "ineligible") {
+    return res.status(400).json({ error: "Game is not eligible for assignment", gameId: created.gameId });
+  }
+  if (created.kind === "not-found") {
+    return res.status(404).json({ error: "Child or assigned family member not found" });
+  }
+  return res.status(201).json({ ids: created.ids });
 });
 
 router.post("/:id/approval", requireAuth, requireRole("therapist", "admin"), async (req, res) => {
