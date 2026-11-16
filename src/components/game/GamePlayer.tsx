@@ -299,15 +299,9 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
               <RealWorldExtension prompt={game.adultPrompt} className="mt-3" />
             ) : null}
           </div>
-          <div className="flex gap-3 justify-center mb-6">
-            {game.skills.map((s) => (
-              <span key={s} className="text-xs bg-primary/10 text-foreground px-3 py-1 rounded-full capitalize">{s}</span>
-            ))}
-          </div>
           <div className="mb-6 rounded-2xl border border-border bg-card p-4 text-left">
             <p className="mb-3 text-sm font-black uppercase tracking-[0.18em] text-primary">{copy.yourPlan}</p>
             <div className="space-y-2 text-sm text-muted-foreground">
-              <p>{copy.whatYouDo} — {game.description}</p>
               <p>{copy.approxLength} — {copy.about} {game.estimatedMinutes} {lang === "sq" ? "minuta" : "minutes"}</p>
               <p>{copy.supportLevel} — {supportLevelLabel}. {copy.extraHelp}: {(game.autismSupports || []).join(", ")}</p>
               <p>{copy.success} — {successMarkers.join(", ")}</p>

@@ -57,13 +57,13 @@ function generateTemporaryPassword(): string {
   return characters.join("");
 }
 
-const tabs: { key: Tab; label: string; emoji?: string }[] = [
-  { key: "overview", label: "Overview" },
-  { key: "staff", label: "Staff" },
-  { key: "families", label: "Families" },
-  { key: "content", label: "Content", emoji: "🎨" },
-  { key: "settings", label: "Settings", emoji: "⚙️" },
-  { key: "activity", label: "Therapist activity", emoji: "👁️" },
+const tabs: { key: Tab; label: string; labelSq: string }[] = [
+  { key: "overview", label: "Overview", labelSq: "Përmbledhje" },
+  { key: "staff", label: "Staff", labelSq: "Stafi" },
+  { key: "families", label: "Families", labelSq: "Familjet" },
+  { key: "content", label: "Content", labelSq: "Përmbajtja" },
+  { key: "settings", label: "Settings", labelSq: "Cilësimet" },
+  { key: "activity", label: "Activity", labelSq: "Aktiviteti" },
 ];
 
 export default function AdminDashboard() {
@@ -508,9 +508,9 @@ export default function AdminDashboard() {
             type="button"
             onClick={() => setTab(entry.key)}
             aria-current={tab === entry.key ? "page" : undefined}
-            className={`touch-target shrink-0 whitespace-nowrap rounded-t-xl px-3 py-3 font-display text-sm font-semibold transition-colors sm:px-5 ${tab === entry.key ? "border border-b-0 border-border bg-card text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            className={`touch-target shrink-0 whitespace-nowrap rounded-t-xl px-3 py-3 font-display text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset sm:px-5 ${tab === entry.key ? "border border-b-0 border-border bg-card text-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
-            {entry.label}
+            {lang === "sq" ? entry.labelSq : entry.label}
           </button>
         ))}
       </nav>

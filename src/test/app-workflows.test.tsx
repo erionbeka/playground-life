@@ -492,7 +492,7 @@ describe("app workflows", () => {
     });
 
     fireEvent.change(screen.getByDisplayValue(/Emma/), { target: { value: "child-2" } });
-    fireEvent.click(screen.getByText("Use Personalized Plan"));
+    fireEvent.click(screen.getByText("Use suggested games"));
     fireEvent.click(screen.getByText("Monthly Plan"));
     fireEvent.click(screen.getByText(/Create Progressive Monthly Plan/));
 
@@ -521,8 +521,8 @@ describe("app workflows", () => {
       );
     });
 
-    expect(screen.getByText(/Why this was recommended/i)).toBeInTheDocument();
-    expect(screen.getByText(/Readiness:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Why suggested/i)).toBeInTheDocument();
+    expect(screen.getByText(/Readiness/i)).toBeInTheDocument();
   });
 
   it("keeps the therapist assignment screen in quick assign mode by default", () => {

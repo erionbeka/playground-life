@@ -94,7 +94,7 @@ describe("session plan before launch", () => {
     expect(screen.getByText(/Your plan/i)).toBeTruthy();
 
     // Four required strings
-    expect(screen.getByText(/what (?:the child|you) will do/i)).toBeTruthy();
+    expect(screen.getByText(/Pop the bubbles as they float by/i)).toBeTruthy();
     expect(screen.getByText(/approximate length|estimated time|about \d+ minute/i)).toBeTruthy();
     expect(screen.getByText(/supports enabled|support level|co-play|guided practice/i)).toBeTruthy();
     expect(screen.getByText(/what success looks like|success looks like|success marker/i)).toBeTruthy();
