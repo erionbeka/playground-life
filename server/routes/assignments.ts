@@ -470,6 +470,7 @@ router.post("/:id/results", requireAuth, requireRole("parent", "therapist", "adm
            FROM game_results gr
            WHERE gr.assignment_id = assignments.id
              AND gr.game_id = ANY(assignments.game_ids)
+             AND gr.review_status IN ('pending', 'accepted', 'legacy_unreviewed')
          ) >= cardinality(assignments.game_ids)
          THEN 'completed'::assignment_status
          ELSE 'in-progress'::assignment_status
@@ -520,8 +521,8 @@ router.post("/:id/results/:resultId/review", requireAuth, requireRole("admin", "
   if (!user) return res.status(401).json({ error: "Authentication required" });
 
   const outcome = await withTransaction(async (client) => {
-    const locked = await client.query<{ id: string; review_status: string }>(
-      `SELECT gr.id, gr.review_status
+    const locked = await client.query<{ id: string; review_status: string; game_ids: string[] }>(
+      `SELECT gr.id, gr.review_status, assignments.game_ids
        FROM game_results gr
        INNER JOIN assignments
          ON assignments.id = gr.assignment_id
@@ -556,6 +557,33 @@ router.post("/:id/results/:resultId/review", requireAuth, requireRole("admin", "
        SET review_status = $1
        WHERE id = $2 AND assignment_id = $3`,
       [parsed.data.decision, resultId, assignmentId]
+    );
+
+    // Reopen the assignment when a rejected/correction-requested result was
+    // its only submission for a game. Pending, accepted and legacy results
+    // still count as submitted while awaiting or retaining review.
+    await client.query(
+      `UPDATE assignments
+       SET status = CASE
+         WHEN cardinality(game_ids) = 0 THEN 'pending'::assignment_status
+         WHEN (
+           SELECT count(DISTINCT gr.game_id)
+           FROM game_results gr
+           WHERE gr.assignment_id = assignments.id
+             AND gr.game_id = ANY(assignments.game_ids)
+             AND gr.review_status IN ('pending', 'accepted', 'legacy_unreviewed')
+         ) >= cardinality(game_ids) THEN 'completed'::assignment_status
+         WHEN EXISTS (
+           SELECT 1 FROM game_results gr
+           WHERE gr.assignment_id = assignments.id
+             AND gr.game_id = ANY(assignments.game_ids)
+             AND gr.review_status IN ('pending', 'accepted', 'legacy_unreviewed')
+         ) THEN 'in-progress'::assignment_status
+         ELSE 'pending'::assignment_status
+       END,
+       updated_at = now()
+       WHERE id = $1 AND clinic_id = $2`,
+      [assignmentId, user.clinicId]
     );
 
     await writeAudit(
