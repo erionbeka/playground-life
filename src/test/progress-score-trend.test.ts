@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameResult, HomeworkAssignment } from "@/context/AppContext";
 import { allGames } from "@/data/games";
-import { getRecentAcceptedScoreTrend } from "@/lib/personalization";
+import { findAcceptedGameResultLocation, getRecentAcceptedScoreTrend } from "@/lib/personalization";
 
 const scoredGame = allGames.find((game) => game.engine !== "choice-request");
 if (!scoredGame) throw new Error("Expected a scored built-in game for the test.");
@@ -80,5 +80,44 @@ describe("recent accepted activity score trend", () => {
   it("returns no data for zero limit or children without accepted results", () => {
     expect(getRecentAcceptedScoreTrend([assignment("child-1", [result({})])], "child-1", 0)).toEqual([]);
     expect(getRecentAcceptedScoreTrend([], "child-1")).toEqual([]);
+  });
+});
+
+describe("accepted session location", () => {
+  it("resolves the exact result page only within the requested child", () => {
+    const first = result({ id: "first", reviewStatus: "accepted" });
+    const target = result({ id: "target", reviewStatus: "accepted" });
+    const assignments = [
+      assignment("child-1", [first, target]),
+      assignment("child-2", [result({ id: "same-activity-other-child" })]),
+    ];
+
+    expect(findAcceptedGameResultLocation(assignments, "child-1", "target")).toEqual({
+      assignment: assignments[0],
+      page: 1,
+    });
+    expect(findAcceptedGameResultLocation(assignments, "child-2", "target")).toBeUndefined();
+    expect(findAcceptedGameResultLocation(assignments, "child-1", "missing")).toBeUndefined();
+  });
+
+  it.each(["pending", "rejected", "legacy_unreviewed"] as const)(
+    "does not resolve a %s result",
+    (reviewStatus) => {
+      const unaccepted = result({ id: "not-accepted", reviewStatus });
+      expect(findAcceptedGameResultLocation(
+        [assignment("child-1", [unaccepted])],
+        "child-1",
+        "not-accepted"
+      )).toBeUndefined();
+    }
+  );
+
+  it("allows accepted results and legacy in-memory results with no review status", () => {
+    const accepted = result({ id: "accepted", reviewStatus: "accepted" });
+    const legacy = result({ id: "legacy", reviewStatus: undefined });
+    const source = assignment("child-1", [accepted, legacy]);
+
+    expect(findAcceptedGameResultLocation([source], "child-1", "accepted")?.page).toBe(0);
+    expect(findAcceptedGameResultLocation([source], "child-1", "legacy")?.page).toBe(1);
   });
 });
