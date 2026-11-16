@@ -106,7 +106,18 @@ describe("ApiAppProvider sign-in catalog hydration", () => {
 
   it("registers published games when a family member signs in", async () => {
     vi.mocked(productionApi.login).mockResolvedValue({ user: { role: "parent", id: "fm-1", name: "Sarah" } } as never);
-    vi.mocked(productionApi.getFamilySession).mockResolvedValue({ children: [], assignments: [] } as never);
+    vi.mocked(productionApi.getFamilySession).mockResolvedValue({
+      children: [{
+        id: "child-1",
+        first_name: "Ava",
+        display_name: "Ava",
+        birth_date: `${new Date().getUTCFullYear() - 6}-01-01`,
+        personalization_profile: {},
+        skill_profile: {},
+        progression_settings: {},
+      }],
+      assignments: [],
+    } as never);
     render(
       <ApiAppProvider>
         <FamilySignInProbe />
