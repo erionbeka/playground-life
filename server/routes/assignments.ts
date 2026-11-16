@@ -160,6 +160,74 @@ router.post("/", requireAuth, requireRole("admin", "therapist"), async (req, res
   return res.status(201).json({ id: created });
 });
 
+const assignmentBatchSchema = z.object({
+  assignments: z.array(assignmentSchema).min(1).max(4),
+});
+
+router.post("/batch", requireAuth, requireRole("admin", "therapist"), async (req, res) => {
+  const parsed = assignmentBatchSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid assignment batch payload" });
+
+  const created = await withTransaction(async (client) => {
+    const childIds = [...new Set(parsed.data.assignments.map((assignment) => assignment.childId))].sort();
+    const children = await client.query<{ id: string }>(
+      `SELECT id FROM children
+       WHERE id = ANY($1::uuid[]) AND clinic_id = $2 AND archived_at IS NULL
+       ORDER BY id FOR UPDATE`,
+      [childIds, req.user?.clinicId]
+    );
+    if (children.rows.length !== childIds.length) return null;
+
+    for (const assignment of parsed.data.assignments) {
+      if (!assignment.assignedFamilyUserId) continue;
+      const link = await client.query(
+        `SELECT 1 FROM family_child_links
+         WHERE child_id = $1 AND user_id = $2 AND clinic_id = $3`,
+        [assignment.childId, assignment.assignedFamilyUserId, req.user?.clinicId]
+      );
+      if (link.rowCount === 0) return null;
+    }
+
+    const ids: string[] = [];
+    for (const assignment of parsed.data.assignments) {
+      const inserted = await client.query<{ id: string }>(
+        `INSERT INTO assignments (
+          clinic_id, child_id, assigned_family_user_id, type, game_ids, difficulty, mode, notes, due_date,
+          skill_focus, support_level, system_suggested_difficulty, therapist_approval, monthly_plan, created_by
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'pending', $13, $14)
+        RETURNING id`,
+        [
+          req.user?.clinicId,
+          assignment.childId,
+          assignment.assignedFamilyUserId ?? null,
+          assignment.type,
+          assignment.gameIds,
+          assignment.difficulty,
+          assignment.mode,
+          assignment.notes,
+          assignment.dueDate,
+          assignment.skillFocus,
+          assignment.supportLevel ?? null,
+          assignment.systemSuggestedDifficulty ?? null,
+          assignment.monthlyPlan ? JSON.stringify(assignment.monthlyPlan) : null,
+          req.user?.id,
+        ]
+      );
+      const id = inserted.rows[0].id;
+      ids.push(id);
+      await writeAudit(req, "assignment_created", "assignment", id, {
+        childId: assignment.childId,
+        type: assignment.type,
+        batch: true,
+      }, client);
+    }
+    return ids;
+  });
+
+  if (!created) return res.status(404).json({ error: "Child or assigned family member not found" });
+  return res.status(201).json({ ids: created });
+});
+
 router.post("/:id/approval", requireAuth, requireRole("therapist", "admin"), async (req, res) => {
   const parsed = approvalSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid approval payload" });
