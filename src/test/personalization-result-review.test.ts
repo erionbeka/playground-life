@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Child, HomeworkAssignment } from "@/context/AppContext";
 import { allGames } from "@/data/games";
+import { emptySkillProfile } from "@/lib/skills";
 import { analyzeMonthlyPlanWeekOutcome, getAcceptedGameResults, getPersonalizationSummary } from "@/lib/personalization";
 
 function assignmentWithResults(results: Array<Record<string, unknown>>, gameIds = ["game-1"]) {
@@ -34,6 +35,55 @@ function assignmentWithResults(results: Array<Record<string, unknown>>, gameIds 
 }
 
 describe("reviewed game-result evidence", () => {
+  it("does not treat pending or rejected submissions as mastered games", () => {
+    const child = {
+      id: "child-1",
+      name: "Test child",
+      avatar: "kid",
+      age: 6,
+      notes: "",
+      familyMembers: [],
+      diagnosis: undefined,
+      personalizationProfile: {
+        preferredStyle: "mixed",
+        communicationLevel: "phrases",
+        reinforcementType: "social-praise",
+        promptLevel: "verbal",
+        transitionDifficulty: "moderate",
+        interests: [],
+        strengths: [],
+        supportNeeds: [],
+        sensoryPreferences: [],
+        triggerPatterns: [],
+        regulationSupports: [],
+        clinicalRatings: {
+          communicationSupport: 3,
+          regulationSupport: 3,
+          transitionSupport: 3,
+          promptDependence: 3,
+          reinforcementResponse: 3,
+        },
+        clinicalRatingHistory: [],
+      },
+      therapyGoals: [],
+      skillProfile: emptySkillProfile(),
+      progressionSettings: {
+        autoAdvance: true,
+        approvalRequired: true,
+        recommendedDifficulty: "easy",
+        maxDifficulty: "hard",
+      },
+    } as Child;
+    const assignment = assignmentWithResults([
+      { id: "pending", gameId: "game-1", completedAt: "2026-11-14T09:00:00.000Z", durationSeconds: 60, score: 90, interactions: 5, reviewStatus: "pending" },
+      { id: "rejected", gameId: "game-2", completedAt: "2026-11-14T10:00:00.000Z", durationSeconds: 60, score: 95, interactions: 5, reviewStatus: "rejected" },
+    ], ["game-1", "game-2"]);
+    const summary = getPersonalizationSummary(child, [assignment]);
+
+    expect(summary.masteredGameIds).toEqual([]);
+    expect(summary.completedGamesCount).toBe(0);
+  });
+
   it("uses only accepted results for monthly-plan outcome recommendations", () => {
     const assignment = assignmentWithResults([
       {
