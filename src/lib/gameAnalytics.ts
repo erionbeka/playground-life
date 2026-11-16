@@ -102,15 +102,16 @@ export function isValidActivityReplaySnapshot(kind: ActivityReplayKind, value: u
       data.options.every((option) => Number.isSafeInteger(option) && (option as number) >= 1 && (option as number) <= 100);
   }
   if (kind === "sorting") {
-    return Array.isArray(data.categories) && data.categories.length >= 1 && data.categories.length <= 8 &&
-      data.categories.every((category) => shortText(category, 80)) &&
-      Array.isArray(data.items) && data.items.length >= 1 && data.items.length <= 64 &&
-      data.items.every((entry) => {
-        if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
-        const item = entry as Record<string, unknown>;
-        return shortText(item.emoji, 16) && Number.isSafeInteger(item.categoryIndex) &&
-          (item.categoryIndex as number) >= 0 && (item.categoryIndex as number) < data.categories.length;
-      });
+    if (!Array.isArray(data.categories) || data.categories.length < 1 || data.categories.length > 8) return false;
+    const categories = data.categories;
+    if (!categories.every((category) => shortText(category, 80))) return false;
+    if (!Array.isArray(data.items) || data.items.length < 1 || data.items.length > 64) return false;
+    return data.items.every((entry) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+      const item = entry as Record<string, unknown>;
+      return shortText(item.emoji, 16) && Number.isSafeInteger(item.categoryIndex) &&
+        (item.categoryIndex as number) >= 0 && (item.categoryIndex as number) < categories.length;
+    });
   }
   return Array.isArray(data.items) && data.items.length >= 2 && data.items.length <= 8 &&
     data.items.every((item) => shortText(item, 40)) &&
