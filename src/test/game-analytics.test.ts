@@ -167,6 +167,10 @@ describe("game analytics", () => {
     expect(isValidActivityReplaySnapshot("memory", { items: ["🐶", "🐱", "🐰"], choices: ["🐱", "🐰", "🐶"], answerIndex: 1 })).toBe(true);
     expect(isValidActivityReplaySnapshot("memory", { items: ["🐶", "🐱"], choices: ["🐶", "🐱"], answerIndex: 4 })).toBe(false);
     expect(isValidActivityReplaySnapshot("memory", { items: ["🐶".repeat(30), "🐱"], choices: ["🐶", "🐱"], answerIndex: 0 })).toBe(false);
+    expect(isValidActivityReplaySnapshot("sequence", { items: ["Red", "Blue", "Green"], choices: ["Red", "Blue", "Green", "Yellow"] })).toBe(true);
+    expect(isValidActivityReplaySnapshot("sequence", { items: ["Red", "Blue"], choices: ["Red"] })).toBe(false);
+    expect(isValidActivityReplaySnapshot("sequence", { items: ["Red"], choices: ["Red", "Blue".repeat(30)] })).toBe(false);
+    expect(isValidActivityReplaySnapshot("sequence", { items: ["Red".repeat(30)], choices: ["Red", "Blue"] })).toBe(false);
   });
 
   it("recorder measures latency from last mark and supports explicit overrides", () => {
