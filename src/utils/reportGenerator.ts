@@ -106,7 +106,7 @@ export function generateReport(data: ReportData) {
     const child = data.children.find((entry) => entry.id === assignment.childId);
     return assignment.results.flatMap((result) => {
       if (!acceptedResultSet.has(result) || !result.insights?.length) return [];
-      return [{ childName: child?.name || "Unknown", result, page }];
+      return [{ childName: child?.name || "Unknown", result }];
     });
   });
   if (evidenceSessions.length > 0) {
