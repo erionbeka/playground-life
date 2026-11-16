@@ -387,6 +387,13 @@ export const productionApi = {
     });
   },
 
+  createAssignments(assignments: ApiAssignmentPayload[]) {
+    return request<{ ids: string[] }>("/api/assignments/batch", {
+      method: "POST",
+      body: JSON.stringify({ assignments }),
+    });
+  },
+
   approveAssignment(id: string, payload: { approval: "approved" | "adjusted"; difficulty?: ApiDifficulty }) {
     return request<{ id: string; approval: "approved" | "adjusted" }>(`/api/assignments/${id}/approval`, {
       method: "POST",
