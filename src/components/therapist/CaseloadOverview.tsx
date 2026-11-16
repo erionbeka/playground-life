@@ -301,7 +301,7 @@ export default function CaseloadOverview() {
                             {item.gameResultId ? (
                               <div className="mt-1 flex items-center justify-between gap-2">
                                 <span>{item.linkedGameId || (sq ? "Aktivitet" : "Activity")}{typeof item.linkedGameScore === "number" ? ` · ${item.linkedGameScore}` : ""}</span>
-                                {Boolean(findAcceptedGameResultLocation(assignments, entry.child.id, item.gameResultId)) ? (
+                                {findAcceptedGameResultLocation(assignments, entry.child.id, item.gameResultId) ? (
                                   <button type="button" onClick={() => openRecordedSession(entry.child.id, item.gameResultId)} className="shrink-0 font-semibold text-primary underline-offset-2 hover:underline">{copy.openSession}</button>
                                 ) : (
                                   <span>{copy.sessionUnavailable}</span>
