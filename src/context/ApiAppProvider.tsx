@@ -764,7 +764,8 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     setRole("parent");
     setSessionRestoreStatus("ready");
     if (mappedChildren[0]) setSelectedChildId(mappedChildren[0].id);
-    await loadCustomGames();
+    // Custom game catalog availability must not undo a successful family login.
+    await loadCustomGames().catch(() => undefined);
     return { childId: mappedChildren[0].id, familyMemberId: user.id };
   }, [loadCustomGames]);
 
