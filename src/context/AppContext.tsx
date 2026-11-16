@@ -291,6 +291,7 @@ export interface AppState {
   listGoalEvidence: (goalId: string) => MaybePromise<TherapyGoalEvidence[]>;
   assignments: HomeworkAssignment[];
   createAssignment: (assignment: Omit<HomeworkAssignment, "id" | "createdAt" | "status" | "completedGames" | "results" | "therapistApproval" | "approvedAt" | "approvedBy">) => MaybePromise<void>;
+  createAssignments: (assignments: Array<Omit<HomeworkAssignment, "id" | "createdAt" | "status" | "completedGames" | "results" | "therapistApproval" | "approvedAt" | "approvedBy">>) => MaybePromise<void>;
   approveAssignment: (assignmentId: string, approval: "approved" | "adjusted", difficulty?: Difficulty) => MaybePromise<void>;
   reviewGameResult: (assignmentId: string, resultId: string, decision: "accepted" | "rejected" | "correction_requested", rationale?: string) => MaybePromise<void>;
   completeGame: (assignmentId: string, result: Omit<GameResult, "assignmentId" | "skillScores">) => MaybePromise<{ status: "saved" | "queued" }>;
