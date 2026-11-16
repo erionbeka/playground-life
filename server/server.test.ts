@@ -389,7 +389,7 @@ describe("production API", () => {
     const response = await request(app)
       .post("/api/children")
       .set("Authorization", "Bearer admin-token")
-      .send({ firstName: "Ava", displayName: "Ava", notes: "Uses visual supports" })
+      .send({ firstName: "Ava", displayName: "Ava", birthDate: `${new Date().getUTCFullYear() - 6}-01-01`, notes: "Uses visual supports" })
       .expect(201);
 
     expect(response.body.id).toBe("child-1");
@@ -1196,7 +1196,7 @@ describe("production API", () => {
       resultId: "result-1",
       reviewStatus: "accepted",
     });
-    expect(transactionQueryMock).toHaveBeenCalledTimes(3);
+    expect(transactionQueryMock).toHaveBeenCalledTimes(4);
     expect(String(transactionQueryMock.mock.calls[0][0])).toContain("assignments.clinic_id = $3");
     expect(String(transactionQueryMock.mock.calls[0][0])).toContain("FOR UPDATE OF gr, assignments");
     expect(String(transactionQueryMock.mock.calls[1][0])).toContain("INSERT INTO game_result_reviews");
@@ -1208,6 +1208,8 @@ describe("production API", () => {
       "",
     ]);
     expect(String(transactionQueryMock.mock.calls[2][0])).toContain("UPDATE game_results");
+    expect(String(transactionQueryMock.mock.calls[3][0])).toContain("UPDATE assignments");
+    expect(String(transactionQueryMock.mock.calls[3][0])).toContain("gr.review_status IN ('pending', 'accepted', 'legacy_unreviewed')");
     expect(writeAuditMock).toHaveBeenCalledWith(
       expect.anything(),
       "game_result_reviewed",
