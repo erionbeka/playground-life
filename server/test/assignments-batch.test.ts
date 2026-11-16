@@ -76,7 +76,7 @@ beforeEach(() => {
     if (sql.includes("SELECT 1 FROM family_child_links")) return { rowCount: 1, rows: [{ "?column?": 1 }] };
     if (sql.includes("INSERT INTO assignments")) {
       insertIds.next += 1;
-      return { rows: [{ id: `assignment-${insertIds.next}`] };
+      return { rows: [{ id: `assignment-${insertIds.next}` }] };
     }
     return { rows: [] };
   });
