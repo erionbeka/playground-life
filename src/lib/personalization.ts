@@ -90,6 +90,22 @@ export function getAcceptedGameResults(assignment: HomeworkAssignment): GameResu
   );
 }
 
+/** Resolve a result to its exact page only within the requested child's accepted sessions. */
+export function findAcceptedGameResultLocation(
+  assignments: HomeworkAssignment[],
+  childId: string,
+  resultId: string
+): { assignment: HomeworkAssignment; page: number } | undefined {
+  if (!resultId) return undefined;
+  for (const assignment of getChildAssignments(assignments, childId)) {
+    const page = assignment.results.findIndex((result) => result.id === resultId);
+    if (page < 0) continue;
+    if (!getAcceptedGameResults(assignment).some((result) => result.id === resultId)) return undefined;
+    return { assignment, page };
+  }
+  return undefined;
+}
+
 export interface AcceptedScoreTrendPoint {
   id?: string;
   session: number;
