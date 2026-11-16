@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { TherapyGoalEvidence, useApp } from "@/context/AppContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -12,8 +12,10 @@ export default function CaseloadOverview() {
   const [goalEvidence, setGoalEvidence] = useState<TherapyGoalEvidence[]>([]);
   const [evidenceLoading, setEvidenceLoading] = useState(false);
   const [evidenceError, setEvidenceError] = useState(false);
+  const evidenceRequestId = useRef(0);
 
   const toggleGoalEvidence = async (goalId: string) => {
+    const requestId = ++evidenceRequestId.current;
     if (expandedGoalId === goalId) {
       setExpandedGoalId(null);
       setGoalEvidence([]);
@@ -26,11 +28,13 @@ export default function CaseloadOverview() {
     setEvidenceLoading(true);
     try {
       const rows = await listGoalEvidence(goalId);
-      setGoalEvidence([...rows].sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt)));
+      if (evidenceRequestId.current === requestId) {
+        setGoalEvidence([...rows].sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt)));
+      }
     } catch {
-      setEvidenceError(true);
+      if (evidenceRequestId.current === requestId) setEvidenceError(true);
     } finally {
-      setEvidenceLoading(false);
+      if (evidenceRequestId.current === requestId) setEvidenceLoading(false);
     }
   };
   const { lang } = useLanguage();
