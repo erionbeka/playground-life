@@ -7,6 +7,7 @@ const queryMock = vi.hoisted(() => vi.fn());
 const transactionQueryMock = vi.hoisted(() => vi.fn());
 const withTransactionMock = vi.hoisted(() => vi.fn());
 const writeAuditMock = vi.hoisted(() => vi.fn());
+const isEligibleAssignmentGameMock = vi.hoisted(() => vi.fn(async () => true));
 const insertIds = vi.hoisted(() => ({ next: 0 }));
 
 vi.mock("../db.ts", () => ({
@@ -15,7 +16,7 @@ vi.mock("../db.ts", () => ({
   pool: { connect: vi.fn() },
 }));
 vi.mock("../audit.ts", () => ({ writeAudit: writeAuditMock }));
-vi.mock("../gameEligibility.ts", () => ({ isEligibleAssignmentGame: vi.fn(async () => true) }));
+vi.mock("../gameEligibility.ts", () => ({ isEligibleAssignmentGame: isEligibleAssignmentGameMock }));
 vi.mock("../middleware.ts", () => ({
   requireAuth: (req: express.Request, _res: express.Response, next: express.NextFunction) => {
     req.user = {
@@ -66,6 +67,8 @@ beforeEach(() => {
   queryMock.mockReset();
   transactionQueryMock.mockReset();
   writeAuditMock.mockReset();
+  isEligibleAssignmentGameMock.mockReset();
+  isEligibleAssignmentGameMock.mockResolvedValue(true);
   insertIds.next = 0;
   withTransactionMock.mockReset();
   withTransactionMock.mockImplementation(async (operation: (client: { query: typeof transactionQueryMock }) => Promise<unknown>) =>
@@ -94,6 +97,32 @@ describe("atomic assignment batches", () => {
     expect(writeAuditMock).toHaveBeenCalledTimes(4);
   });
 
+  it("rejects an ineligible game before creating a single assignment", async () => {
+    isEligibleAssignmentGameMock.mockResolvedValue(false);
+
+    const response = await request(buildApp())
+      .post("/api/assignments")
+      .send(assignment())
+      .expect(400);
+
+    expect(response.body.error).toContain("not eligible");
+    expect(transactionQueryMock.mock.calls.some(([sql]) => String(sql).includes("INSERT INTO assignments"))).toBe(false);
+    expect(writeAuditMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects an ineligible game in a batch before inserting any assignment", async () => {
+    isEligibleAssignmentGameMock.mockResolvedValue(false);
+
+    const response = await request(buildApp())
+      .post("/api/assignments/batch")
+      .send({ assignments: [assignment(), assignment({ dueDate: "2026-11-27" })] })
+      .expect(400);
+
+    expect(response.body.error).toContain("not eligible");
+    expect(transactionQueryMock.mock.calls.some(([sql]) => String(sql).includes("INSERT INTO assignments"))).toBe(false);
+    expect(writeAuditMock).not.toHaveBeenCalled();
+  });
+
   it("creates nothing when an assigned family member is not linked", async () => {
     transactionQueryMock.mockImplementation(async (sql: string) => {
       if (sql.includes("SELECT id FROM children")) return { rows: [{ id: childId }] };
@@ -108,6 +137,24 @@ describe("atomic assignment batches", () => {
 
     expect(transactionQueryMock.mock.calls.some(([sql]) => String(sql).includes("INSERT INTO assignments"))).toBe(false);
     expect(writeAuditMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects duplicate game IDs in a single assignment before opening a transaction", async () => {
+    await request(buildApp())
+      .post("/api/assignments")
+      .send(assignment({ gameIds: ["game-1", "game-1"] }))
+      .expect(400);
+
+    expect(withTransactionMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects duplicate game IDs in any assignment in a batch before opening a transaction", async () => {
+    await request(buildApp())
+      .post("/api/assignments/batch")
+      .send({ assignments: [assignment({ gameIds: ["game-1", "game-1"] })] })
+      .expect(400);
+
+    expect(withTransactionMock).not.toHaveBeenCalled();
   });
 
   it("rejects a batch larger than four assignments", async () => {
