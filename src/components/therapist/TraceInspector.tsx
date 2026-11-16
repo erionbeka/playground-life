@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import type { SessionTrace, TrialRecord } from "@/lib/gameAnalytics";
+import { isValidMatchingReplayBoard, validMatchingReplayIndexes, type SessionTrace, type TrialRecord } from "@/lib/gameAnalytics";
 import { useLanguage } from "@/context/LanguageContext";
+import { emojiFor } from "@/lib/gameAssets";
 
 interface Props {
   trace: SessionTrace;
@@ -156,6 +157,98 @@ function TapFieldMap({ trials }: { trials: TrialRecord[] }) {
   );
 }
 
+interface MatchingReplayCard {
+  id: number;
+  label: string;
+  pairId: number;
+  role?: "reference" | "shadow";
+  flipped: boolean;
+  matched: boolean;
+}
+
+function MatchingBoardReplay({ trace, at }: { trace: SessionTrace; at: number }) {
+  const { lang } = useLanguage();
+  // Replay payloads are client-originated data; invalid data falls back to the summary.
+  const boardEvent = trace.events.find((event) => event.type === "replay_board_initialized");
+  const rawCards = boardEvent?.data?.cards;
+  const variant = boardEvent?.data?.variant;
+  if (!boardEvent || !Number.isFinite(boardEvent.at) ||
+      !isValidMatchingReplayBoard(rawCards, variant, trace.events.length)) return null;
+
+  const cards: MatchingReplayCard[] = rawCards.map((card) => ({
+    id: card.id,
+    label: card.label,
+    pairId: card.pairId,
+    role: card.role,
+    flipped: false,
+    matched: false,
+  }));
+
+  const orderedEvents = trace.events
+    .filter((event) => Number.isFinite(event.at) && event.at >= boardEvent.at && event.at <= at)
+    .slice(0, 10000)
+    .sort((left, right) => left.at - right.at);
+
+  for (const event of orderedEvents) {
+    const data = event.data;
+    if (!data) continue;
+    if (event.type === "replay_card_revealed") {
+      const index = data.cardIndex;
+      if (!Number.isSafeInteger(index) || (index as number) < 0 || (index as number) >= cards.length) continue;
+      const card = cards[index as number];
+      if (data.cardId !== card.id) continue;
+      card.flipped = true;
+    }
+    if (event.type === "replay_pair_resolved" && data.matched === true) {
+      const indexes = validMatchingReplayIndexes(data.cardIndexes, cards.length, 2);
+      if (indexes) for (const index of indexes) cards[index].matched = true;
+    }
+    if (event.type === "replay_cards_hidden") {
+      const indexes = validMatchingReplayIndexes(data.cardIndexes, cards.length);
+      if (indexes) for (const index of indexes) if (!cards[index].matched) cards[index].flipped = false;
+    }
+  }
+
+  return (
+    <div className="mb-3 rounded-2xl border border-border bg-card p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="text-xs font-bold text-foreground">{lang === "sq" ? "Pamja e lojës" : "Game view"}</p>
+        <span className="text-[10px] text-muted-foreground">{lang === "sq" ? "E rindërtuar nga ngjarjet e regjistruara" : "Rebuilt from recorded events"}</span>
+      </div>
+      <div className="grid grid-cols-4 gap-2">
+        {cards.map((card) => (
+          <div
+            key={card.id}
+            className={`flex aspect-square flex-col items-center justify-center rounded-xl border-2 text-center transition-colors ${
+              card.matched
+                ? "border-emerald-500 bg-emerald-50 text-emerald-900"
+                : card.flipped
+                  ? "border-primary bg-primary/5 text-foreground"
+                  : "border-border bg-muted/60 text-muted-foreground"
+            }`}
+          >
+            {variant === "shadow" || card.flipped || card.matched ? (
+              <>
+                <span
+                  className={`text-2xl ${variant === "shadow" && card.role === "shadow" ? "brightness-0 opacity-40" : ""}`}
+                  aria-hidden="true"
+                >
+                  {emojiFor(card.label) || card.label.slice(0, 2)}
+                </span>
+                {variant !== "shadow" || card.role === "reference" ? (
+                  <span className="mt-1 max-w-full truncate px-1 text-[9px] font-semibold">{card.label}</span>
+                ) : null}
+              </>
+            ) : (
+              <span className="text-xl" aria-hidden="true">❔</span>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function TraceInspector({ trace }: Props) {
   const { lang } = useLanguage();
   const [view, setView] = useState<View>("replay");
@@ -237,6 +330,8 @@ export default function TraceInspector({ trace }: Props) {
             </div>
 
             {current ? (
+              <>
+              {trace.provenance?.engine === "matching" ? <MatchingBoardReplay trace={trace} at={current.at} /> : null}
               <motion.div key={cursor} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} className="mt-3 rounded-2xl border border-border bg-card p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`grid h-8 w-8 place-items-center rounded-full text-sm font-black text-white ${current.correct ? "bg-emerald-500" : "bg-rose-400"}`}>
@@ -273,6 +368,7 @@ export default function TraceInspector({ trace }: Props) {
                   <p className="mt-1 text-[11px] text-muted-foreground">{lang === "sq" ? "Prekur në" : "Touched at"} {current.x}%, {current.y}%.</p>
                 ) : null}
               </motion.div>
+              </>
             ) : null}
           </>
         )

@@ -131,6 +131,10 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
         })();
 
     setCards(visible);
+    rec.event("replay_board_initialized", "Matching board layout captured", {
+      variant,
+      cards: visible.map(({ id, label, pairId, role }) => ({ id, label, pairId, role })),
+    });
     setSelected([]);
     setMoves(0);
     setMatchedCount(0);
@@ -148,6 +152,11 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
     onInteraction();
     const nextCards = cards.map((entry, entryIndex) => (entryIndex === index ? { ...entry, flipped: true } : entry));
     const nextSelected = [...selected, index];
+    rec.event("replay_card_revealed", `Card revealed: ${card.label}`, {
+      cardIndex: index,
+      cardId: card.id,
+      label: card.label,
+    });
 
     setCards(nextCards);
     setSelected(nextSelected);
@@ -166,6 +175,10 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
       choiceCount: cards.length,
       prompted: false,
       options: cards.map((entry) => entry.label),
+    });
+    rec.event("replay_pair_resolved", isMatch ? "Pair matched" : "Pair did not match", {
+      cardIndexes: [firstIndex, secondIndex],
+      matched: isMatch,
     });
 
     if (isMatch) {
@@ -209,6 +222,9 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
           entryIndex === firstIndex || entryIndex === secondIndex ? { ...entry, flipped: false } : entry
         )
       );
+      rec.event("replay_cards_hidden", "Unmatched cards turned face down", {
+        cardIndexes: [firstIndex, secondIndex],
+      });
       setSelected([]);
       setResolving(false);
     }, 800);
