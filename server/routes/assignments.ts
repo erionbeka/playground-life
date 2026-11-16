@@ -25,6 +25,12 @@ const RESULTS_SUBQUERY = `COALESCE((
     FROM game_results gr WHERE gr.assignment_id = assignments.id
   ), '[]'::json)`;
 
+function isValidCalendarDate(value: string): boolean {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 const assignmentSchema = z.object({
   childId: z.string().uuid(),
   assignedFamilyUserId: z.string().uuid().optional(),
@@ -33,7 +39,7 @@ const assignmentSchema = z.object({
   difficulty: z.enum(["easy", "medium", "hard"]),
   mode: z.enum(["single", "shared", "multiplayer"]),
   notes: z.string().default(""),
-  dueDate: z.string().min(10),
+  dueDate: z.string().refine(isValidCalendarDate, "Due date must be a valid YYYY-MM-DD calendar date"),
   skillFocus: z.array(z.string()).default([]),
   supportLevel: z.enum(["high", "moderate", "light"]).optional(),
   systemSuggestedDifficulty: z.enum(["easy", "medium", "hard"]).optional(),
