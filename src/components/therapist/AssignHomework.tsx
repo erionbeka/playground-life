@@ -42,6 +42,8 @@ export default function AssignHomework() {
   const [success, setSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
   const [assignError, setAssignError] = useState("");
+  const [approvalSavingId, setApprovalSavingId] = useState<string | null>(null);
+  const [approvalError, setApprovalError] = useState("");
 
   const selectedChild = children.find((child) => child.id === childId);
   const activeGoalDomains = useMemo<SkillDomain[]>(
@@ -123,6 +125,19 @@ export default function AssignHomework() {
     () => assignments.filter((assignment) => assignment.childId === childId && assignment.type === "homework" && assignment.therapistApproval === "pending"),
     [assignments, childId]
   );
+  const handleApproval = async (assignmentId: string, approval: "approved" | "adjusted") => {
+    if (approvalSavingId) return;
+    setApprovalSavingId(assignmentId);
+    setApprovalError("");
+    try {
+      await approveAssignment(assignmentId, approval, approval === "adjusted" ? difficulty : undefined);
+    } catch (error) {
+      setApprovalError(error instanceof Error ? error.message : t("Could not save the approval.", "Miratimi nuk u ruajt."));
+    } finally {
+      setApprovalSavingId(null);
+    }
+  };
+
   const monthlyPlanPreview = useMemo(
     () => (
       selectedChild && personalization
@@ -307,6 +322,7 @@ export default function AssignHomework() {
           {pendingApprovals.length > 0 ? (
             <div className="rounded-xl border border-amber-300/50 bg-amber-50/80 p-4">
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-700">{t("Pending Approval Queue", "Lista e caktimeve në pritje të miratimit")}</p>
+              {approvalError ? <p role="alert" className="mt-2 text-xs text-destructive">{approvalError}</p> : null}
               <div className="mt-3 space-y-2">
                 {pendingApprovals.slice(0, 3).map((assignment) => (
                   <div key={assignment.id} className="rounded-lg bg-white/80 p-3 text-xs text-foreground">
@@ -315,10 +331,10 @@ export default function AssignHomework() {
                       Focus: {assignment.skillFocus.map((domain) => domain.replace("-", " ")).join(", ")}
                     </p>
                     <div className="mt-2 flex gap-2">
-                      <button onClick={() => approveAssignment(assignment.id, "approved")} className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-foreground">
-                        Approve
+                      <button type="button" onClick={() => void handleApproval(assignment.id, "approved")} disabled={approvalSavingId !== null} className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-foreground disabled:opacity-60">
+                        {approvalSavingId === assignment.id ? t("Saving…", "Duke ruajtur…") : "Approve"}
                       </button>
-                      <button onClick={() => approveAssignment(assignment.id, "adjusted", difficulty)} className="rounded-lg bg-muted px-3 py-1.5 font-semibold text-foreground">
+                      <button type="button" onClick={() => void handleApproval(assignment.id, "adjusted")} disabled={approvalSavingId !== null} className="rounded-lg bg-muted px-3 py-1.5 font-semibold text-foreground disabled:opacity-60">
                         Approve + {difficulty}
                       </button>
                     </div>
