@@ -271,11 +271,11 @@ async function runDesktop(page) {
     skillEvidence: await page.getByText(/Configured skill profile/i).first().isVisible(),
   };
 
-  await page.getByRole("button", { name: /Assignments/i }).click();
+  await page.getByRole("button", { name: /Plan session/i }).click();
   await page.screenshot({ path: path.join(outDir, "therapist-give-work.png"), fullPage: true });
   const classworkChecks = {
-    accessCopy: await page.getByText(/Assign Homework/i).first().isVisible(),
-    createFlow: await page.getByRole("button", { name: /Use Personalized Plan/i }).isVisible(),
+    accessCopy: await page.getByText(/Plan a session/i).first().isVisible(),
+    createFlow: await page.getByRole("button", { name: /Use suggested games/i }).isVisible(),
   };
 
   await loginAndPatch(page, "game-093");
