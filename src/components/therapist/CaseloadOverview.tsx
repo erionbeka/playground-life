@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from "react";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { TherapyGoalEvidence, useApp } from "@/context/AppContext";
+import { TherapyGoalEvidence, HomeworkAssignment, useApp } from "@/context/AppContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { analyzeMonthlyPlanWeekOutcome, getPersonalizationSummary, getRecentAcceptedScoreTrend } from "@/lib/personalization";
+import { analyzeMonthlyPlanWeekOutcome, getAcceptedGameResults, getPersonalizationSummary, getRecentAcceptedScoreTrend } from "@/lib/personalization";
+import ReviewBook from "./ReviewBook";
 
 type CaseloadStatus = "review" | "step-back" | "advance" | "active" | "stable";
 
@@ -13,6 +14,7 @@ export default function CaseloadOverview() {
   const [evidenceLoading, setEvidenceLoading] = useState(false);
   const [evidenceError, setEvidenceError] = useState(false);
   const evidenceRequestId = useRef(0);
+  const [sessionReview, setSessionReview] = useState<{ assignment: HomeworkAssignment & { childName?: string }; page: number } | null>(null);
 
   const toggleGoalEvidence = async (goalId: string) => {
     const requestId = ++evidenceRequestId.current;
@@ -59,6 +61,14 @@ export default function CaseloadOverview() {
     evidenceError: "Dëshmitë nuk u ngarkuan.",
     observed: "Vëzhguar",
     recorded: "Regjistruar",
+    loading: "Duke u ngarkuar…",
+    therapist: "Terapist",
+    admin: "Administrator",
+    caregiver: "Kujdestar",
+    otherEvidence: "Tjetër",
+    openSession: "Hap seancën",
+    sessionUnavailable: "Seanca e lidhur nuk është më e disponueshme.",
+    viewRecordedSession: "Shiko seancën",
     activity: "Rezultatet e fundit të aktiviteteve",
     accepted: "I njëjti aktivitet · 6 seancat e fundit të pranuara",
     noScores: "Nuk ka ende rezultate të pranuara me pikë.",
@@ -89,6 +99,14 @@ export default function CaseloadOverview() {
     evidenceError: "Evidence could not be loaded.",
     observed: "Observed",
     recorded: "Recorded",
+    loading: "Loading…",
+    therapist: "Therapist",
+    admin: "Administrator",
+    caregiver: "Caregiver",
+    otherEvidence: "Other",
+    openSession: "Open session",
+    sessionUnavailable: "The linked session is no longer available.",
+    viewRecordedSession: "View session",
     activity: "Recent activity scores",
     accepted: "Same activity · last 6 accepted sessions",
     noScores: "No accepted scored results yet.",
@@ -137,6 +155,32 @@ export default function CaseloadOverview() {
     }),
     [assignments, children]
   );
+
+  const openRecordedSession = (resultId?: string) => {
+    if (!resultId) return;
+    for (const assignment of assignments) {
+      const page = assignment.results.findIndex((result) => result.id === resultId);
+      if (page < 0) continue;
+      const accepted = getAcceptedGameResults(assignment).some((result) => result.id === resultId);
+      if (!accepted) return;
+      const child = children.find((entry) => entry.id === assignment.childId);
+      setSessionReview({ assignment: { ...assignment, childName: child?.name }, page });
+      return;
+    }
+  };
+
+  const getEvidenceTypeLabel = (type: TherapyGoalEvidence["evidenceType"]) => {
+    if (type === "therapist_observation") return sq ? "Vëzhgim i terapistit" : "Therapist observation";
+    if (type === "caregiver_report") return sq ? "Raport i kujdestarit" : "Caregiver report";
+    if (type === "reviewed_activity") return sq ? "Aktivitet i shqyrtuar" : "Reviewed activity";
+    return copy.otherEvidence;
+  };
+
+  const getActorRoleLabel = (role?: TherapyGoalEvidence["actorRole"]) => {
+    if (role === "therapist") return copy.therapist;
+    if (role === "admin") return copy.admin;
+    return copy.caregiver;
+  };
 
   const totals = useMemo(() => ({
     children: children.length,
@@ -218,10 +262,18 @@ export default function CaseloadOverview() {
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
-                  <p className="mt-1 text-[10px] text-muted-foreground">{entry.scoreTrend[0].gameName} · {entry.scoreTrend[0].completedAt}</p>
-                  {entry.scoreTrend.length > 1 ? (
-                    <p className="mt-1 text-[10px] text-muted-foreground">{entry.scoreTrend[entry.scoreTrend.length - 1].gameName} · {entry.scoreTrend[entry.scoreTrend.length - 1].completedAt}</p>
-                  ) : null}
+                  <div className="mt-2 space-y-1">
+                    {entry.scoreTrend.map((point) => (
+                      <div key={point.id || `${point.session}-${point.completedAt}`} className="flex items-center justify-between gap-2 text-[10px]">
+                        <span className="min-w-0 truncate text-muted-foreground">{copy.session} {point.session} · {point.completedAt} · {point.score}%</span>
+                        {point.id ? (
+                          <button type="button" onClick={() => openRecordedSession(point.id)} className="shrink-0 font-semibold text-primary underline-offset-2 hover:underline">
+                            {copy.viewRecordedSession}
+                          </button>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
                 </>
               ) : (
                 <p className="py-5 text-center text-xs text-muted-foreground">{copy.noScores}</p>
@@ -241,17 +293,26 @@ export default function CaseloadOverview() {
                     </div>
                     {expandedGoalId === goal.id ? (
                       <div className="mt-2 space-y-2 border-t border-border pt-2">
-                        {evidenceLoading ? <p className="text-[10px] text-muted-foreground">Loading…</p> : null}
+                        {evidenceLoading ? <p className="text-[10px] text-muted-foreground">{copy.loading}</p> : null}
                         {evidenceError ? <p role="alert" className="text-[10px] text-destructive">{copy.evidenceError}</p> : null}
                         {!evidenceLoading && !evidenceError && goalEvidence.length === 0 ? <p className="text-[10px] text-muted-foreground">{copy.noEvidence}</p> : null}
                         {goalEvidence.slice(0, 5).map((item) => (
                           <article key={item.id} className="rounded-md border border-border p-2 text-[10px] text-muted-foreground">
-                            <p className="font-semibold text-foreground">{item.evidenceType.replace(/_/g, " ")}</p>
+                            <p className="font-semibold text-foreground">{getEvidenceTypeLabel(item.evidenceType)}</p>
                             <p>{copy.observed}: {new Date(item.observedAt).toLocaleString()}</p>
-                            <p>{copy.recorded}: {item.createdAt ? new Date(item.createdAt).toLocaleString() : "—"} · {item.actorRole || "clinic staff"}</p>
+                            <p>{copy.recorded}: {item.createdAt ? new Date(item.createdAt).toLocaleString() : "—"} · {getActorRoleLabel(item.actorRole)}</p>
                             <p>{item.setting} · {item.measure}</p>
                             <p className="mt-1 whitespace-pre-wrap text-foreground">{item.summary}</p>
-                            {item.gameResultId ? <p className="mt-1">{item.linkedGameId || "Activity"}{typeof item.linkedGameScore === "number" ? ` · ${item.linkedGameScore}` : ""}</p> : null}
+                            {item.gameResultId ? (
+                              <div className="mt-1 flex items-center justify-between gap-2">
+                                <span>{item.linkedGameId || (sq ? "Aktivitet" : "Activity")}{typeof item.linkedGameScore === "number" ? ` · ${item.linkedGameScore}` : ""}</span>
+                                {assignments.some((assignment) => assignment.results.some((result) => result.id === item.gameResultId) && getAcceptedGameResults(assignment).some((result) => result.id === item.gameResultId)) ? (
+                                  <button type="button" onClick={() => openRecordedSession(item.gameResultId)} className="shrink-0 font-semibold text-primary underline-offset-2 hover:underline">{copy.openSession}</button>
+                                ) : (
+                                  <span>{copy.sessionUnavailable}</span>
+                                )}
+                              </div>
+                            ) : null}
                           </article>
                         ))}
                         {goalEvidence.length > 5 ? <p className="text-[10px] text-muted-foreground">+{goalEvidence.length - 5} more in Children → goal evidence.</p> : null}
@@ -264,6 +325,13 @@ export default function CaseloadOverview() {
           </section>
         ))}
       </div>
+      {sessionReview ? (
+        <ReviewBook
+          assignment={sessionReview.assignment}
+          initialPage={sessionReview.page}
+          onClose={() => setSessionReview(null)}
+        />
+      ) : null}
     </div>
   );
 }
