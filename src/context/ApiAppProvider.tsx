@@ -729,16 +729,20 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       return null;
     }
 
-    // The credential was accepted. A failed session fetch leaves an empty
-    // caseload rather than a failed sign-in.
-    let mappedChildren: Child[] = [];
-    let mappedAssignments: HomeworkAssignment[] = [];
+    let familySession: Awaited<ReturnType<typeof productionApi.getFamilySession>>;
     try {
-      const familySession = await productionApi.getFamilySession();
-      mappedChildren = familySession.children.map((entry) => mapChild(entry as Record<string, unknown>));
-      mappedAssignments = familySession.assignments.map((entry) => mapAssignment(entry as Record<string, unknown>));
-    } catch {
-      // Reported by the API status banner.
+      familySession = await productionApi.getFamilySession();
+    } catch (error) {
+      // Do not leave an authenticated cookie behind while showing the sign-in form.
+      await productionApi.logout().catch(() => undefined);
+      throw error;
+    }
+    const mappedChildren = familySession.children.map((entry) => mapChild(entry as Record<string, unknown>));
+    const mappedAssignments = familySession.assignments.map((entry) => mapAssignment(entry as Record<string, unknown>));
+
+    if (mappedChildren.length === 0) {
+      await productionApi.logout().catch(() => undefined);
+      return { childId: null, familyMemberId: user.id };
     }
 
     setChildren(mappedChildren);
@@ -748,7 +752,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     setSessionRestoreStatus("ready");
     if (mappedChildren[0]) setSelectedChildId(mappedChildren[0].id);
     await loadCustomGames();
-    return mappedChildren[0] ? { childId: mappedChildren[0].id, familyMemberId: user.id } : null;
+    return { childId: mappedChildren[0].id, familyMemberId: user.id };
   }, [loadCustomGames]);
 
   const value = useMemo<AppState>(() => ({
