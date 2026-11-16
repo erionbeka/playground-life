@@ -247,7 +247,7 @@ async function runDesktop(page) {
   const therapistChecks = {
     dashboard: await page.getByText(/Therapist Dashboard/i).first().isVisible(),
     navButtons: await page.locator("nav button").count(),
-    visibleIcons: await page.locator("nav button").filter({ hasText: /Overview|Children|Homework|Classwork|Outcomes|Games/ }).count(),
+    visibleIcons: await page.locator("nav button").filter({ hasText: /Children|Sessions|Progress/ }).count(),
   };
 
   await page.getByRole("button", { name: /Children/i }).click();
@@ -260,7 +260,7 @@ async function runDesktop(page) {
 
   await seedNeedsReviewAttempt(page);
   await page.reload({ waitUntil: "networkidle" });
-  await page.getByRole("button", { name: /Outcomes/i }).click();
+  await page.getByRole("button", { name: /Sessions/i }).click();
   await page.screenshot({ path: path.join(outDir, "therapist-needs-review.png"), fullPage: true });
   await page.getByRole("button", { name: /Detailed Review/i }).click();
   await page.screenshot({ path: path.join(outDir, "therapist-detailed-review.png"), fullPage: true });
@@ -271,7 +271,7 @@ async function runDesktop(page) {
     skillEvidence: await page.getByText(/Configured skill profile/i).first().isVisible(),
   };
 
-  await page.getByRole("button", { name: /Homework/i }).click();
+  await page.getByRole("button", { name: /Assignments/i }).click();
   await page.screenshot({ path: path.join(outDir, "therapist-give-work.png"), fullPage: true });
   const classworkChecks = {
     accessCopy: await page.getByText(/Assign Homework/i).first().isVisible(),
@@ -323,7 +323,7 @@ async function runMobile(page) {
   const therapistChecks = {
     dashboard: await page.getByText(/Therapist Dashboard/i).first().isVisible(),
     navButtons: await page.locator("nav button").count(),
-    visibleIcons: await page.locator("nav button").filter({ hasText: /Overview|Children|Homework|Classwork|Outcomes|Games/ }).count(),
+    visibleIcons: await page.locator("nav button").filter({ hasText: /Children|Sessions|Progress/ }).count(),
   };
 
   await loginAndPatch(page, "game-093");

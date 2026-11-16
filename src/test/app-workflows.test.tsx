@@ -751,6 +751,9 @@ describe("app workflows", () => {
     });
     fireEvent.click(screen.getByText("Sign In"));
 
+    await screen.findByRole("button", { name: "Children" });
+    fireEvent.click(screen.getByRole("button", { name: "Progress" }));
+
     await screen.findByRole("heading", { name: /Caseload Overview/i });
     expect(screen.getAllByText(/Needs Review/i).length).toBeGreaterThan(0);
   });
