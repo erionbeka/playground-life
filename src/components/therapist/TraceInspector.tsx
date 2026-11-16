@@ -161,6 +161,7 @@ interface MatchingReplayCard {
   id: number;
   label: string;
   pairId: number;
+  role?: "reference" | "shadow";
   flipped: boolean;
   matched: boolean;
 }
@@ -169,13 +170,21 @@ function MatchingBoardReplay({ trace, at }: { trace: SessionTrace; at: number })
   const { lang } = useLanguage();
   const boardEvent = trace.events.find((event) => event.type === "replay_board_initialized");
   const rawCards = boardEvent?.data?.cards;
+  const variant = boardEvent?.data?.variant;
   if (!Array.isArray(rawCards) || !boardEvent) return null;
 
   const cards: MatchingReplayCard[] = rawCards.flatMap((value) => {
     if (!value || typeof value !== "object") return [];
     const card = value as Record<string, unknown>;
     if (typeof card.id !== "number" || typeof card.label !== "string" || typeof card.pairId !== "number") return [];
-    return [{ id: card.id, label: card.label, pairId: card.pairId, flipped: false, matched: false }];
+    return [{
+      id: card.id,
+      label: card.label,
+      pairId: card.pairId,
+      role: card.role === "reference" || card.role === "shadow" ? card.role : undefined,
+      flipped: false,
+      matched: false,
+    }];
   });
   if (!cards.length) return null;
 
@@ -220,10 +229,17 @@ function MatchingBoardReplay({ trace, at }: { trace: SessionTrace; at: number })
                   : "border-border bg-muted/60 text-muted-foreground"
             }`}
           >
-            {card.flipped || card.matched ? (
+            {variant === "shadow" || card.flipped || card.matched ? (
               <>
-                <span className="text-2xl" aria-hidden="true">{emojiFor(card.label) || card.label.slice(0, 2)}</span>
-                <span className="mt-1 max-w-full truncate px-1 text-[9px] font-semibold">{card.label}</span>
+                <span
+                  className={`text-2xl ${variant === "shadow" && card.role === "shadow" ? "brightness-0 opacity-40" : ""}`}
+                  aria-hidden="true"
+                >
+                  {emojiFor(card.label) || card.label.slice(0, 2)}
+                </span>
+                {variant !== "shadow" || card.role === "reference" ? (
+                  <span className="mt-1 max-w-full truncate px-1 text-[9px] font-semibold">{card.label}</span>
+                ) : null}
               </>
             ) : (
               <span className="text-xl" aria-hidden="true">❔</span>
