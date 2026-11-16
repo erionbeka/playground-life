@@ -278,7 +278,7 @@ export default function TherapistDashboard() {
 
       <nav
         aria-label={copy.sections}
-        className="flex gap-1 border-b border-border px-3 pt-3 sm:px-6 sm:pt-4"
+        className="flex gap-1 overflow-x-auto border-b border-border px-3 pt-3 sm:px-6 sm:pt-4"
       >
         {tabs.map((entry) => (
           <button
@@ -301,9 +301,9 @@ export default function TherapistDashboard() {
         <nav aria-label={lang === "sq" ? "Lloji i seancës" : "Session tools"} className="flex flex-wrap gap-2 px-4 pt-4 sm:px-6">
           {([
             ["history", lang === "sq" ? "Historiku" : "History"],
-            ["homework", lang === "sq" ? "Detyrat" : "Assignments"],
-            ["clinic", lang === "sq" ? "Në klinikë" : "In clinic"],
-            ["games", lang === "sq" ? "Lojërat" : "Games"],
+            ["homework", lang === "sq" ? "Planifiko" : "Plan session"],
+            ["clinic", lang === "sq" ? "Seancë në klinikë" : "Clinic session"],
+            ["games", lang === "sq" ? "Biblioteka e lojërave" : "Game library"],
           ] as const).map(([key, label]) => (
             <button
               key={key}
