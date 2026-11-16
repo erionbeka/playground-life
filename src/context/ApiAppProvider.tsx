@@ -312,12 +312,26 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
   const [therapistStaffUsers, setTherapistStaffUsers] = useState<TherapistUser[]>([]);
 
   const refreshClinicData = useCallback(async () => {
-    const [childResponse, assignmentResponse, familyResponse, goalResponse] = await Promise.all([
-      productionApi.listChildren().catch(() => ({ children: [] as unknown[] })),
-      productionApi.listAssignments().catch(() => ({ assignments: [] as unknown[] })),
-      productionApi.listFamilyLinks().catch(() => ({ familyLinks: [] as unknown[] })),
-      productionApi.listGoals().catch(() => ({ goals: [] as unknown[] })),
+    const [childResult, assignmentResult, familyResult, goalResult] = await Promise.allSettled([
+      productionApi.listChildren(),
+      productionApi.listAssignments(),
+      productionApi.listFamilyLinks(),
+      productionApi.listGoals(),
     ]);
+
+    // A failed request is not an empty clinic. Keep the last known-good data
+    // until every related dataset can be refreshed consistently.
+    if (
+      childResult.status !== "fulfilled" ||
+      assignmentResult.status !== "fulfilled" ||
+      familyResult.status !== "fulfilled" ||
+      goalResult.status !== "fulfilled"
+    ) return;
+
+    const childResponse = childResult.value;
+    const assignmentResponse = assignmentResult.value;
+    const familyResponse = familyResult.value;
+    const goalResponse = goalResult.value;
     const familyLinks = familyResponse.familyLinks as Array<Record<string, unknown>>;
     const goals = goalResponse.goals as Array<Record<string, unknown>>;
     setChildren(
@@ -370,7 +384,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       const response = await productionApi.listAuditLog();
       setAuditLog(response.auditLog.map((entry) => mapAudit(entry as Record<string, unknown>)));
     } catch {
-      setAuditLog([]);
+      // Keep the last successfully loaded audit history during outages.
     }
   }, []);
 
@@ -401,8 +415,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       setStaffUsers(admins);
       setTherapistStaffUsers(therapists);
     } catch {
-      setStaffUsers([]);
-      setTherapistStaffUsers([]);
+      // Do not make a temporary roster outage look like an empty clinic.
     }
   }, []);
 
