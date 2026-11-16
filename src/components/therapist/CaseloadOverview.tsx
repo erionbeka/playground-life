@@ -1,61 +1,116 @@
 import { useMemo } from "react";
+import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useApp } from "@/context/AppContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { analyzeMonthlyPlanWeekOutcome, getPersonalizationSummary } from "@/lib/personalization";
+import { analyzeMonthlyPlanWeekOutcome, getPersonalizationSummary, getRecentAcceptedScoreTrend } from "@/lib/personalization";
+
+type CaseloadStatus = "review" | "step-back" | "advance" | "active" | "stable";
 
 export default function CaseloadOverview() {
   const { children, assignments } = useApp();
   const { lang } = useLanguage();
-  const copy = lang === "sq" ? { needsReview: "Kërkon shqyrtim", highSupport: "Nevojë në rritje për mbështetje", ready: "Gati për hapin tjetër", active: "Aktiv këtë javë", stable: "I qëndrueshëm", title: "Përmbledhje e rasteve", intro: "Pamje e shpejtë se kush pret shqyrtim, kush po përparon dhe kush mund të ketë nevojë për më shumë mbështetje.", children: "Fëmijët", review: "Kërkojnë shqyrtim", advance: "Gati për hapin tjetër", trend: "Nevojë e shtuar për mbështetje", recommended: "Vështirësia e rekomanduar", pending: "Miratime në pritje", progress: "Në zhvillim", signalsAdvance: "Shenja për përparim", signalsStepBack: "Shenja për ulje të vështirësisë", goals: "Qëllimet aktive", noGoals: "Ende nuk ka qëllime aktive" } : { needsReview: "Needs review", highSupport: "High support trend", ready: "Ready to advance", active: "Active this week", stable: "Stable", title: "Caseload Overview", intro: "Quick triage for who needs review, who is progressing, and who may need more support.", children: "Children", review: "Needs Review", advance: "Ready to Advance", trend: "High Support Trend", recommended: "Recommended difficulty", pending: "Pending approvals", progress: "In progress", signalsAdvance: "Advance signals", signalsStepBack: "Step-back signals", goals: "Active goals", noGoals: "No active goals yet" };
+  const sq = lang === "sq";
+  const copy = sq ? {
+    title: "Përmbledhje e rasteve",
+    intro: "Shiko aktivitetet e fundit dhe çështjet që presin shqyrtim.",
+    children: "Fëmijët",
+    review: "Kërkojnë shqyrtim",
+    advance: "Sinjale për përparim",
+    trend: "Sinjale për më shumë mbështetje",
+    recommended: "Vështirësia e sugjeruar",
+    pending: "Miratime në pritje",
+    progress: "Në zhvillim",
+    signalsAdvance: "Sugjerime për përparim",
+    signalsStepBack: "Sugjerime për më shumë mbështetje",
+    goals: "Qëllimet aktive",
+    noGoals: "Ende nuk ka qëllime aktive",
+    activity: "Rezultatet e fundit të aktiviteteve",
+    accepted: "Rezultate të pranuara · 6 seancat e fundit",
+    noScores: "Nuk ka ende rezultate të pranuara me pikë.",
+    session: "Seanca",
+    taskScore: "Rezultati i aktivitetit",
+    reviewStatus: "Shqyrtim në pritje",
+    stepBackStatus: "Plani sugjeron më shumë mbështetje",
+    advanceStatus: "Plani sugjeron shqyrtim për përparim",
+    activeStatus: "Ka aktivitete në zhvillim",
+    stableStatus: "Pa sinjale të reja nga planet",
+  } : {
+    title: "Caseload Overview",
+    intro: "See recent activity and items waiting for review.",
+    children: "Children",
+    review: "Needs Review",
+    advance: "Advance Signals",
+    trend: "Additional Support Signals",
+    recommended: "Suggested difficulty",
+    pending: "Pending approvals",
+    progress: "In progress",
+    signalsAdvance: "Plan advance suggestions",
+    signalsStepBack: "Plan support suggestions",
+    goals: "Active goals",
+    noGoals: "No active goals yet",
+    activity: "Recent activity scores",
+    accepted: "Accepted results · last 6 sessions",
+    noScores: "No accepted scored results yet.",
+    session: "Session",
+    taskScore: "Activity score",
+    reviewStatus: "Review pending",
+    stepBackStatus: "Plan suggests additional support",
+    advanceStatus: "Plan suggests review for progression",
+    activeStatus: "Activities in progress",
+    stableStatus: "No new plan signals",
+  };
 
   const summary = useMemo(
-    () =>
-      children.map((child) => {
-        const childAssignments = assignments.filter((assignment) => assignment.childId === child.id);
-        const pendingReview = childAssignments.filter((assignment) => assignment.therapistApproval === "pending").length;
-        const monthlyReviews = childAssignments
-          .filter((assignment) => assignment.monthlyPlan)
-          .map((assignment) => analyzeMonthlyPlanWeekOutcome(assignment))
-          .filter(Boolean);
-        const stepBackCount = monthlyReviews.filter((review) => review?.recommendation === "step-back").length;
-        const advanceCount = monthlyReviews.filter((review) => review?.recommendation === "advance").length;
-        const inProgress = childAssignments.filter((assignment) => assignment.status === "in-progress").length;
-        const personalization = getPersonalizationSummary(child, assignments);
+    () => children.map((child) => {
+      const childAssignments = assignments.filter((assignment) => assignment.childId === child.id);
+      const pendingReview = childAssignments.filter((assignment) => assignment.therapistApproval === "pending").length;
+      const monthlyReviews = childAssignments
+        .filter((assignment) => assignment.monthlyPlan)
+        .map(analyzeMonthlyPlanWeekOutcome)
+        .filter(Boolean);
+      const stepBackCount = monthlyReviews.filter((review) => review?.recommendation === "step-back").length;
+      const advanceCount = monthlyReviews.filter((review) => review?.recommendation === "advance").length;
+      const inProgress = childAssignments.filter((assignment) => assignment.status === "in-progress").length;
+      const personalization = getPersonalizationSummary(child, assignments);
+      const status: CaseloadStatus = pendingReview > 0
+        ? "review"
+        : stepBackCount > 0
+          ? "step-back"
+          : advanceCount > 0
+            ? "advance"
+            : inProgress > 0
+              ? "active"
+              : "stable";
 
-        const alert = pendingReview > 0
-          ? "Needs review"
-          : stepBackCount > 0
-            ? "High support trend"
-            : advanceCount > 0
-              ? "Ready to advance"
-              : inProgress > 0
-                ? "Active this week"
-                : "Stable";
-
-        return {
-          child,
-          pendingReview,
-          stepBackCount,
-          advanceCount,
-          inProgress,
-          completedGames: personalization.completedGamesCount,
-          recommendedDifficulty: personalization.recommendedDifficulty,
-          alert,
-          activeGoals: child.therapyGoals.filter((goal) => goal.status === "active"),
-        };
-      }),
-    [assignments, children, lang]
-  );
-
-  const totals = useMemo(
-    () => ({
-      children: children.length,
-      needsReview: summary.filter((entry) => entry.pendingReview > 0).length,
-      readyToAdvance: summary.filter((entry) => entry.advanceCount > 0).length,
-      highSupport: summary.filter((entry) => entry.stepBackCount > 0).length,
+      return {
+        child,
+        pendingReview,
+        stepBackCount,
+        advanceCount,
+        inProgress,
+        recommendedDifficulty: personalization.recommendedDifficulty,
+        status,
+        activeGoals: child.therapyGoals.filter((goal) => goal.status === "active"),
+        scoreTrend: getRecentAcceptedScoreTrend(assignments, child.id),
+      };
     }),
-    [children.length, summary]
+    [assignments, children]
   );
+
+  const totals = useMemo(() => ({
+    children: children.length,
+    needsReview: summary.filter((entry) => entry.pendingReview > 0).length,
+    readyToAdvance: summary.filter((entry) => entry.advanceCount > 0).length,
+    highSupport: summary.filter((entry) => entry.stepBackCount > 0).length,
+  }), [children.length, summary]);
+
+  const statusLabel: Record<CaseloadStatus, string> = {
+    review: copy.reviewStatus,
+    "step-back": copy.stepBackStatus,
+    advance: copy.advanceStatus,
+    active: copy.activeStatus,
+    stable: copy.stableStatus,
+  };
 
   return (
     <div>
@@ -65,33 +120,33 @@ export default function CaseloadOverview() {
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <SummaryCard label={copy.children} value={`${totals.children}`} />
-        <SummaryCard label={copy.review} value={`${totals.needsReview}`} />
-        <SummaryCard label={copy.advance} value={`${totals.readyToAdvance}`} />
-        <SummaryCard label={copy.trend} value={`${totals.highSupport}`} />
+        <SummaryCard label={copy.children} value={String(totals.children)} />
+        <SummaryCard label={copy.review} value={String(totals.needsReview)} />
+        <SummaryCard label={copy.advance} value={String(totals.readyToAdvance)} />
+        <SummaryCard label={copy.trend} value={String(totals.highSupport)} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {summary.map((entry) => (
-          <div key={entry.child.id} className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <section key={entry.child.id} aria-label={entry.child.name} className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm">
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="text-3xl">{entry.child.avatar}</span>
-                <div>
-                  <p className="font-display font-bold text-foreground">{entry.child.name}</p>
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="text-3xl" aria-hidden="true">{entry.child.avatar}</span>
+                <div className="min-w-0">
+                  <p className="truncate font-display font-bold text-foreground">{entry.child.name}</p>
                   <p className="text-xs text-muted-foreground">{copy.recommended}: {entry.recommendedDifficulty}</p>
                 </div>
               </div>
-              <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${
-                entry.alert === copy.needsReview
+              <span className={`max-w-[55%] rounded-full px-2 py-1 text-right text-[10px] font-semibold ${
+                entry.status === "review"
                   ? "bg-amber-100 text-amber-800"
-                  : entry.alert === copy.highSupport
+                  : entry.status === "step-back"
                     ? "bg-destructive/10 text-destructive"
-                    : entry.alert === copy.ready
+                    : entry.status === "advance"
                       ? "bg-secondary/20 text-foreground"
                       : "bg-muted text-muted-foreground"
               }`}>
-                {entry.alert}
+                {statusLabel[entry.status]}
               </span>
             </div>
 
@@ -102,17 +157,45 @@ export default function CaseloadOverview() {
               <p>{copy.signalsStepBack}: {entry.stepBackCount}</p>
             </div>
 
+            <div className="mt-4 rounded-xl border border-border bg-background p-3">
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-sm font-semibold text-foreground">{copy.activity}</h3>
+                <span className="text-[10px] text-muted-foreground">{copy.accepted}</span>
+              </div>
+              {entry.scoreTrend.length > 0 ? (
+                <>
+                  <div className="h-36 w-full" role="img" aria-label={`${copy.activity}: ${entry.scoreTrend.map((point) => `${copy.session} ${point.session}, ${point.gameName}, ${point.score}%`).join("; ")}`}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={entry.scoreTrend} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
+                        <XAxis dataKey="session" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} />
+                        <YAxis domain={[0, 100]} tickLine={false} axisLine={false} tick={{ fontSize: 10 }} width={30} />
+                        <Tooltip
+                          formatter={(value) => [`${value}%`, copy.taskScore]}
+                          labelFormatter={(label) => `${copy.session} ${label}`}
+                        />
+                        <Line type="monotone" dataKey="score" name={copy.taskScore} stroke="hsl(var(--primary))" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <p className="mt-1 text-[10px] text-muted-foreground">{entry.scoreTrend[0].gameName} · {entry.scoreTrend[0].completedAt}</p>
+                  {entry.scoreTrend.length > 1 ? (
+                    <p className="mt-1 text-[10px] text-muted-foreground">{entry.scoreTrend[entry.scoreTrend.length - 1].gameName} · {entry.scoreTrend[entry.scoreTrend.length - 1].completedAt}</p>
+                  ) : null}
+                </>
+              ) : (
+                <p className="py-5 text-center text-xs text-muted-foreground">{copy.noScores}</p>
+              )}
+            </div>
+
             <div className="mt-3 rounded-xl bg-muted p-3">
               <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{copy.goals}</p>
               <div className="mt-2 space-y-1">
                 {entry.activeGoals.length > 0 ? entry.activeGoals.slice(0, 3).map((goal) => (
-                  <p key={goal.id} className="text-xs text-foreground">
-                    {goal.title} ({goal.domain})
-                  </p>
+                  <p key={goal.id} className="text-xs text-foreground">{goal.title} ({goal.domain})</p>
                 )) : <p className="text-xs text-muted-foreground">{copy.noGoals}</p>}
               </div>
             </div>
-          </div>
+          </section>
         ))}
       </div>
     </div>

@@ -90,6 +90,47 @@ export function getAcceptedGameResults(assignment: HomeworkAssignment): GameResu
   );
 }
 
+export interface AcceptedScoreTrendPoint {
+  id?: string;
+  session: number;
+  gameId: string;
+  gameName: string;
+  completedAt: string;
+  score: number;
+}
+
+/** Recent accepted scored results only; these are activity scores, not clinical ratings. */
+export function getRecentAcceptedScoreTrend(
+  assignments: HomeworkAssignment[],
+  childId: string,
+  limit = 6
+): AcceptedScoreTrendPoint[] {
+  const safeLimit = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 6;
+  if (safeLimit === 0) return [];
+
+  const results = getChildAssignments(assignments, childId)
+    .flatMap(getAcceptedGameResults)
+    .filter((result) =>
+      Number.isFinite(result.score) &&
+      getCatalogGameById(result.gameId)?.engine !== "choice-request"
+    )
+    .sort((left, right) => {
+      const leftTime = Date.parse(left.completedAt);
+      const rightTime = Date.parse(right.completedAt);
+      return (Number.isFinite(leftTime) ? leftTime : 0) - (Number.isFinite(rightTime) ? rightTime : 0);
+    })
+    .slice(-safeLimit);
+
+  return results.map((result, index) => ({
+    id: result.id,
+    session: index + 1,
+    gameId: result.gameId,
+    gameName: getCatalogGameById(result.gameId)?.name || result.gameId,
+    completedAt: result.completedAt,
+    score: result.score,
+  }));
+}
+
 function getChildResults(assignments: HomeworkAssignment[], childId: string): GameResult[] {
   return getChildAssignments(assignments, childId)
     .flatMap(getAcceptedGameResults)
