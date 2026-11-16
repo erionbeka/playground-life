@@ -11,7 +11,7 @@ const categories = Object.entries(categoryMeta) as [GameCategory, typeof categor
 export default function ClinicSession() {
   const { children, createAssignment } = useApp();
   const { lang } = useLanguage();
-  const copy = lang === "sq" ? { title: "Planifiko seancën në klinikë", intro: "Zgjedh fëmijët dhe aktivitetet për seancën.", selectChildren: "Zgjedhi fëmijët", age: "Mosha", done: "U krye", difficulty: "Vështirësia", mode: "Mënyra", solo: "Individuale", multiplayer: "Me shumë pjesëmarrës", notes: "Shënime për seancën", notesPlaceholder: "Qëllimet, dinamika e grupit...", selected: "të zgjedhur", children: "fëmijë", games: "lojëra", start: "Fillo seancën në klinikë", created: "Seanca në klinikë u krijua!", allMultiplayer: "Të gjitha lojërat me shumë pjesëmarrës", allGames: "Të gjitha lojërat" } : { title: "Plan a clinic session", intro: "Choose children and activities for this session.", selectChildren: "Select Children", age: "Age", done: "Done", difficulty: "Difficulty", mode: "Mode", solo: "Solo", multiplayer: "Multiplayer", notes: "Session Notes", notesPlaceholder: "Goals, group dynamics...", selected: "selected", children: "children", games: "games", start: "Start Clinic Session", created: "Classwork session created!", allMultiplayer: "All Multiplayer", allGames: "All Games" };
+  const copy = lang === "sq" ? { title: "Planifiko seancën në klinikë", intro: "Zgjedh fëmijët dhe aktivitetet për seancën.", selectChildren: "Zgjedhi fëmijët", age: "Mosha", done: "U krye", difficulty: "Vështirësia", mode: "Mënyra", solo: "Individuale", multiplayer: "Me shumë pjesëmarrës", notes: "Shënime për seancën", notesPlaceholder: "Qëllimet, dinamika e grupit...", selected: "të zgjedhur", children: "fëmijë", games: "lojëra", start: "Krijo seancën në klinikë", created: "Seanca në klinikë u krijua!", allMultiplayer: "Të gjitha lojërat me shumë pjesëmarrës", allGames: "Të gjitha lojërat" } : { title: "Plan a clinic session", intro: "Choose children and activities for this session.", selectChildren: "Select Children", age: "Age", done: "Done", difficulty: "Difficulty", mode: "Mode", solo: "Solo", multiplayer: "Multiplayer", notes: "Session Notes", notesPlaceholder: "Goals, group dynamics...", selected: "selected", children: "children", games: "games", start: "Create clinic session", created: "Classwork session created!", allMultiplayer: "All Multiplayer", allGames: "All Games" };
   const catalog = useCatalog();
   const [selectedChildren, setSelectedChildren] = useState<string[]>([]);
   const [selectedGames, setSelectedGames] = useState<string[]>([]);
@@ -146,7 +146,7 @@ export default function ClinicSession() {
           <AnimatePresence>
             {success && (
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="bg-secondary/20 text-foreground text-center py-2 rounded-lg text-sm font-semibold">
-                Classwork session created!
+                {copy.created}
               </motion.div>
             )}
           </AnimatePresence>
