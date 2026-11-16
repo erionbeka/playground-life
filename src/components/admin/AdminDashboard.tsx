@@ -501,21 +501,21 @@ export default function AdminDashboard() {
         </button>
       </header>
 
-      <nav aria-label={copy.sections} className="flex gap-1 overflow-x-auto px-3 pt-3 sm:px-6 sm:pt-4">
+      <nav aria-label={copy.sections} className="mx-auto flex w-full max-w-[1600px] gap-2 overflow-x-auto px-3 pt-4 sm:px-6 sm:pt-5">
         {tabs.map((entry) => (
           <button
             key={entry.key}
             type="button"
             onClick={() => setTab(entry.key)}
             aria-current={tab === entry.key ? "page" : undefined}
-            className={`touch-target shrink-0 whitespace-nowrap rounded-t-xl px-3 py-3 font-display text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset sm:px-5 ${tab === entry.key ? "border border-b-0 border-border bg-card text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            className={`touch-target shrink-0 whitespace-nowrap rounded-xl px-4 py-2.5 font-display text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset sm:px-5 ${tab === entry.key ? "bg-card text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:bg-card/60 hover:text-foreground"}`}
           >
             {lang === "sq" ? entry.labelSq : entry.label}
           </button>
         ))}
       </nav>
 
-      <main className="mx-auto mb-6 w-full max-w-[1600px] min-w-0 px-3 pt-4 sm:px-6 sm:pt-6">
+      <main className="mx-auto mb-8 w-full max-w-[1600px] min-w-0 px-3 pt-3 sm:px-6 sm:pt-4">\n        <div className="rounded-3xl border border-border/80 bg-card/80 p-3 shadow-sm sm:p-6">
         {tab === "overview" ? (
           <div className="space-y-6">
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -1059,6 +1059,7 @@ export default function AdminDashboard() {
             </div>
           </div>
         ) : null}
+        </div>
       </main>
     </div>
   );
