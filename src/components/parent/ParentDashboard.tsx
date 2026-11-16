@@ -274,33 +274,34 @@ export default function ParentDashboard() {
 
       <div className="mx-auto max-w-3xl p-4 sm:p-6">
         {personalizationSummary ? (
-          <div className="mb-6 rounded-2xl border border-primary/15 bg-primary/5 p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">{copy.journey}</p>
-            <p className="mt-1 font-display text-lg font-bold capitalize text-foreground">
-              {personalizationSummary.progressionStage} stage - working toward {personalizationSummary.recommendedDifficulty}
+          <section className="mb-5 rounded-2xl border border-primary/15 bg-primary/5 p-4" aria-label={copy.journey}>
+            <p className="text-xs font-semibold text-primary">{copy.journey}</p>
+            <p className="mt-1 text-base font-bold capitalize text-foreground">
+              {personalizationSummary.progressionStage} · {personalizationSummary.recommendedDifficulty}
             </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Recent average {personalizationSummary.recentAvgScore || personalizationSummary.avgScore}% across {personalizationSummary.completedGamesCount} completed games.
-            </p>
-            {personalizationSummary.nextChallengeCategories.length > 0 ? (
-              <p className="mt-1 text-xs text-muted-foreground">
-                Up next: {personalizationSummary.nextChallengeCategories.map((category) => category.replace("-", " ")).join(", ")}
+            <p className="mt-2 text-sm text-foreground">{personalizationSummary.familySummary}</p>
+            <details className="mt-3 border-t border-primary/10 pt-2 text-sm">
+              <summary className="touch-target cursor-pointer font-semibold text-muted-foreground">
+                {lang === "sq" ? "Më shumë rreth planit" : "About this plan"}
+              </summary>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {lang === "sq" ? "Mesatarja e fundit" : "Recent average"}: {personalizationSummary.recentAvgScore || personalizationSummary.avgScore}% · {personalizationSummary.completedGamesCount} {lang === "sq" ? "aktivitete të përfunduara" : "completed activities"}.
               </p>
-            ) : null}
-            <p className="mt-2 text-sm text-foreground">
-              {personalizationSummary.familySummary}
-            </p>
-            {personalizationSummary.recommendationReasons.length > 0 ? (
-              <div className="mt-3 rounded-xl bg-white/60 p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">{copy.chosenBecause}</p>
-                <div className="mt-2 space-y-1 text-xs text-foreground">
+              {personalizationSummary.nextChallengeCategories.length > 0 ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {lang === "sq" ? "Hapi i ardhshëm" : "Up next"}: {personalizationSummary.nextChallengeCategories.map((category) => category.replace("-", " ")).join(", ")}
+                </p>
+              ) : null}
+              {personalizationSummary.recommendationReasons.length > 0 ? (
+                <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+                  <p className="font-semibold">{copy.chosenBecause}</p>
                   {personalizationSummary.recommendationReasons.slice(0, 2).map((reason) => (
-                    <p key={reason}>- {reason}</p>
+                    <p key={reason}>• {reason}</p>
                   ))}
                 </div>
-              </div>
-            ) : null}
-          </div>
+              ) : null}
+            </details>
+          </section>
         ) : null}
 
         {pendingAssignments.length > 0 ? (
