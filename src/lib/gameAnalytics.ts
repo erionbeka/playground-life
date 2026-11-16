@@ -255,10 +255,11 @@ export function summarizeTrace(trace: SessionTrace): TraceSummary {
   }
 
   const stalls = longStallCount(trials);
+  const pauseTone: InsightTone = "info";
   if (stalls >= 2) {
     insights.push({
       kind: "engagement",
-      tone: "info",
+      tone: pauseTone,
       label: `${stalls} long pauses recorded`,
       detail: "Gaps over 15s between recorded responses. Timing alone does not explain why a pause occurred.",
     });
