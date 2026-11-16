@@ -515,7 +515,7 @@ export default function AdminDashboard() {
         ))}
       </nav>
 
-      <div className="mx-3 mb-6 min-w-0 rounded-b-xl rounded-tr-xl border border-border bg-card/88 p-3 backdrop-blur-md sm:mx-6 sm:p-6">
+      <main className="mx-auto mb-6 w-full max-w-[1600px] min-w-0 px-3 pt-4 sm:px-6 sm:pt-6">
         {tab === "overview" ? (
           <div className="space-y-6">
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -1059,7 +1059,7 @@ export default function AdminDashboard() {
             </div>
           </div>
         ) : null}
-      </div>
+      </main>
     </div>
   );
 }
