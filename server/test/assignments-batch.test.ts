@@ -127,4 +127,25 @@ describe("atomic assignment batches", () => {
 
     expect(withTransactionMock).not.toHaveBeenCalled();
   });
+
+  it("recalculates assignment completion after a result is rejected", async () => {
+    transactionQueryMock.mockImplementation(async (sql: string) => {
+      if (sql.includes("SELECT gr.id, gr.review_status")) {
+        return { rows: [{ id: "result-1", review_status: "pending", game_ids: ["game-1"] }] };
+      }
+      return { rows: [] };
+    });
+
+    await request(buildApp())
+      .post("/api/assignments/assignment-1/results/result-1/review")
+      .send({ decision: "rejected", rationale: "Needs another attempt" })
+      .expect(200);
+
+    const statusUpdate = transactionQueryMock.mock.calls.find(([sql]) =>
+      String(sql).includes("UPDATE assignments")
+    );
+    expect(statusUpdate).toBeDefined();
+    expect(String(statusUpdate?.[0])).toContain("gr.review_status IN ('pending', 'accepted', 'legacy_unreviewed')");
+    expect(writeAuditMock).toHaveBeenCalledTimes(1);
+  });
 });
