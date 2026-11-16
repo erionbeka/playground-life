@@ -39,7 +39,7 @@ describe("recent accepted activity score trend", () => {
     expect(trend[0]).toMatchObject({ id: "accepted", score: 80, session: 1 });
   });
 
-  it("orders by completion time and keeps only the most recent requested sessions", () => {
+  it("orders by completion time and keeps only the most recent requested sessions for the latest activity", () => {
     const results = [
       result({ id: "older", completedAt: "2026-11-01T10:00:00.000Z", score: 40 }),
       result({ id: "newer", completedAt: "2026-11-03T10:00:00.000Z", score: 90 }),
@@ -50,6 +50,21 @@ describe("recent accepted activity score trend", () => {
 
     expect(trend.map((point) => point.id)).toEqual(["middle", "newer"]);
     expect(trend.map((point) => point.session)).toEqual([1, 2]);
+  });
+
+  it("never connects scores from different activities", () => {
+    const otherGame = allGames.find((game) => game.engine !== "choice-request" && game.id !== scoredGame.id);
+    expect(otherGame).toBeDefined();
+    const results = [
+      result({ id: "first-game-older", completedAt: "2026-11-01T10:00:00.000Z", score: 40 }),
+      result({ id: "other-game", gameId: otherGame!.id, completedAt: "2026-11-02T10:00:00.000Z", score: 99 }),
+      result({ id: "first-game-newer", completedAt: "2026-11-03T10:00:00.000Z", score: 70 }),
+    ];
+
+    const trend = getRecentAcceptedScoreTrend([assignment("child-1", results)], "child-1");
+
+    expect(trend.map((point) => point.id)).toEqual(["first-game-older", "first-game-newer"]);
+    expect(trend.every((point) => point.gameId === scoredGame.id)).toBe(true);
   });
 
   it("keeps legacy in-memory results without review status and omits non-finite scores", () => {

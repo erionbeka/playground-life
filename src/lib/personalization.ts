@@ -108,7 +108,7 @@ export function getRecentAcceptedScoreTrend(
   const safeLimit = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 6;
   if (safeLimit === 0) return [];
 
-  const results = getChildAssignments(assignments, childId)
+  const scoredResults = getChildAssignments(assignments, childId)
     .flatMap(getAcceptedGameResults)
     .filter((result) =>
       Number.isFinite(result.score) &&
@@ -118,7 +118,13 @@ export function getRecentAcceptedScoreTrend(
       const leftTime = Date.parse(left.completedAt);
       const rightTime = Date.parse(right.completedAt);
       return (Number.isFinite(leftTime) ? leftTime : 0) - (Number.isFinite(rightTime) ? rightTime : 0);
-    })
+    });
+
+  // Scores are comparable only within the same activity. Anchor the chart to
+  // the most recently completed scored activity, then show its recent history.
+  const latestGameId = scoredResults[scoredResults.length - 1]?.gameId;
+  const results = scoredResults
+    .filter((result) => result.gameId === latestGameId)
     .slice(-safeLimit);
 
   return results.map((result, index) => ({
