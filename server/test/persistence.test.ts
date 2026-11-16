@@ -79,6 +79,7 @@ describe("clinic records persist to the database", () => {
       .send({
         firstName: "Robin",
         displayName: "Robin",
+        birthDate: `${new Date().getUTCFullYear() - 6}-01-01`,
         notes: "",
         personalizationProfile: {},
         skillProfile: {},
