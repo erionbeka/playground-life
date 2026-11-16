@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   createSessionRecorder,
+  isValidMatchingReplayBoard,
+  validMatchingReplayIndexes,
   independenceRate,
   longStallCount,
   maxPerseverationRun,
@@ -128,6 +130,30 @@ describe("game analytics", () => {
     expect(pauseInsight?.label).toContain("long pauses recorded");
     expect(pauseInsight?.detail).toContain("Timing alone does not explain");
     expect(pauseInsight?.detail).not.toMatch(/disengagement|overwhelm/i);
+  });
+
+  it("validates matching replay boards and rejects malformed or oversized payloads", () => {
+    const validCards = [
+      { id: 1, pairId: 0, label: "cat", role: "reference" },
+      { id: 2, pairId: 0, label: "cat", role: "shadow" },
+    ];
+    expect(isValidMatchingReplayBoard(validCards, "shadow", 4)).toBe(true);
+    expect(isValidMatchingReplayBoard(validCards, "unknown", 4)).toBe(false);
+    expect(isValidMatchingReplayBoard(validCards, "open", 10001)).toBe(false);
+    expect(isValidMatchingReplayBoard([...validCards, ...validCards], "open", 4)).toBe(false);
+    expect(isValidMatchingReplayBoard([{ ...validCards[0], id: Number.MAX_SAFE_INTEGER + 1 }, validCards[1]], "open", 4)).toBe(false);
+    expect(isValidMatchingReplayBoard([{ ...validCards[0], label: "x".repeat(121) }, validCards[1]], "open", 4)).toBe(false);
+    expect(isValidMatchingReplayBoard([{ ...validCards[0], role: "admin" }, validCards[1]], "open", 4)).toBe(false);
+    expect(isValidMatchingReplayBoard(Array.from({ length: 65 }, (_, id) => ({ id, pairId: id, label: "x" })), "open", 4)).toBe(false);
+  });
+
+  it("rejects invalid matching replay event indexes", () => {
+    expect(validMatchingReplayIndexes([0, 1], 2, 2)).toEqual([0, 1]);
+    expect(validMatchingReplayIndexes([0, 0], 2, 2)).toBeNull();
+    expect(validMatchingReplayIndexes([-1], 2)).toBeNull();
+    expect(validMatchingReplayIndexes([2], 2)).toBeNull();
+    expect(validMatchingReplayIndexes([0, 1, 2], 3)).toBeNull();
+    expect(validMatchingReplayIndexes(["0"], 2)).toBeNull();
   });
 
   it("recorder measures latency from last mark and supports explicit overrides", () => {

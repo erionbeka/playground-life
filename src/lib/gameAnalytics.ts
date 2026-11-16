@@ -46,6 +46,45 @@ export interface SessionTrace {
   provenance?: ResearchProvenance;
 }
 
+export type MatchingReplayVariant = "open" | "flip" | "shadow";
+
+/** Validate client-originated matching replay metadata before it reaches the UI. */
+export function isValidMatchingReplayBoard(
+  cards: unknown,
+  variant: unknown,
+  eventCount: number,
+): cards is Array<{ id: number; label: string; pairId: number; role?: "reference" | "shadow" }> {
+  if (!Array.isArray(cards) || cards.length < 2 || cards.length > 64 ||
+      (variant !== "open" && variant !== "flip" && variant !== "shadow") ||
+      !Number.isSafeInteger(eventCount) || eventCount < 0 || eventCount > 10000) return false;
+
+  const ids = new Set<number>();
+  return cards.every((value) => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const card = value as Record<string, unknown>;
+    if (!Number.isSafeInteger(card.id) || (card.id as number) < 0 ||
+        !Number.isSafeInteger(card.pairId) || (card.pairId as number) < 0 ||
+        typeof card.label !== "string" || card.label.length === 0 || card.label.length > 120 ||
+        (card.role !== undefined && card.role !== "reference" && card.role !== "shadow") ||
+        ids.has(card.id as number)) return false;
+    ids.add(card.id as number);
+    return true;
+  });
+}
+
+/** Validate event indexes against the already validated board size. */
+export function validMatchingReplayIndexes(
+  value: unknown,
+  cardCount: number,
+  expectedLength?: number,
+): number[] | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > 2 ||
+      (expectedLength !== undefined && value.length !== expectedLength)) return null;
+  if (!value.every((index) => Number.isSafeInteger(index) && (index as number) >= 0 && (index as number) < cardCount)) return null;
+  const indexes = value as number[];
+  return new Set(indexes).size === indexes.length ? indexes : null;
+}
+
 export type InsightTone = "good" | "watch" | "info";
 
 export interface Insight {

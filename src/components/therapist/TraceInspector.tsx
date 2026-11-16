@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import type { SessionTrace, TrialRecord } from "@/lib/gameAnalytics";
+import { isValidMatchingReplayBoard, validMatchingReplayIndexes, type SessionTrace, type TrialRecord } from "@/lib/gameAnalytics";
 import { useLanguage } from "@/context/LanguageContext";
 import { emojiFor } from "@/lib/gameAssets";
 
@@ -168,45 +168,21 @@ interface MatchingReplayCard {
 
 function MatchingBoardReplay({ trace, at }: { trace: SessionTrace; at: number }) {
   const { lang } = useLanguage();
-  // Replay payloads are client-originated data. Reject malformed or oversized boards
-  // rather than partially rendering untrusted content or allocating an unbounded grid.
+  // Replay payloads are client-originated data; invalid data falls back to the summary.
   const boardEvent = trace.events.find((event) => event.type === "replay_board_initialized");
   const rawCards = boardEvent?.data?.cards;
   const variant = boardEvent?.data?.variant;
-  if (
-    !boardEvent || !Number.isFinite(boardEvent.at) || !Array.isArray(rawCards) ||
-    rawCards.length < 2 || rawCards.length > 64 ||
-    (variant !== "open" && variant !== "flip" && variant !== "shadow") ||
-    trace.events.length > 10000
-  ) return null;
+  if (!boardEvent || !Number.isFinite(boardEvent.at) ||
+      !isValidMatchingReplayBoard(rawCards, variant, trace.events.length)) return null;
 
-  const cards: MatchingReplayCard[] = [];
-  const cardIds = new Set<number>();
-  for (const value of rawCards) {
-    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-    const card = value as Record<string, unknown>;
-    if (
-      !Number.isSafeInteger(card.id) || (card.id as number) < 0 ||
-      !Number.isSafeInteger(card.pairId) || (card.pairId as number) < 0 ||
-      typeof card.label !== "string" || card.label.length === 0 || card.label.length > 120 ||
-      (card.role !== undefined && card.role !== "reference" && card.role !== "shadow") ||
-      cardIds.has(card.id as number)
-    ) return null;
-    cardIds.add(card.id as number);
-    cards.push({
-      id: card.id as number, label: card.label, pairId: card.pairId as number,
-      role: card.role === "reference" || card.role === "shadow" ? card.role : undefined,
-      flipped: false, matched: false,
-    });
-  }
-
-  const validIndexes = (value: unknown, expectedLength?: number): number[] | null => {
-    if (!Array.isArray(value) || value.length === 0 || value.length > 2 ||
-        (expectedLength !== undefined && value.length !== expectedLength)) return null;
-    if (!value.every((index) => Number.isSafeInteger(index) && (index as number) >= 0 && (index as number) < cards.length)) return null;
-    const indexes = value as number[];
-    return new Set(indexes).size === indexes.length ? indexes : null;
-  };
+  const cards: MatchingReplayCard[] = rawCards.map((card) => ({
+    id: card.id,
+    label: card.label,
+    pairId: card.pairId,
+    role: card.role,
+    flipped: false,
+    matched: false,
+  }));
 
   const orderedEvents = trace.events
     .filter((event) => Number.isFinite(event.at) && event.at >= boardEvent.at && event.at <= at)
@@ -224,11 +200,11 @@ function MatchingBoardReplay({ trace, at }: { trace: SessionTrace; at: number })
       card.flipped = true;
     }
     if (event.type === "replay_pair_resolved" && data.matched === true) {
-      const indexes = validIndexes(data.cardIndexes, 2);
+      const indexes = validMatchingReplayIndexes(data.cardIndexes, cards.length, 2);
       if (indexes) for (const index of indexes) cards[index].matched = true;
     }
     if (event.type === "replay_cards_hidden") {
-      const indexes = validIndexes(data.cardIndexes);
+      const indexes = validMatchingReplayIndexes(data.cardIndexes, cards.length);
       if (indexes) for (const index of indexes) if (!cards[index].matched) cards[index].flipped = false;
     }
   }
