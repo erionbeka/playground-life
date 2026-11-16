@@ -89,4 +89,25 @@ describe("clinic records persist to the database", () => {
     expect(response.body).toEqual({ id: "child-9" });
     expect(transactionQueryMock.mock.calls[0][0]).toContain("INSERT INTO children");
   });
+
+  it("rejects a child birth date outside the supported age range", async () => {
+    const futureBirthDate = `${new Date().getUTCFullYear() + 1}-01-01`;
+    const app = await loadApp();
+
+    await request(app)
+      .post("/api/children")
+      .set("Cookie", "access_token=admin-token")
+      .send({
+        firstName: "Robin",
+        displayName: "Robin",
+        birthDate: futureBirthDate,
+        notes: "",
+        personalizationProfile: {},
+        skillProfile: {},
+        progressionSettings: {},
+      })
+      .expect(400);
+
+    expect(transactionQueryMock).not.toHaveBeenCalled();
+  });
 });
