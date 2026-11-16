@@ -487,11 +487,11 @@ export default function AssignHomework() {
 
         <div className="lg:col-span-2">
           <div className="mb-4 flex flex-wrap gap-2">
-            <button onClick={() => setFilterCategory("all")} className={`touch-target rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${filterCategory === "all" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+            <button onClick={() => setFilterCategory("all")} aria-pressed={filterCategory === "all"} className={`touch-target rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${filterCategory === "all" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
               {mode === "shared" ? "Shared Games" : "All"}
             </button>
             {categories.map(([key, meta]) => (
-              <button key={key} onClick={() => setFilterCategory(key)} className={`touch-target rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${filterCategory === key ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+              <button key={key} onClick={() => setFilterCategory(key)} aria-pressed={filterCategory === key} className={`touch-target rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${filterCategory === key ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
                 {meta.emoji} {meta.label} ({categoryCounts[key] || 0})
               </button>
             ))}
@@ -507,6 +507,7 @@ export default function AssignHomework() {
                   <button
                     key={game.id}
                     onClick={() => toggleGame(game.id)}
+                    aria-pressed={selectedGames.includes(game.id)}
                     className={`touch-target rounded-xl border-2 p-3 text-left transition-all ${
                       selectedGames.includes(game.id)
                         ? "border-primary bg-primary/10 shadow-md"
