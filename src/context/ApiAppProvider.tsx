@@ -925,6 +925,24 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       await refreshClinicData();
       await refreshAudit();
     },
+
+    createAssignments: async (batch) => {
+      await productionApi.createAssignments(batch.map((assignment) => ({
+        childId: assignment.childId,
+        assignedFamilyUserId: assignment.assignedFamilyMemberId,
+        type: assignment.type,
+        gameIds: assignment.gameIds,
+        difficulty: assignment.difficulty,
+        mode: assignment.mode,
+        notes: assignment.notes,
+        dueDate: assignment.dueDate,
+        skillFocus: assignment.skillFocus,
+        supportLevel: assignment.supportLevel,
+        systemSuggestedDifficulty: assignment.systemSuggestedDifficulty,
+        monthlyPlan: assignment.monthlyPlan,
+      })));
+      await Promise.allSettled([refreshClinicData(), refreshAudit()]);
+    },
     approveAssignment: async (assignmentId, approval, difficulty) => {
       await productionApi.approveAssignment(assignmentId, { approval, difficulty });
       await refreshClinicData();
