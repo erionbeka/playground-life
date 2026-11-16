@@ -64,7 +64,7 @@ export default function CaseloadOverview() {
     loading: "Duke u ngarkuar…",
     therapist: "Terapist",
     admin: "Administrator",
-    caregiver: "Kujdestar",
+    clinicStaff: "Stafi i klinikës",
     otherEvidence: "Tjetër",
     openSession: "Hap seancën",
     sessionUnavailable: "Seanca e lidhur nuk është më e disponueshme.",
@@ -102,7 +102,7 @@ export default function CaseloadOverview() {
     loading: "Loading…",
     therapist: "Therapist",
     admin: "Administrator",
-    caregiver: "Caregiver",
+    clinicStaff: "Clinic staff",
     otherEvidence: "Other",
     openSession: "Open session",
     sessionUnavailable: "The linked session is no longer available.",
@@ -179,7 +179,7 @@ export default function CaseloadOverview() {
   const getActorRoleLabel = (role?: TherapyGoalEvidence["actorRole"]) => {
     if (role === "therapist") return copy.therapist;
     if (role === "admin") return copy.admin;
-    return copy.caregiver;
+    return copy.clinicStaff;
   };
 
   const totals = useMemo(() => ({
