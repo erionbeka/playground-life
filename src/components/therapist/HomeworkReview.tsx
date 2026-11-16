@@ -232,7 +232,7 @@ export default function HomeworkReview() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-lg font-bold text-foreground">{t("Therapist Activity & Review", "Aktivitetet dhe shqyrtimi nga terapisti")}</h2>
-          <p className="mt-1 max-w-3xl text-xs text-muted-foreground">Accepted means a therapist reviewed the app-submitted record. It does not independently verify every metric or establish clinical progress; compare it with direct observations and each goal’s agreed measurement criteria.</p>
+          <p className="mt-1 max-w-3xl text-xs text-muted-foreground">{t("App-submitted metrics; compare with direct observation and agreed goal criteria.", "Matjet nga aplikacioni; krahasoji me vëzhgimin e drejtpërdrejtë dhe kriteret e dakorduara të qëllimit.")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <div className="flex rounded-lg bg-muted p-1">
@@ -408,7 +408,7 @@ export default function HomeworkReview() {
 
         <div className="rounded-xl bg-muted p-4">
           <h3 className="mb-1 font-display font-semibold text-foreground">{t("Recorded app metrics", "Matjet e regjistruara në aplikacion")}</h3>
-          <p className="mb-3 text-xs text-muted-foreground">{t("These activity metrics are descriptive signals, not validated clinical assessments.", "Këto matje të aktivitetit janë tregues përshkrues, jo vlerësime klinike të validuara.")}</p>
+          <p className="mb-3 text-xs text-muted-foreground">{t("Descriptive only · not clinical assessments.", "Vetëm përshkruese · jo vlerësime klinike.")}</p>
           <ResponsiveContainer width="100%" height={220}>
             <RadarChart data={radarData}>
               <PolarGrid stroke="hsl(var(--border))" />
@@ -423,7 +423,7 @@ export default function HomeworkReview() {
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl bg-muted p-4">
           <h3 className="mb-1 font-display font-semibold text-foreground">{t("Configured skill profile", "Profili i konfiguruar i aftësive")}</h3>
-          <p className="mb-3 text-xs text-muted-foreground">Profile values are separate from game scores. They should not be interpreted as demonstrated mastery without supporting therapist observations.</p>
+          <p className="mb-3 text-xs text-muted-foreground">{t("Configured values · not demonstrated mastery.", "Vlera të konfiguruara · jo zotërim i dëshmuar.")}</p>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={skillDomainData} layout="vertical">
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -557,7 +557,7 @@ export default function HomeworkReview() {
                           ? "bg-primary/10 text-foreground"
                           : "bg-amber-100 text-amber-800"
                   }`}>
-                    {review ? `Auto: ${review.recommendation}` : "Waiting for outcomes"}
+                    {review ? `${t("Suggested", "Sugjerim")}: ${review.recommendation}` : "Waiting for outcomes"}
                   </span>
                 </div>
 
@@ -565,10 +565,10 @@ export default function HomeworkReview() {
                   <>
                     <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-muted-foreground md:grid-cols-5">
                       <p>Completion: {review.metrics.completionRate}%</p>
-                      <p>Score: {review.metrics.averageScore}%</p>
+                      <p>Score: {review.metrics.averageScore == null ? "—" : `${review.metrics.averageScore}%`}</p>
                       <p>Prompts: {review.metrics.averagePrompts ?? "-"}</p>
                       <p>Regulation: {review.metrics.averageRegulation ?? "-"}/10</p>
-                      <p>Frustration: {review.metrics.totalFrustration}</p>
+                      <p>Frustration: {review.metrics.totalFrustration ?? "—"}</p>
                     </div>
                     <p className="mt-3 text-sm text-foreground">{review.summary}</p>
                     <div className="mt-2 space-y-1 text-xs text-muted-foreground">

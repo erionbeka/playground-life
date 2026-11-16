@@ -1,5 +1,6 @@
 import { Child, HomeworkAssignment, GameResult, SkillDomain } from "@/context/AppContext";
 import { activeGames, allGames, Difficulty, GameCategory, GameConfig } from "@/data/games";
+import { getCatalogGameById } from "@/lib/customCatalog";
 
 const difficultyRank: Record<Difficulty, number> = {
   easy: 0,
@@ -68,10 +69,10 @@ export interface MonthlyPlanOutcomeReview {
   summary: string;
   reasons: string[];
   metrics: {
-    averageScore: number;
+    averageScore: number | null;
     averagePrompts: number | null;
     averageRegulation: number | null;
-    totalFrustration: number;
+    totalFrustration: number | null;
     averageIndependence: number | null;
     completionRate: number;
   };
@@ -93,6 +94,10 @@ function getChildResults(assignments: HomeworkAssignment[], childId: string): Ga
   return getChildAssignments(assignments, childId)
     .flatMap(getAcceptedGameResults)
     .sort((left, right) => left.completedAt.localeCompare(right.completedAt));
+}
+
+function getScoredGameResults(results: GameResult[]): GameResult[] {
+  return results.filter((result) => getCatalogGameById(result.gameId)?.engine !== "choice-request");
 }
 
 function hasStaffConfirmedClinicalAssessment(child: Child): boolean {
@@ -182,7 +187,7 @@ function getPreferredCategoriesFromNotes(child: Child): GameCategory[] {
 }
 
 function getDifficultyForChild(child: Child, assignments: HomeworkAssignment[]): Difficulty {
-  const results = getChildResults(assignments, child.id);
+  const results = getScoredGameResults(getChildResults(assignments, child.id));
   const { communicationSupport, transitionSupport, promptDependence, regulationSupport } = child.personalizationProfile.clinicalRatings;
   const hasAssessment = hasStaffConfirmedClinicalAssessment(child);
   const averageSupportNeed = hasAssessment
@@ -208,7 +213,7 @@ function getDifficultyForChild(child: Child, assignments: HomeworkAssignment[]):
 }
 
 function getCategoryStats(assignments: HomeworkAssignment[], childId: string) {
-  const results = getChildResults(assignments, childId);
+  const results = getScoredGameResults(getChildResults(assignments, childId));
   const stats = new Map<GameCategory, { scores: number[]; maxDifficulty: Difficulty }>();
 
   results.forEach((result) => {
@@ -451,10 +456,11 @@ export function getPersonalizationSummary(
   availableGames: GameConfig[] = activeGames
 ): PersonalizationSummary {
   const results = getChildResults(assignments, child.id);
-  const avgScore = results.length > 0
-    ? Math.round(results.reduce((sum, result) => sum + result.score, 0) / results.length)
+  const scoredResults = getScoredGameResults(results);
+  const avgScore = scoredResults.length > 0
+    ? Math.round(scoredResults.reduce((sum, result) => sum + result.score, 0) / scoredResults.length)
     : 0;
-  const recentResults = results.slice(-5);
+  const recentResults = scoredResults.slice(-5);
   const recentAvgScore = recentResults.length > 0
     ? Math.round(recentResults.reduce((sum, result) => sum + result.score, 0) / recentResults.length)
     : 0;
@@ -638,20 +644,27 @@ export function analyzeMonthlyPlanWeekOutcome(assignment: HomeworkAssignment): M
   const reviewedResults = getAcceptedGameResults(assignment);
   if (!assignment.monthlyPlan || reviewedResults.length === 0) return null;
 
-  const averageScore = Math.round(reviewedResults.reduce((sum, result) => sum + result.score, 0) / reviewedResults.length);
-  const promptResults = reviewedResults.filter((result) => result.promptsNeeded != null);
+  const scoredResults = getScoredGameResults(reviewedResults);
+  const averageScore = scoredResults.length > 0
+    ? Math.round(scoredResults.reduce((sum, result) => sum + result.score, 0) / scoredResults.length)
+    : null;
+  const promptResults = scoredResults.filter((result) => result.promptsNeeded != null);
   const averagePrompts = promptResults.length > 0
     ? Number((promptResults.reduce((sum, result) => sum + (result.promptsNeeded || 0), 0) / promptResults.length).toFixed(1))
     : null;
-  const regulationResults = reviewedResults.filter((result) => result.emotionalRegulation != null);
+  const regulationResults = scoredResults.filter((result) => result.emotionalRegulation != null);
   const averageRegulation = regulationResults.length > 0
     ? Math.round(regulationResults.reduce((sum, result) => sum + (result.emotionalRegulation || 0), 0) / regulationResults.length)
     : null;
-  const independenceResults = reviewedResults.filter((result) => result.independenceLevel != null);
+  const independenceResults = scoredResults.filter((result) => result.independenceLevel != null);
   const averageIndependence = independenceResults.length > 0
     ? Math.round(independenceResults.reduce((sum, result) => sum + (result.independenceLevel || 0), 0) / independenceResults.length)
     : null;
-  const totalFrustration = reviewedResults.reduce((sum, result) => sum + (result.frustrationEvents || 0), 0);
+  const hasCompleteFrustrationData = scoredResults.length > 0
+    && scoredResults.every((result) => result.frustrationEvents != null);
+  const totalFrustration = hasCompleteFrustrationData
+    ? scoredResults.reduce((sum, result) => sum + (result.frustrationEvents || 0), 0)
+    : null;
   const acceptedGameIds = new Set(
     reviewedResults
       .map((result) => result.gameId)
@@ -664,23 +677,33 @@ export function analyzeMonthlyPlanWeekOutcome(assignment: HomeworkAssignment): M
   const reasons: string[] = [];
   let recommendation: MonthlyPlanOutcomeReview["recommendation"] = "hold";
 
-  if (completionRate < 60) {
-    recommendation = "hold";
-    reasons.push("Completion is still below the expected threshold for this week.");
-  }
-  if (averageScore < 60 || totalFrustration >= 3 || (averageRegulation != null && averageRegulation <= 4)) {
-    recommendation = "step-back";
-    reasons.push("Task strain is high, so the next week should step back and add support.");
-  }
-  if (
-    completionRate >= 85 &&
-    averageScore >= 82 &&
-    totalFrustration <= 1 &&
-    (averagePrompts == null || averagePrompts <= 2.5) &&
-    (averageRegulation == null || averageRegulation >= 7)
-  ) {
-    recommendation = "advance";
-    reasons.push("Performance is strong enough to reduce support or increase challenge next week.");
+  if (scoredResults.length === 0) {
+    reasons.push("No scored results; review participation separately.");
+  } else {
+    if (completionRate < 60) {
+      recommendation = "hold";
+      reasons.push("Completion is still below the expected threshold for this week.");
+    }
+    if (
+      (averageScore != null && averageScore < 60)
+      || (totalFrustration != null && totalFrustration >= 3)
+      || (averageRegulation != null && averageRegulation <= 4)
+    ) {
+      recommendation = "step-back";
+      reasons.push("Task strain is high, so the next week should step back and add support.");
+    }
+    if (
+      completionRate >= 85 &&
+      averageScore != null &&
+      averageScore >= 82 &&
+      totalFrustration != null &&
+      totalFrustration <= 1 &&
+      (averagePrompts == null || averagePrompts <= 2.5) &&
+      (averageRegulation == null || averageRegulation >= 7)
+    ) {
+      recommendation = "advance";
+      reasons.push("Performance is strong enough to reduce support or increase challenge next week.");
+    }
   }
   if (assignment.monthlyPlan.weekNumber === 4) {
     recommendation = "review";
@@ -690,8 +713,9 @@ export function analyzeMonthlyPlanWeekOutcome(assignment: HomeworkAssignment): M
     reasons.push("Performance is mixed, so holding the current support level is safest.");
   }
 
-  const summary =
-    recommendation === "advance"
+  const summary = scoredResults.length === 0
+    ? "Keep current support; review participation separately from scored performance."
+    : recommendation === "advance"
       ? "Advance next week with lighter support or broader generalization."
       : recommendation === "step-back"
         ? "Step back next week by lowering demand and increasing support."
