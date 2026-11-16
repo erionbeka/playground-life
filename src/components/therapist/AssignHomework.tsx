@@ -243,50 +243,37 @@ export default function AssignHomework() {
 
           {personalization ? (
             <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">{t("Personalized Path", "Rrugëtim i personalizuar")}</p>
-              <p className="mt-1 font-display text-base font-bold text-foreground capitalize">
-                {personalization.progressionStage} stage - target {personalization.recommendedDifficulty}
+              <p className="text-xs font-semibold text-primary">{t("Suggested plan", "Plani i sugjeruar")}</p>
+              <p className="mt-1 font-display text-base font-bold capitalize text-foreground">
+                {personalization.progressionStage} · {personalization.recommendedDifficulty}
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Avg score {personalization.avgScore}% with {personalization.completedGamesCount} completed games.
-              </p>
-              <p className="mt-2 text-xs font-semibold text-foreground">
-                Readiness: {personalization.readiness.stage} - support {personalization.readiness.supportNeed}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {personalization.therapistSummary}
-              </p>
-              {personalization.preferredCategories.length > 0 ? (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Strengths: {personalization.preferredCategories.map((category) => categoryMeta[category].label).join(", ")}
-                </p>
-              ) : null}
-              {personalization.nextChallengeCategories.length > 0 ? (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Next challenge: {personalization.nextChallengeCategories.map((category) => categoryMeta[category].label).join(", ")}
-                </p>
-              ) : null}
-              {personalization.rotationCategories.length > 0 ? (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Rotate into: {personalization.rotationCategories.map((category) => categoryMeta[category].label).join(", ")}
-                </p>
-              ) : null}
-              <p className="mt-1 text-xs text-muted-foreground">
-                Skill focus: {selectedSkillFocus.map((domain) => domain.replace("-", " ")).join(", ")}
-              </p>
-              {personalization.recommendationReasons.length > 0 ? (
-                <div className="mt-3 rounded-lg bg-white/65 p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">{t("Why this was recommended", "Pse u rekomandua")}</p>
-                  <div className="mt-2 space-y-1 text-xs text-foreground">
-                    {personalization.recommendationReasons.slice(0, 3).map((reason) => (
-                      <p key={reason}>- {reason}</p>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-              <button onClick={applyPersonalizedPlan} className="mt-3 touch-target rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground">
-                Use Personalized Plan
+              <button onClick={applyPersonalizedPlan} className="mt-3 w-full touch-target rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
+                {t("Use suggested games", "Përdor lojërat e sugjeruara")}
               </button>
+              <details className="mt-3 border-t border-primary/10 pt-2 text-xs">
+                <summary className="touch-target cursor-pointer font-semibold text-muted-foreground">
+                  {t("Recommendation details", "Detajet e rekomandimit")}
+                </summary>
+                <p className="mt-2 font-semibold text-foreground">
+                  {t("Readiness", "Gatishmëria")}: {personalization.readiness.stage} · {personalization.readiness.supportNeed}
+                </p>
+                <p className="mt-1 text-muted-foreground">{personalization.therapistSummary}</p>
+                <p className="mt-1 text-muted-foreground">
+                  {t("Recent average", "Mesatarja e fundit")}: {personalization.avgScore}% · {personalization.completedGamesCount} {t("completed games", "lojëra të përfunduara")}
+                </p>
+                <p className="mt-1 text-muted-foreground">
+                  {t("Skill focus", "Fokusi i aftësive")}: {selectedSkillFocus.map((domain) => domain.replace("-", " ")).join(", ")}
+                </p>
+                {personalization.preferredCategories.length > 0 ? <p className="mt-1 text-muted-foreground">{t("Strengths", "Pikat e forta")}: {personalization.preferredCategories.map((category) => categoryMeta[category].label).join(", ")}</p> : null}
+                {personalization.nextChallengeCategories.length > 0 ? <p className="mt-1 text-muted-foreground">{t("Next challenge", "Sfida e radhës")}: {personalization.nextChallengeCategories.map((category) => categoryMeta[category].label).join(", ")}</p> : null}
+                {personalization.rotationCategories.length > 0 ? <p className="mt-1 text-muted-foreground">{t("Rotate into", "Përfshi edhe")}: {personalization.rotationCategories.map((category) => categoryMeta[category].label).join(", ")}</p> : null}
+                {personalization.recommendationReasons.length > 0 ? (
+                  <div className="mt-2 space-y-1 text-muted-foreground">
+                    <p className="font-semibold">{t("Why suggested", "Pse u sugjerua")}</p>
+                    {personalization.recommendationReasons.slice(0, 3).map((reason) => <p key={reason}>• {reason}</p>)}
+                  </div>
+                ) : null}
+              </details>
             </div>
           ) : null}
 
