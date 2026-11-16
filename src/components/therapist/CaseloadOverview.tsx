@@ -1,13 +1,38 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { useApp } from "@/context/AppContext";
+import { TherapyGoalEvidence, useApp } from "@/context/AppContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { analyzeMonthlyPlanWeekOutcome, getPersonalizationSummary, getRecentAcceptedScoreTrend } from "@/lib/personalization";
 
 type CaseloadStatus = "review" | "step-back" | "advance" | "active" | "stable";
 
 export default function CaseloadOverview() {
-  const { children, assignments } = useApp();
+  const { children, assignments, listGoalEvidence } = useApp();
+  const [expandedGoalId, setExpandedGoalId] = useState<string | null>(null);
+  const [goalEvidence, setGoalEvidence] = useState<TherapyGoalEvidence[]>([]);
+  const [evidenceLoading, setEvidenceLoading] = useState(false);
+  const [evidenceError, setEvidenceError] = useState(false);
+
+  const toggleGoalEvidence = async (goalId: string) => {
+    if (expandedGoalId === goalId) {
+      setExpandedGoalId(null);
+      setGoalEvidence([]);
+      setEvidenceError(false);
+      return;
+    }
+    setExpandedGoalId(goalId);
+    setGoalEvidence([]);
+    setEvidenceError(false);
+    setEvidenceLoading(true);
+    try {
+      const rows = await listGoalEvidence(goalId);
+      setGoalEvidence([...rows].sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt)));
+    } catch {
+      setEvidenceError(true);
+    } finally {
+      setEvidenceLoading(false);
+    }
+  };
   const { lang } = useLanguage();
   const sq = lang === "sq";
   const copy = sq ? {
@@ -24,6 +49,12 @@ export default function CaseloadOverview() {
     signalsStepBack: "Sugjerime për më shumë mbështetje",
     goals: "Qëllimet aktive",
     noGoals: "Ende nuk ka qëllime aktive",
+    viewEvidence: "Dëshmitë",
+    hideEvidence: "Mbyll",
+    noEvidence: "Nuk ka dëshmi të regjistruara.",
+    evidenceError: "Dëshmitë nuk u ngarkuan.",
+    observed: "Vëzhguar",
+    recorded: "Regjistruar",
     activity: "Rezultatet e fundit të aktiviteteve",
     accepted: "I njëjti aktivitet · 6 seancat e fundit të pranuara",
     noScores: "Nuk ka ende rezultate të pranuara me pikë.",
@@ -48,6 +79,12 @@ export default function CaseloadOverview() {
     signalsStepBack: "Plan support suggestions",
     goals: "Active goals",
     noGoals: "No active goals yet",
+    viewEvidence: "Evidence",
+    hideEvidence: "Close",
+    noEvidence: "No evidence recorded.",
+    evidenceError: "Evidence could not be loaded.",
+    observed: "Observed",
+    recorded: "Recorded",
     activity: "Recent activity scores",
     accepted: "Same activity · last 6 accepted sessions",
     noScores: "No accepted scored results yet.",
@@ -191,7 +228,32 @@ export default function CaseloadOverview() {
               <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{copy.goals}</p>
               <div className="mt-2 space-y-1">
                 {entry.activeGoals.length > 0 ? entry.activeGoals.slice(0, 3).map((goal) => (
-                  <p key={goal.id} className="text-xs text-foreground">{goal.title} ({goal.domain})</p>
+                  <div key={goal.id} className="rounded-lg bg-background p-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="min-w-0 text-xs text-foreground">{goal.title} ({goal.domain})</p>
+                      <button type="button" onClick={() => toggleGoalEvidence(goal.id)} aria-expanded={expandedGoalId === goal.id} className="shrink-0 text-[10px] font-semibold text-primary underline-offset-2 hover:underline">
+                        {expandedGoalId === goal.id ? copy.hideEvidence : copy.viewEvidence}
+                      </button>
+                    </div>
+                    {expandedGoalId === goal.id ? (
+                      <div className="mt-2 space-y-2 border-t border-border pt-2">
+                        {evidenceLoading ? <p className="text-[10px] text-muted-foreground">Loading…</p> : null}
+                        {evidenceError ? <p role="alert" className="text-[10px] text-destructive">{copy.evidenceError}</p> : null}
+                        {!evidenceLoading && !evidenceError && goalEvidence.length === 0 ? <p className="text-[10px] text-muted-foreground">{copy.noEvidence}</p> : null}
+                        {goalEvidence.slice(0, 5).map((item) => (
+                          <article key={item.id} className="rounded-md border border-border p-2 text-[10px] text-muted-foreground">
+                            <p className="font-semibold text-foreground">{item.evidenceType.replace(/_/g, " ")}</p>
+                            <p>{copy.observed}: {new Date(item.observedAt).toLocaleString()}</p>
+                            <p>{copy.recorded}: {item.createdAt ? new Date(item.createdAt).toLocaleString() : "—"} · {item.actorRole || "clinic staff"}</p>
+                            <p>{item.setting} · {item.measure}</p>
+                            <p className="mt-1 whitespace-pre-wrap text-foreground">{item.summary}</p>
+                            {item.gameResultId ? <p className="mt-1">{item.linkedGameId || "Activity"}{typeof item.linkedGameScore === "number" ? ` · ${item.linkedGameScore}` : ""}</p> : null}
+                          </article>
+                        ))}
+                        {goalEvidence.length > 5 ? <p className="text-[10px] text-muted-foreground">+{goalEvidence.length - 5} more in Children → goal evidence.</p> : null}
+                      </div>
+                    ) : null}
+                  </div>
                 )) : <p className="text-xs text-muted-foreground">{copy.noGoals}</p>}
               </div>
             </div>
