@@ -23,6 +23,7 @@ router.get("/session", requireAuth, requireRole("parent"), async (req, res) => {
     `SELECT assignments.*, COALESCE((
         SELECT json_agg(json_build_object(
           'gameId', gr.game_id,
+          'reviewStatus', gr.review_status,
           'completedAt', gr.completed_at,
           'durationSeconds', gr.duration_seconds,
           'score', gr.score,
@@ -45,6 +46,7 @@ router.get("/session", requireAuth, requireRole("parent"), async (req, res) => {
          assignments.assigned_family_user_id IS NULL
          OR assignments.assigned_family_user_id = $2
        )
+       AND assignments.therapist_approval IN ('approved', 'adjusted')
      ORDER BY assignments.due_date ASC, assignments.created_at DESC`,
     [req.user?.clinicId, req.user?.id]
   );
