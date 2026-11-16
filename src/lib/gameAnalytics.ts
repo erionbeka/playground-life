@@ -86,7 +86,7 @@ export function validMatchingReplayIndexes(
 }
 
 
-export type ActivityReplayKind = "counting" | "sorting" | "memory";
+export type ActivityReplayKind = "counting" | "sorting" | "memory" | "sequence";
 
 /** Validate bounded, client-originated activity snapshots before rendering replay. */
 export function isValidActivityReplaySnapshot(kind: ActivityReplayKind, value: unknown): boolean {
@@ -113,13 +113,21 @@ export function isValidActivityReplaySnapshot(kind: ActivityReplayKind, value: u
         (item.categoryIndex as number) >= 0 && (item.categoryIndex as number) < categories.length;
     });
   }
-  return Array.isArray(data.items) && data.items.length >= 2 && data.items.length <= 8 &&
+  if (kind === "memory") {
+    return Array.isArray(data.items) && data.items.length >= 2 && data.items.length <= 8 &&
+      data.items.every((item) => shortText(item, 40)) &&
+      Array.isArray(data.choices) && data.choices.length >= 2 && data.choices.length <= 8 &&
+      data.choices.every((item) => shortText(item, 40)) &&
+      Number.isSafeInteger(data.answerIndex) && (data.answerIndex as number) >= 0 &&
+      (data.answerIndex as number) < data.items.length &&
+      data.choices.includes(data.items[data.answerIndex as number]);
+  }
+
+  return Array.isArray(data.items) && data.items.length >= 1 && data.items.length <= 8 &&
     data.items.every((item) => shortText(item, 40)) &&
     Array.isArray(data.choices) && data.choices.length >= 2 && data.choices.length <= 8 &&
     data.choices.every((item) => shortText(item, 40)) &&
-    Number.isSafeInteger(data.answerIndex) && (data.answerIndex as number) >= 0 &&
-    (data.answerIndex as number) < data.items.length &&
-    data.choices.includes(data.items[data.answerIndex as number]);
+    data.items.every((item) => data.choices.includes(item));
 }
 
 export type InsightTone = "good" | "watch" | "info";
