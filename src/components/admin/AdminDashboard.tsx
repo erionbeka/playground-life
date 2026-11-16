@@ -510,7 +510,7 @@ export default function AdminDashboard() {
             aria-current={tab === entry.key ? "page" : undefined}
             className={`touch-target shrink-0 whitespace-nowrap rounded-t-xl px-3 py-3 font-display text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset sm:px-5 ${tab === entry.key ? "border border-b-0 border-border bg-card text-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
-            {entry.label}
+            {lang === "sq" ? entry.labelSq : entry.label}
           </button>
         ))}
       </nav>
