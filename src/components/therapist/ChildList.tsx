@@ -56,6 +56,7 @@ export default function ChildList() {
   const [confirmClinicalAssessment, setConfirmClinicalAssessment] = useState(false);
 
   const [goalTemplateByChild, setGoalTemplateByChild] = useState<Record<string, string>>({});
+  const [savingGoalForChildId, setSavingGoalForChildId] = useState<string | null>(null);
   const [goalDefinitionDrafts, setGoalDefinitionDrafts] = useState<Record<string, { operationalDefinition: string; measurementMethod: string; baselineDescription: string; successCriteria: string }>>({});
   const [evidenceGoalId, setEvidenceGoalId] = useState<string | null>(null);
   const [goalEvidenceRows, setGoalEvidenceRows] = useState<TherapyGoalEvidence[]>([]);
@@ -106,8 +107,15 @@ export default function ChildList() {
   };
 
   const saveChild = async () => {
-    const parsedAge = Number.parseInt(age, 10);
-    if (!name.trim() || Number.isNaN(parsedAge)) return;
+    const parsedAge = Number(age);
+    if (!name.trim()) {
+      toast.error("Enter the child's name.");
+      return;
+    }
+    if (!Number.isInteger(parsedAge) || parsedAge < 2 || parsedAge > 18) {
+      toast.error("Enter an age from 2 to 18.");
+      return;
+    }
     const existingChild = editingChildId ? children.find((child) => child.id === editingChildId) : undefined;
     const nextRatings: ClinicalRatings = {
       communicationSupport: Number.parseInt(communicationSupport, 10),
@@ -211,15 +219,26 @@ export default function ChildList() {
     setReinforcementResponse(String(child.personalizationProfile.clinicalRatings.reinforcementResponse));
   };
 
-  const applyGoalTemplate = (childId: string) => {
+  const applyGoalTemplate = async (childId: string) => {
     const child = children.find((entry) => entry.id === childId);
     const templateId = goalTemplateByChild[childId];
     const template = goalTemplates.find((entry) => entry.id === templateId);
-    if (!child || !template) return;
+    if (!child || !template || savingGoalForChildId) return;
     const duplicate = child.therapyGoals.some((goal) => goal.title === template.title && goal.domain === template.domain);
-    if (duplicate) return;
+    if (duplicate) {
+      toast.error("This goal is already on the child's profile.");
+      return;
+    }
     const { id: _ignored, ...goal } = buildGoalFromTemplate(template);
-    addGoal(childId, goal);
+    setSavingGoalForChildId(childId);
+    try {
+      await addGoal(childId, goal);
+      toast.success("Goal added.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't add the goal.");
+    } finally {
+      setSavingGoalForChildId(null);
+    }
   };
 
   const saveGoalDefinition = async (goal: Child["therapyGoals"][number]) => {
@@ -525,8 +544,8 @@ export default function ChildList() {
                       </option>
                     ))}
                   </select>
-                  <button onClick={() => applyGoalTemplate(child.id)} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">
-                    Add Goal
+                  <button type="button" onClick={() => void applyGoalTemplate(child.id)} disabled={savingGoalForChildId !== null} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-60">
+                    {savingGoalForChildId === child.id ? "Saving…" : "Add Goal"}
                   </button>
                 </div>
                 <div className="mt-3 space-y-3">

@@ -200,12 +200,19 @@ export default function AdminDashboard() {
   };
 
   const saveChild = async () => {
-    if (!childName.trim()) return;
-    const parsedAge = Number.parseInt(childAge, 10);
+    if (!childName.trim()) {
+      toast.error("Enter the child's name.");
+      return;
+    }
+    const parsedAge = Number(childAge);
+    if (!Number.isInteger(parsedAge) || parsedAge < 2 || parsedAge > 18) {
+      toast.error("Enter an age from 2 to 18.");
+      return;
+    }
     try {
       await addChild({
         name: childName.trim(),
-        age: Number.isNaN(parsedAge) ? 0 : parsedAge,
+        age: parsedAge,
         avatar: childAvatar,
         notes: childNotes,
         diagnosis: childDiagnosis || undefined,
@@ -818,7 +825,7 @@ export default function AdminDashboard() {
               <div className="rounded-2xl border border-border bg-muted p-4">
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <input value={childName} onChange={(event) => setChildName(event.target.value)} placeholder={copy.childName} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground" />
-                  <input type="number" value={childAge} onChange={(event) => setChildAge(event.target.value)} min="2" max="18" className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground" />
+                  <input type="number" required value={childAge} onChange={(event) => setChildAge(event.target.value)} min="2" max="18" step="1" className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground" />
                   <select value={childDiagnosis} onChange={(event) => setChildDiagnosis(event.target.value)} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground">
                     <option value="">{copy.diagnosis}</option>
                     <option value="ASD Level 1">ASD Level 1</option>

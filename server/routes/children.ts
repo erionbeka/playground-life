@@ -20,11 +20,29 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
+function isAllowedChildBirthDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const birthDate = new Date(`${value}T00:00:00.000Z`);
+  if (!Number.isFinite(birthDate.getTime()) || birthDate.toISOString().slice(0, 10) !== value) return false;
+
+  const today = new Date();
+  let age = today.getUTCFullYear() - birthDate.getUTCFullYear();
+  const birthdayHasPassed =
+    today.getUTCMonth() > birthDate.getUTCMonth() ||
+    (today.getUTCMonth() === birthDate.getUTCMonth() && today.getUTCDate() >= birthDate.getUTCDate());
+  if (!birthdayHasPassed) age -= 1;
+  return age >= 2 && age <= 18;
+}
+
+const childBirthDateSchema = z.string().refine(isAllowedChildBirthDate, {
+  message: "Child age must be between 2 and 18 years",
+});
+
 const childSchema = z.object({
   firstName: z.string().min(1),
   displayName: z.string().min(1),
   avatar: z.string().optional(),
-  birthDate: z.string().optional(),
+  birthDate: childBirthDateSchema,
   diagnosis: z.string().optional(),
   notes: z.string().default(""),
   personalizationProfile: z.record(z.string(), z.unknown()).default({}),
@@ -36,7 +54,7 @@ const childUpdateSchema = z.object({
   firstName: z.string().min(1).optional(),
   displayName: z.string().min(1).optional(),
   avatar: z.string().optional(),
-  birthDate: z.string().optional(),
+  birthDate: childBirthDateSchema.optional(),
   diagnosis: z.string().optional(),
   notes: z.string().optional(),
   personalizationProfile: z.record(z.string(), z.unknown()).optional(),

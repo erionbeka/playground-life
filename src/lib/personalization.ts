@@ -168,18 +168,15 @@ function hasStaffConfirmedClinicalAssessment(child: Child): boolean {
 }
 
 function getCompletedGameIds(assignments: HomeworkAssignment[], childId: string) {
-  return Array.from(
-    new Set(
-      getChildAssignments(assignments, childId)
-        .flatMap((assignment) => assignment.completedGames)
-    )
-  );
+  // A game counts as completed for recommendation purposes only after a
+  // therapist accepts its result. Pending/rejected submissions are not mastery.
+  return Array.from(new Set(getChildResults(assignments, childId).map((result) => result.gameId)));
 }
 
 function getRecentCategories(assignments: HomeworkAssignment[], childId: string, limit = 4): GameCategory[] {
   return getChildResults(assignments, childId)
     .slice(-limit)
-    .map((result) => allGames.find((game) => game.id === result.gameId)?.category)
+    .map((result) => getCatalogGameById(result.gameId)?.category)
     .filter((category): category is GameCategory => Boolean(category));
 }
 

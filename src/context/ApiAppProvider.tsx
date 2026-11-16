@@ -206,7 +206,11 @@ export function mapAssignment(row: Record<string, unknown>): HomeworkAssignment 
         : undefined,
     };
   });
-  const completedGames = Array.from(new Set(results.map((result) => result.gameId)));
+  const completedGames = Array.from(new Set(
+    results
+      .filter((result) => !["rejected", "correction_requested"].includes(result.reviewStatus || "legacy_unreviewed"))
+      .map((result) => result.gameId)
+  ));
 
   return {
     id: String(row.id),
@@ -312,12 +316,26 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
   const [therapistStaffUsers, setTherapistStaffUsers] = useState<TherapistUser[]>([]);
 
   const refreshClinicData = useCallback(async () => {
-    const [childResponse, assignmentResponse, familyResponse, goalResponse] = await Promise.all([
-      productionApi.listChildren().catch(() => ({ children: [] as unknown[] })),
-      productionApi.listAssignments().catch(() => ({ assignments: [] as unknown[] })),
-      productionApi.listFamilyLinks().catch(() => ({ familyLinks: [] as unknown[] })),
-      productionApi.listGoals().catch(() => ({ goals: [] as unknown[] })),
+    const [childResult, assignmentResult, familyResult, goalResult] = await Promise.allSettled([
+      productionApi.listChildren(),
+      productionApi.listAssignments(),
+      productionApi.listFamilyLinks(),
+      productionApi.listGoals(),
     ]);
+
+    // A failed request is not an empty clinic. Keep the last known-good data
+    // until every related dataset can be refreshed consistently.
+    if (
+      childResult.status !== "fulfilled" ||
+      assignmentResult.status !== "fulfilled" ||
+      familyResult.status !== "fulfilled" ||
+      goalResult.status !== "fulfilled"
+    ) return;
+
+    const childResponse = childResult.value;
+    const assignmentResponse = assignmentResult.value;
+    const familyResponse = familyResult.value;
+    const goalResponse = goalResult.value;
     const familyLinks = familyResponse.familyLinks as Array<Record<string, unknown>>;
     const goals = goalResponse.goals as Array<Record<string, unknown>>;
     setChildren(
@@ -370,7 +388,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       const response = await productionApi.listAuditLog();
       setAuditLog(response.auditLog.map((entry) => mapAudit(entry as Record<string, unknown>)));
     } catch {
-      setAuditLog([]);
+      // Keep the last successfully loaded audit history during outages.
     }
   }, []);
 
@@ -401,8 +419,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       setStaffUsers(admins);
       setTherapistStaffUsers(therapists);
     } catch {
-      setStaffUsers([]);
-      setTherapistStaffUsers([]);
+      // Do not make a temporary roster outage look like an empty clinic.
     }
   }, []);
 
@@ -459,15 +476,28 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
             mapAssignment(entry as Record<string, unknown>)
           );
           const firstChild = mappedChildren[0];
+          if (!firstChild) {
+            // Match interactive family sign-in: an unlinked account must not
+            // remain authenticated in a child workspace with no active child.
+            await productionApi.logout().catch(() => undefined);
+            setSession(null);
+            setRole("none");
+            setChildren([]);
+            setAssignments([]);
+            setSelectedChildId(null);
+            setCurrentAssignment(null);
+            setSessionRestoreStatus("ready");
+            return;
+          }
 
           setChildren(mappedChildren);
           setAssignments(mappedAssignments);
-          setSelectedChildId(firstChild?.id ?? null);
+          setSelectedChildId(firstChild.id);
           setSession({
             role: "parent",
             userId: user.id,
             displayName: user.name,
-            childId: firstChild?.id,
+            childId: firstChild.id,
             familyMemberId: user.id,
           });
 
@@ -729,16 +759,20 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       return null;
     }
 
-    // The credential was accepted. A failed session fetch leaves an empty
-    // caseload rather than a failed sign-in.
-    let mappedChildren: Child[] = [];
-    let mappedAssignments: HomeworkAssignment[] = [];
+    let familySession: Awaited<ReturnType<typeof productionApi.getFamilySession>>;
     try {
-      const familySession = await productionApi.getFamilySession();
-      mappedChildren = familySession.children.map((entry) => mapChild(entry as Record<string, unknown>));
-      mappedAssignments = familySession.assignments.map((entry) => mapAssignment(entry as Record<string, unknown>));
-    } catch {
-      // Reported by the API status banner.
+      familySession = await productionApi.getFamilySession();
+    } catch (error) {
+      // Do not leave an authenticated cookie behind while showing the sign-in form.
+      await productionApi.logout().catch(() => undefined);
+      throw error;
+    }
+    const mappedChildren = familySession.children.map((entry) => mapChild(entry as Record<string, unknown>));
+    const mappedAssignments = familySession.assignments.map((entry) => mapAssignment(entry as Record<string, unknown>));
+
+    if (mappedChildren.length === 0) {
+      await productionApi.logout().catch(() => undefined);
+      return { childId: null, familyMemberId: user.id };
     }
 
     setChildren(mappedChildren);
@@ -747,8 +781,9 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     setRole("parent");
     setSessionRestoreStatus("ready");
     if (mappedChildren[0]) setSelectedChildId(mappedChildren[0].id);
-    await loadCustomGames();
-    return mappedChildren[0] ? { childId: mappedChildren[0].id, familyMemberId: user.id } : null;
+    // Custom game catalog availability must not undo a successful family login.
+    await loadCustomGames().catch(() => undefined);
+    return { childId: mappedChildren[0].id, familyMemberId: user.id };
   }, [loadCustomGames]);
 
   const value = useMemo<AppState>(() => ({
@@ -924,6 +959,24 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       });
       await refreshClinicData();
       await refreshAudit();
+    },
+
+    createAssignments: async (batch) => {
+      await productionApi.createAssignments(batch.map((assignment) => ({
+        childId: assignment.childId,
+        assignedFamilyUserId: assignment.assignedFamilyMemberId,
+        type: assignment.type,
+        gameIds: assignment.gameIds,
+        difficulty: assignment.difficulty,
+        mode: assignment.mode,
+        notes: assignment.notes,
+        dueDate: assignment.dueDate,
+        skillFocus: assignment.skillFocus,
+        supportLevel: assignment.supportLevel,
+        systemSuggestedDifficulty: assignment.systemSuggestedDifficulty,
+        monthlyPlan: assignment.monthlyPlan,
+      })));
+      await Promise.allSettled([refreshClinicData(), refreshAudit()]);
     },
     approveAssignment: async (assignmentId, approval, difficulty) => {
       await productionApi.approveAssignment(assignmentId, { approval, difficulty });

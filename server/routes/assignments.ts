@@ -25,15 +25,26 @@ const RESULTS_SUBQUERY = `COALESCE((
     FROM game_results gr WHERE gr.assignment_id = assignments.id
   ), '[]'::json)`;
 
+function isValidCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+const gameIdsSchema = z.array(z.string().min(1).max(128)).min(1).refine(
+  (gameIds) => new Set(gameIds).size === gameIds.length,
+  "Game IDs must be unique"
+);
+
 const assignmentSchema = z.object({
   childId: z.string().uuid(),
   assignedFamilyUserId: z.string().uuid().optional(),
   type: z.enum(["homework", "classwork"]),
-  gameIds: z.array(z.string()).min(1),
+  gameIds: gameIdsSchema,
   difficulty: z.enum(["easy", "medium", "hard"]),
   mode: z.enum(["single", "shared", "multiplayer"]),
   notes: z.string().default(""),
-  dueDate: z.string().min(10),
+  dueDate: z.string().refine(isValidCalendarDate, "Due date must be a valid YYYY-MM-DD calendar date"),
   skillFocus: z.array(z.string()).default([]),
   supportLevel: z.enum(["high", "moderate", "light"]).optional(),
   systemSuggestedDifficulty: z.enum(["easy", "medium", "hard"]).optional(),
@@ -78,6 +89,7 @@ router.get("/", requireAuth, requireRole("admin", "therapist", "parent"), async 
          AND children.archived_at IS NULL
          AND family_child_links.user_id = $2
          AND (assignments.assigned_family_user_id IS NULL OR assignments.assigned_family_user_id = $2)
+         AND assignments.therapist_approval IN ('approved', 'adjusted')
        ORDER BY assignments.created_at DESC`,
       [req.user.clinicId, req.user.id]
     );
@@ -102,7 +114,12 @@ router.post("/", requireAuth, requireRole("admin", "therapist"), async (req, res
        FOR UPDATE`,
       [parsed.data.childId, req.user?.clinicId]
     );
-    if (!child.rows[0]) return null;
+    if (!child.rows[0]) return { kind: "not-found" as const };
+
+    for (const gameId of parsed.data.gameIds) {
+      const eligible = await isEligibleAssignmentGame(gameId, req.user!.clinicId, client);
+      if (!eligible) return { kind: "ineligible" as const, gameId };
+    }
 
     const inserted = await client.query<{ id: string }>(
       `INSERT INTO assignments (
@@ -142,7 +159,7 @@ router.post("/", requireAuth, requireRole("admin", "therapist"), async (req, res
       ]
     );
 
-    if (!inserted.rows[0]) return null;
+    if (!inserted.rows[0]) return { kind: "not-found" as const };
 
     const assignmentId = inserted.rows[0].id;
     await writeAudit(
@@ -153,11 +170,95 @@ router.post("/", requireAuth, requireRole("admin", "therapist"), async (req, res
       { childId: parsed.data.childId, type: parsed.data.type },
       client
     );
-    return assignmentId;
+    return { kind: "created" as const, id: assignmentId };
   });
 
-  if (!created) return res.status(404).json({ error: "Child or assigned family member not found" });
-  return res.status(201).json({ id: created });
+  if (created.kind === "ineligible") {
+    return res.status(400).json({ error: "Game is not eligible for assignment", gameId: created.gameId });
+  }
+  if (created.kind === "not-found") {
+    return res.status(404).json({ error: "Child or assigned family member not found" });
+  }
+  return res.status(201).json({ id: created.id });
+});
+
+const assignmentBatchSchema = z.object({
+  assignments: z.array(assignmentSchema).min(1).max(4),
+});
+
+router.post("/batch", requireAuth, requireRole("admin", "therapist"), async (req, res) => {
+  const parsed = assignmentBatchSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid assignment batch payload" });
+
+  const created = await withTransaction(async (client) => {
+    const childIds = [...new Set(parsed.data.assignments.map((assignment) => assignment.childId))].sort();
+    const children = await client.query<{ id: string }>(
+      `SELECT id FROM children
+       WHERE id = ANY($1::uuid[]) AND clinic_id = $2 AND archived_at IS NULL
+       ORDER BY id FOR UPDATE`,
+      [childIds, req.user?.clinicId]
+    );
+    if (children.rows.length !== childIds.length) return { kind: "not-found" as const };
+
+    const gameIds = new Set(parsed.data.assignments.flatMap((assignment) => assignment.gameIds));
+    for (const gameId of gameIds) {
+      const eligible = await isEligibleAssignmentGame(gameId, req.user!.clinicId, client);
+      if (!eligible) return { kind: "ineligible" as const, gameId };
+    }
+
+    for (const assignment of parsed.data.assignments) {
+      if (!assignment.assignedFamilyUserId) continue;
+      const link = await client.query(
+        `SELECT 1 FROM family_child_links
+         WHERE child_id = $1 AND user_id = $2 AND clinic_id = $3`,
+        [assignment.childId, assignment.assignedFamilyUserId, req.user?.clinicId]
+      );
+      if (link.rowCount === 0) return { kind: "not-found" as const };
+    }
+
+    const ids: string[] = [];
+    for (const assignment of parsed.data.assignments) {
+      const inserted = await client.query<{ id: string }>(
+        `INSERT INTO assignments (
+          clinic_id, child_id, assigned_family_user_id, type, game_ids, difficulty, mode, notes, due_date,
+          skill_focus, support_level, system_suggested_difficulty, therapist_approval, monthly_plan, created_by
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'pending', $13, $14)
+        RETURNING id`,
+        [
+          req.user?.clinicId,
+          assignment.childId,
+          assignment.assignedFamilyUserId ?? null,
+          assignment.type,
+          assignment.gameIds,
+          assignment.difficulty,
+          assignment.mode,
+          assignment.notes,
+          assignment.dueDate,
+          assignment.skillFocus,
+          assignment.supportLevel ?? null,
+          assignment.systemSuggestedDifficulty ?? null,
+          assignment.monthlyPlan ? JSON.stringify(assignment.monthlyPlan) : null,
+          req.user?.id,
+        ]
+      );
+      const id = inserted.rows[0].id;
+      ids.push(id);
+      await writeAudit(req, "assignment_created", "assignment", id, {
+        childId: assignment.childId,
+        type: assignment.type,
+        batch: true,
+      }, client);
+    }
+    return { kind: "created" as const, ids };
+  });
+
+  if (created.kind === "ineligible") {
+    return res.status(400).json({ error: "Game is not eligible for assignment", gameId: created.gameId });
+  }
+  if (created.kind === "not-found") {
+    return res.status(404).json({ error: "Child or assigned family member not found" });
+  }
+  return res.status(201).json({ ids: created.ids });
 });
 
 router.post("/:id/approval", requireAuth, requireRole("therapist", "admin"), async (req, res) => {
@@ -395,6 +496,7 @@ router.post("/:id/results", requireAuth, requireRole("parent", "therapist", "adm
            FROM game_results gr
            WHERE gr.assignment_id = assignments.id
              AND gr.game_id = ANY(assignments.game_ids)
+             AND gr.review_status IN ('pending', 'accepted', 'legacy_unreviewed')
          ) >= cardinality(assignments.game_ids)
          THEN 'completed'::assignment_status
          ELSE 'in-progress'::assignment_status
@@ -445,8 +547,8 @@ router.post("/:id/results/:resultId/review", requireAuth, requireRole("admin", "
   if (!user) return res.status(401).json({ error: "Authentication required" });
 
   const outcome = await withTransaction(async (client) => {
-    const locked = await client.query<{ id: string; review_status: string }>(
-      `SELECT gr.id, gr.review_status
+    const locked = await client.query<{ id: string; review_status: string; game_ids: string[] }>(
+      `SELECT gr.id, gr.review_status, assignments.game_ids
        FROM game_results gr
        INNER JOIN assignments
          ON assignments.id = gr.assignment_id
@@ -481,6 +583,33 @@ router.post("/:id/results/:resultId/review", requireAuth, requireRole("admin", "
        SET review_status = $1
        WHERE id = $2 AND assignment_id = $3`,
       [parsed.data.decision, resultId, assignmentId]
+    );
+
+    // Reopen the assignment when a rejected/correction-requested result was
+    // its only submission for a game. Pending, accepted and legacy results
+    // still count as submitted while awaiting or retaining review.
+    await client.query(
+      `UPDATE assignments
+       SET status = CASE
+         WHEN cardinality(game_ids) = 0 THEN 'pending'::assignment_status
+         WHEN (
+           SELECT count(DISTINCT gr.game_id)
+           FROM game_results gr
+           WHERE gr.assignment_id = assignments.id
+             AND gr.game_id = ANY(assignments.game_ids)
+             AND gr.review_status IN ('pending', 'accepted', 'legacy_unreviewed')
+         ) >= cardinality(game_ids) THEN 'completed'::assignment_status
+         WHEN EXISTS (
+           SELECT 1 FROM game_results gr
+           WHERE gr.assignment_id = assignments.id
+             AND gr.game_id = ANY(assignments.game_ids)
+             AND gr.review_status IN ('pending', 'accepted', 'legacy_unreviewed')
+         ) THEN 'in-progress'::assignment_status
+         ELSE 'pending'::assignment_status
+       END,
+       updated_at = now()
+       WHERE id = $1 AND clinic_id = $2`,
+      [assignmentId, user.clinicId]
     );
 
     await writeAudit(

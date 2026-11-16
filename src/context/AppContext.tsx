@@ -268,7 +268,7 @@ export interface AppState {
   therapistUsers: TherapistUser[];
   signInAdmin: (email: string, password: string) => MaybePromise<boolean>;
   signInTherapist: (email: string, password: string) => MaybePromise<boolean>;
-  signInFamily: (phoneNumber: string, password: string) => MaybePromise<{ childId: string; familyMemberId: string } | null>;
+  signInFamily: (phoneNumber: string, password: string) => MaybePromise<{ childId: string | null; familyMemberId: string } | null>;
   signOut: () => MaybePromise<void>;
   addStaffUser: (user: { role: "admin" | "therapist"; name: string; email: string; clinicName: string; password: string }) => MaybePromise<void>;
   inviteStaffUser: (payload: { email: string; role: "admin" | "therapist" }) => MaybePromise<void>;
@@ -291,6 +291,7 @@ export interface AppState {
   listGoalEvidence: (goalId: string) => MaybePromise<TherapyGoalEvidence[]>;
   assignments: HomeworkAssignment[];
   createAssignment: (assignment: Omit<HomeworkAssignment, "id" | "createdAt" | "status" | "completedGames" | "results" | "therapistApproval" | "approvedAt" | "approvedBy">) => MaybePromise<void>;
+  createAssignments: (assignments: Array<Omit<HomeworkAssignment, "id" | "createdAt" | "status" | "completedGames" | "results" | "therapistApproval" | "approvedAt" | "approvedBy">>) => MaybePromise<void>;
   approveAssignment: (assignmentId: string, approval: "approved" | "adjusted", difficulty?: Difficulty) => MaybePromise<void>;
   reviewGameResult: (assignmentId: string, resultId: string, decision: "accepted" | "rejected" | "correction_requested", rationale?: string) => MaybePromise<void>;
   completeGame: (assignmentId: string, result: Omit<GameResult, "assignmentId" | "skillScores">) => MaybePromise<{ status: "saved" | "queued" }>;

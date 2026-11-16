@@ -81,6 +81,7 @@ describe("clinical rating assessment history", () => {
     const response = await request(app).post("/api/children").send({
       firstName: "Robin",
       displayName: "Robin",
+      birthDate: `${new Date().getUTCFullYear() - 6}-01-01`,
       personalizationProfile: {
         clinicalRatings: baseline,
         clinicalRatingHistory: [{

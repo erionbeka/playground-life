@@ -1,6 +1,7 @@
 import type { AdminUser, AuditEntry, AuthSession, Child, FamilyMember, GameResult, HomeworkAssignment, TherapistUser, TherapyGoal } from "@/context/AppContext";
 import { mergeSkillProfiles } from "@/lib/skills";
 import type { PublishedGame } from "@/lib/gameAuthoring";
+import type { ApiAssignmentPayload } from "@/lib/productionApi";
 
 type ProductionApi = typeof import("@/lib/productionApi").productionApi;
 
@@ -424,6 +425,14 @@ function createFakeApi(): FakeApi {
         assignedFamilyMemberId: payload.assignedFamilyUserId as string | undefined,
       });
       return { id: assignmentId };
+    },
+    async createAssignments(payloads: ApiAssignmentPayload[]) {
+      const ids: string[] = [];
+      for (const payload of payloads) {
+        const created = await this.createAssignment(payload);
+        ids.push(created.id);
+      }
+      return { ids };
     },
     async approveAssignment(assignmentId: string, payload: { approval: "approved" | "adjusted"; difficulty?: string }) {
       const assignment = state.assignments.find((entry) => entry.id === assignmentId);
