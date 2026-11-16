@@ -78,6 +78,7 @@ router.get("/", requireAuth, requireRole("admin", "therapist", "parent"), async 
          AND children.archived_at IS NULL
          AND family_child_links.user_id = $2
          AND (assignments.assigned_family_user_id IS NULL OR assignments.assigned_family_user_id = $2)
+         AND assignments.therapist_approval IN ('approved', 'adjusted')
        ORDER BY assignments.created_at DESC`,
       [req.user.clinicId, req.user.id]
     );
