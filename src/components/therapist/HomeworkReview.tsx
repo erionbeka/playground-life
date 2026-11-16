@@ -64,6 +64,19 @@ export default function HomeworkReview() {
     ),
     [filteredAssignments]
   );
+  // Keep session history available in Quick Review as well as Detailed Review.
+  // Older results may have no replay trace; they still open their saved summary.
+  const recentSessions = useMemo(
+    () => filteredAssignments
+      .flatMap((assignment) => assignment.results.map((result, page) => ({ assignment, result, page })))
+      .sort((a, b) => {
+        const aTime = Date.parse(a.result.completedAt);
+        const bTime = Date.parse(b.result.completedAt);
+        return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
+      })
+      .slice(0, 12),
+    [filteredAssignments]
+  );
   const scoredResults = allResults.filter((result) => getCatalogGameById(result.gameId)?.engine !== "choice-request");
   const avgScore = scoredResults.length > 0 ? Math.round(scoredResults.reduce((sum, result) => sum + result.score, 0) / scoredResults.length) : 0;
   const avgAttention = allResults.filter((result) => result.attentionSpan != null).length > 0
@@ -278,6 +291,42 @@ export default function HomeworkReview() {
           <p className="text-xs text-muted-foreground">{t("Goals marked achieved", "Qëllimet e shënuara si të arritura")}</p>
         </div>
       </div>
+
+      {reviewMode === "quick" && recentSessions.length > 0 ? (
+        <section className="mb-6 rounded-xl bg-muted p-4" aria-labelledby="recent-sessions-heading">
+          <h3 id="recent-sessions-heading" className="mb-3 font-display font-semibold text-foreground">
+            {t("Recent Sessions", "Seancat e fundit")}
+          </h3>
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+            {recentSessions.map(({ assignment, result, page }) => {
+              const childName = getChild(assignment.childId)?.name || t("Child", "Fëmija");
+              const gameName = getCatalogGameById(result.gameId)?.name || result.gameId;
+              return (
+                <div
+                  key={`${assignment.id}:${result.id || `${result.gameId}-${page}`}`}
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">{childName} · {gameName}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {result.completedAt} · {result.trace
+                        ? t("Replay available", "Riluajtja është në dispozicion")
+                        : t("Session summary", "Përmbledhja e seancës")}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSessionReview({ assignment, page })}
+                    className="touch-target shrink-0 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary transition hover:bg-primary/10"
+                  >
+                    {t("View session", "Shiko seancën")} →
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       {reviewMode === "quick" ? (
         <>

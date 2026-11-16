@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#fdf8f4" />
+  <meta name="theme-color" content="#fcf6ef" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="apple-touch-icon" href="/apple-touch-icon-180.png" />
   <title>Playground Life</title>
@@ -12,91 +12,221 @@
       margin: 0;
       width: 100%;
       min-height: 100%;
-      background: #fdf8f4;
+      background: #fcf6ef;
     }
-    body { overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    body {
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
     #root { min-height: 100vh; min-height: 100dvh; }
     #app-splash {
       position: fixed;
       inset: 0;
       z-index: 9999;
-      display: grid;
-      place-items: center;
-      background: #fdf8f4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 1rem;
+      background: linear-gradient(to bottom, #f8fafc 0%, #fff7ed 52%, #fffbeb 100%);
       opacity: 1;
-      transition: opacity 220ms ease-out;
+      transition: opacity 350ms ease-out;
     }
     #app-splash.is-hidden {
       opacity: 0;
       pointer-events: none;
     }
+    .splash-glow {
+      position: absolute;
+      width: 20rem;
+      height: 20rem;
+      border-radius: 9999px;
+      filter: blur(48px);
+      opacity: .58;
+      pointer-events: none;
+      animation: glow-pulse 4s ease-in-out infinite;
+    }
+    .splash-glow--orange {
+      top: -5rem;
+      left: -5rem;
+      background: rgba(254, 215, 170, .72);
+    }
+    .splash-glow--blue {
+      right: -6rem;
+      bottom: -6rem;
+      width: 24rem;
+      height: 24rem;
+      background: rgba(191, 219, 254, .72);
+      animation-delay: -2s;
+    }
     .splash-content {
+      position: relative;
+      z-index: 1;
       display: flex;
+      width: 100%;
+      max-width: 24rem;
       flex-direction: column;
       align-items: center;
-      gap: 18px;
-      color: #344054;
-      font-family: 'Trebuchet MS', sans-serif;
-      font-weight: 700;
-      letter-spacing: .08em;
+      justify-content: center;
+      padding: 2rem 1rem;
+      text-align: center;
+      font-family: "Trebuchet MS", "Nunito", system-ui, sans-serif;
     }
-    .splash-mark {
-      display: grid;
-      width: 72px;
-      height: 72px;
-      place-items: center;
-      border-radius: 24px;
-      background: linear-gradient(145deg, #4daace, #66be84);
-      box-shadow: 0 12px 32px rgba(77, 170, 206, .22);
-    }
-    .splash-face {
+    .splash-character {
       position: relative;
-      width: 38px;
-      height: 34px;
-      border-radius: 48% 52% 46% 54%;
-      background: #fff;
+      width: min(12rem, 58vw);
+      height: min(12rem, 58vw);
+      margin: 1rem 0;
+      border: 4px solid rgba(255,255,255,.85);
+      border-radius: 2.6rem;
+      padding: .75rem;
+      background: #fcdbbd;
+      box-shadow: 0 24px 55px rgba(120, 53, 15, .12);
+      animation: character-float 3.5s ease-in-out infinite;
     }
-    .splash-face::before {
+    .splash-character::after {
       position: absolute;
-      top: 12px;
-      left: 9px;
-      width: 4px;
-      height: 4px;
-      border-radius: 50%;
-      background: #344054;
-      box-shadow: 16px 0 #344054;
+      inset: .5rem;
+      border: 1px solid rgba(194, 120, 62, .22);
+      border-radius: 2rem;
       content: "";
+      pointer-events: none;
     }
-    .splash-face::after {
-      position: absolute;
-      bottom: 7px;
-      left: 14px;
-      width: 10px;
-      height: 5px;
-      border-bottom: 2px solid #344054;
-      border-radius: 0 0 10px 10px;
-      content: "";
+    .splash-character svg { display: block; width: 100%; height: 100%; }
+    .ear-left {
+      transform-origin: bottom right;
+      animation: ear-wiggle-left 4s ease-in-out infinite;
+    }
+    .ear-right {
+      transform-origin: bottom left;
+      animation: ear-wiggle-right 4s ease-in-out infinite;
+    }
+    .character-eye {
+      transform-origin: center;
+      animation: character-blink 4s infinite;
+    }
+    .splash-title {
+      margin: 1.25rem 0 .25rem;
+      color: #1e293b;
+      font-size: clamp(1.75rem, 7vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: .055em;
+      line-height: 1.1;
+      text-shadow: 0 2px 4px rgba(15, 23, 42, .08);
+    }
+    .splash-subtitle {
+      margin: .5rem 0 0;
+      color: #64748b;
+      font-size: .9rem;
+      font-weight: 700;
+      letter-spacing: .025em;
+    }
+    .splash-loading {
+      display: flex;
+      width: 100%;
+      max-width: 12.5rem;
+      flex-direction: column;
+      align-items: center;
+      gap: .8rem;
+      margin-top: 1.75rem;
     }
     .splash-spinner {
-      width: 24px;
-      height: 24px;
-      border: 3px solid rgba(77, 170, 206, .2);
-      border-top-color: #4daace;
+      position: relative;
+      width: 2.5rem;
+      height: 2.5rem;
+      border: 4px solid rgba(253, 186, 116, .42);
+      border-top-color: #0d9488;
+      border-right-color: #0d9488;
       border-radius: 50%;
-      animation: splash-spin .8s linear infinite;
+      animation: spinner-rotate 1.2s cubic-bezier(.5,.1,.4,.9) infinite;
     }
-    @keyframes splash-spin { to { transform: rotate(360deg); } }
+    .splash-progress {
+      width: 100%;
+      height: .5rem;
+      overflow: hidden;
+      border-radius: 9999px;
+      padding: 2px;
+      background: #ffedd5;
+      box-shadow: inset 0 1px 3px rgba(120, 53, 15, .12);
+    }
+    .splash-progress::before {
+      display: block;
+      width: 42%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #2dd4bf, #3b82f6);
+      content: "";
+      animation: progress-slide 1.7s ease-in-out infinite;
+    }
+    @keyframes character-float {
+      0%, 100% { transform: translateY(0) rotate(0); }
+      50% { transform: translateY(-10px) rotate(1deg); }
+    }
+    @keyframes ear-wiggle-left {
+      0%, 100% { transform: rotate(0); }
+      25% { transform: rotate(-6deg); }
+      75% { transform: rotate(3deg); }
+    }
+    @keyframes ear-wiggle-right {
+      0%, 100% { transform: rotate(0); }
+      25% { transform: rotate(6deg); }
+      75% { transform: rotate(-3deg); }
+    }
+    @keyframes character-blink {
+      0%, 94%, 98%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(.1); }
+    }
+    @keyframes spinner-rotate { to { transform: rotate(360deg); } }
+    @keyframes glow-pulse {
+      0%, 100% { opacity: .5; transform: scale(1); }
+      50% { opacity: .8; transform: scale(1.08); }
+    }
+    @keyframes progress-slide {
+      0% { transform: translateX(-110%); }
+      50% { transform: translateX(140%); }
+      100% { transform: translateX(300%); }
+    }
     @media (prefers-reduced-motion: reduce) {
-      .splash-spinner { animation: none; }
+      .splash-glow, .splash-character, .ear-left, .ear-right,
+      .character-eye, .splash-spinner, .splash-progress::before {
+        animation: none;
+      }
     }
   </style>
 </head>
 <body>
-  <div id="app-splash" role="status" aria-label="Loading Playground Life">
+  <div id="app-splash" role="status" aria-label="Loading Playground Life" aria-busy="true">
+    <div class="splash-glow splash-glow--orange" aria-hidden="true"></div>
+    <div class="splash-glow splash-glow--blue" aria-hidden="true"></div>
     <div class="splash-content">
-      <div class="splash-mark" aria-hidden="true"><div class="splash-face"></div></div>
-      <span>PLAYGROUND LIFE</span>
-      <div class="splash-spinner" aria-hidden="true"></div>
+      <div class="splash-character" aria-hidden="true">
+        <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g class="ear-left"><ellipse cx="60" cy="55" rx="28" ry="32" fill="#3b9bd6" /></g>
+          <g class="ear-right"><ellipse cx="140" cy="55" rx="28" ry="32" fill="#3b9bd6" /></g>
+          <circle cx="100" cy="115" r="70" fill="#4ba3e3" />
+          <ellipse cx="100" cy="170" rx="55" ry="12" fill="#368ecf" opacity=".4" />
+          <ellipse cx="58" cy="122" rx="13" ry="8" fill="#e8a2a8" opacity=".85" />
+          <ellipse cx="142" cy="122" rx="13" ry="8" fill="#e8a2a8" opacity=".85" />
+          <g class="character-eye">
+            <circle cx="72" cy="104" r="9" fill="white" />
+            <circle cx="73" cy="104" r="5" fill="#232738" />
+            <circle cx="75" cy="102" r="2" fill="white" />
+            <circle cx="128" cy="104" r="9" fill="white" />
+            <circle cx="127" cy="104" r="5" fill="#232738" />
+            <circle cx="125" cy="102" r="2" fill="white" />
+          </g>
+          <path d="M88 116 Q100 128 112 116" stroke="#232738" stroke-width="4.5" stroke-linecap="round" />
+          <path d="M60 155 C65 135 95 135 100 155" fill="#3b9bd6" opacity=".9" />
+          <path d="M140 155 C135 135 105 135 100 155" fill="#3187c7" opacity=".9" />
+        </svg>
+      </div>
+      <h1 class="splash-title">PLAYGROUND LIFE</h1>
+      <p class="splash-subtitle">Loading... Please wait</p>
+      <div class="splash-loading" aria-hidden="true">
+        <div class="splash-spinner"></div>
+        <div class="splash-progress"></div>
+      </div>
     </div>
   </div>
   <div id="root"></div>
