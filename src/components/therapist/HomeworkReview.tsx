@@ -4,6 +4,7 @@ import { ClinicalRatings, SkillDomain, useApp } from "@/context/AppContext";
 import { getCatalogGameById, useCatalog } from "@/lib/customCatalog";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, LineChart, Line, Legend } from "recharts";
 import { analyzeMonthlyPlanWeekOutcome, getAcceptedGameResults } from "@/lib/personalization";
+import ReviewBook from "./ReviewBook";
 
 const domainLabels: Record<SkillDomain, string> = {
   social: "Social",
@@ -30,6 +31,7 @@ export default function HomeworkReview() {
   const { assignments, children, removeGameFromAssignment, approveAssignment, reviewGameResult, updateGoalStatus } = useApp();
   const catalog = useCatalog();
   const [selectedChildId, setSelectedChildId] = useState<string>("all");
+  const [sessionReview, setSessionReview] = useState<{ assignment: (typeof assignments)[number]; page: number } | null>(null);
   const [filterType, setFilterType] = useState<"all" | "homework" | "classwork">("all");
   const [reviewMode, setReviewMode] = useState<"quick" | "detailed">("quick");
   const [generating, setGenerating] = useState(false);
@@ -619,6 +621,16 @@ export default function HomeworkReview() {
                     {result.emotionalRegulation != null ? ` · Regulation ${result.emotionalRegulation}/10` : ""}
                     {result.frustrationEvents != null ? ` · ${result.frustrationEvents} frustration events` : ""}
                   </p>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs text-muted-foreground">{result.trace ? t("Session replay available", "Riluajtja e seancës është në dispozicion") : t("Session summary only", "Vetëm përmbledhja e seancës")}</span>
+                    <button
+                      type="button"
+                      onClick={() => setSessionReview({ assignment, page: Math.max(0, assignment.results.findIndex((entry) => entry.id === result.id)) })}
+                      className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary transition hover:bg-primary/10"
+                    >
+                      {t("View session", "Shiko seancën")} →
+                    </button>
+                  </div>
                   <div className="mt-3">
                     <label htmlFor={`review-rationale-${result.id}`} className="mb-1 block text-xs font-medium text-muted-foreground">
                       Rationale (required to reject or request correction)
@@ -695,6 +707,23 @@ export default function HomeworkReview() {
 
               {assignment.results.length > 0 ? (
                 <div className="mt-2 space-y-2">
+                  <div className="space-y-2">
+                    {assignment.results.map((result, index) => (
+                      <div key={result.id || `${result.gameId}-${index}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/70 px-3 py-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-foreground">{getCatalogGameById(result.gameId)?.name || result.gameId}</p>
+                          <p className="text-[11px] text-muted-foreground">{result.completedAt} · {result.reviewStatus?.replace(/_/g, " ") || "legacy unreviewed"}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSessionReview({ assignment, page: index })}
+                          className="shrink-0 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary transition hover:bg-primary/10"
+                        >
+                          {t("View session", "Shiko seancën")} →
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                   {assignment.results.some((result) => result.reviewStatus !== "accepted") ? (
                     <p className="text-xs text-muted-foreground">
                       {assignment.results.filter((result) => result.reviewStatus !== "accepted").length} result(s) not yet accepted; excluded from clinical summaries and progression.
@@ -722,6 +751,13 @@ export default function HomeworkReview() {
         })}
       </div>
       </>
+      ) : null}
+      {sessionReview ? (
+        <ReviewBook
+          assignment={{ ...sessionReview.assignment, childName: getChild(sessionReview.assignment.childId)?.name }}
+          initialPage={sessionReview.page}
+          onClose={() => setSessionReview(null)}
+        />
       ) : null}
     </div>
   );
