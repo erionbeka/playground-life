@@ -206,7 +206,11 @@ export function mapAssignment(row: Record<string, unknown>): HomeworkAssignment 
         : undefined,
     };
   });
-  const completedGames = Array.from(new Set(results.map((result) => result.gameId)));
+  const completedGames = Array.from(new Set(
+    results
+      .filter((result) => !["rejected", "correction_requested"].includes(result.reviewStatus || "legacy_unreviewed"))
+      .map((result) => result.gameId)
+  ));
 
   return {
     id: String(row.id),
