@@ -456,7 +456,10 @@ export default function ChildList() {
                 <span className="rounded-full bg-primary/10 px-2 py-1 text-foreground">🏥 {classworkCount}</span>
               </div>
 
-              <div className="mb-3 rounded-xl bg-muted p-3">
+              <details className="mb-3 rounded-xl border border-border bg-card px-3">
+                <summary className="touch-target cursor-pointer py-3 text-sm font-semibold text-foreground">{t("Clinical profile & goals", "Profili klinik dhe qëllimet")} · {child.therapyGoals.length}</summary>
+                <div className="space-y-3 pb-3">
+                <div className="rounded-xl bg-muted p-3">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t("Personalization Profile", "Profili i personalizimit")}</p>
                 <p className="mt-1 text-sm font-semibold text-foreground">Learns best with {child.personalizationProfile.preferredStyle} supports</p>
                 <div className="mt-2 grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
@@ -600,8 +603,11 @@ export default function ChildList() {
                 </div>
               </div>
 
-              <div className="border-t border-border pt-3">
-                <p className="mb-2 text-xs font-semibold text-foreground">{t("Family Members", "Anëtarët e familjes")}</p>
+              </div>
+              </details>
+
+              <details className="border-t border-border pt-3">
+                <summary className="touch-target cursor-pointer py-2 text-xs font-semibold text-foreground">{t("Family access", "Qasja e familjes")} · {child.familyMembers.length}</summary>
                 <div className="space-y-1">
                   {child.familyMembers.map((familyMember) => (
                     <div key={familyMember.id} className="rounded-lg bg-muted px-2 py-1 text-xs">
@@ -615,7 +621,7 @@ export default function ChildList() {
                   ))}
                   {child.familyMembers.length === 0 ? <p className="text-xs text-muted-foreground">{t("No family members added", "Nuk është shtuar asnjë anëtar i familjes")}</p> : null}
                 </div>
-              </div>
+              </details>
 
               {role === "admin" ? (
                 <button onClick={() => removeChild(child.id)} className="mt-3 text-xs text-destructive hover:underline">
