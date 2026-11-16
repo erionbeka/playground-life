@@ -109,15 +109,25 @@ describe("game analytics", () => {
     expect(maxPerseverationRun(trials)).toBe(3);
   });
 
-  it("counts long stalls between consecutive responses", () => {
+  it("records long pauses without assigning an emotional or engagement explanation", () => {
     const trials = [
       makeTrial({ at: 0 }),
-      makeTrial({ at: 5000 }),
-      makeTrial({ at: 30000 }),
-      makeTrial({ at: 32000 }),
-      makeTrial({ at: 70000 }),
+      makeTrial({ at: 20000 }),
+      makeTrial({ at: 40000 }),
     ];
     expect(longStallCount(trials)).toBe(2);
+    const summary = summarizeTrace({
+      gameId: "game-test",
+      startedAt: 0,
+      endedAt: 40000,
+      trials,
+      events: [],
+    });
+    const pauseInsight = summary.insights.find((insight) => insight.kind === "engagement");
+    expect(pauseInsight?.tone).toBe("info");
+    expect(pauseInsight?.label).toContain("long pauses recorded");
+    expect(pauseInsight?.detail).toContain("Timing alone does not explain");
+    expect(pauseInsight?.detail).not.toMatch(/disengagement|overwhelm/i);
   });
 
   it("recorder measures latency from last mark and supports explicit overrides", () => {
@@ -125,6 +135,7 @@ describe("game analytics", () => {
     vi.stubGlobal("performance", { now: () => clock });
 
     const recorder = createSessionRecorder("game-001");
+    recorder.event("replay_board_initialized", "Board captured", { cards: [{ id: 1, label: "cat" }] });
     recorder.mark();
     clock = 850;
     recorder.trial({ stimulus: "a", correct: true });
@@ -135,6 +146,10 @@ describe("game analytics", () => {
     const trace = recorder.trace();
     expect(trace.trials[0].latencyMs).toBe(850);
     expect(trace.trials[1].latencyMs).toBe(1200);
+    expect(trace.events[0]).toMatchObject({
+      type: "replay_board_initialized",
+      data: { cards: [{ id: 1, label: "cat" }] },
+    });
 
     vi.unstubAllGlobals();
   });

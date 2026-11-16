@@ -24,6 +24,8 @@ export interface EventRecord {
   source?: "child" | "caregiver" | "therapist" | "system";
   /** Versioned research schema stamp, present when created through the recorder. */
   schemaVersion?: string;
+  /** Optional structured, JSON-safe playback data captured by an engine. */
+  data?: Record<string, unknown>;
 }
 
 export interface ResearchProvenance {
@@ -62,7 +64,7 @@ export function nowMs(): number {
 export interface SessionRecorder {
   gameId: string;
   mark: () => void;
-  event: (type: string, detail?: string) => void;
+  event: (type: string, detail?: string, data?: Record<string, unknown>) => void;
   trial: (input: { stimulus: string; correct: boolean; positionIndex?: number; choiceCount?: number; prompted?: boolean; promptLevel?: "independent" | "visual" | "model"; latencyMs?: number; x?: number; y?: number; options?: string[] }) => void;
   trace: () => SessionTrace;
 }
@@ -94,13 +96,14 @@ export function createSessionRecorder(gameId: string): SessionRecorder {
     mark() {
       lastMark = nowMs();
     },
-    event(type, detail) {
+    event(type, detail, data) {
       events.push({
         at: Math.round(nowMs() - startedAt),
         type,
         detail,
         source: classifyEventSource({ type, detail }),
         schemaVersion: RESEARCH_EVENT_SCHEMA_VERSION,
+        ...(data ? { data } : {}),
       });
     },
     trial(input) {
@@ -256,8 +259,8 @@ export function summarizeTrace(trace: SessionTrace): TraceSummary {
     insights.push({
       kind: "engagement",
       tone: "watch",
-      label: `${stalls} long pauses`,
-      detail: "Gaps over 15s between responses may signal disengagement or overwhelm mid-session.",
+      label: `${stalls} long pauses recorded`,
+      detail: "Gaps over 15s between recorded responses. Timing alone does not explain why a pause occurred.",
     });
   }
 
