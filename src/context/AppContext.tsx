@@ -268,7 +268,7 @@ export interface AppState {
   therapistUsers: TherapistUser[];
   signInAdmin: (email: string, password: string) => MaybePromise<boolean>;
   signInTherapist: (email: string, password: string) => MaybePromise<boolean>;
-  signInFamily: (phoneNumber: string, password: string) => MaybePromise<{ childId: string; familyMemberId: string } | null>;
+  signInFamily: (phoneNumber: string, password: string) => MaybePromise<{ childId: string | null; familyMemberId: string } | null>;
   signOut: () => MaybePromise<void>;
   addStaffUser: (user: { role: "admin" | "therapist"; name: string; email: string; clinicName: string; password: string }) => MaybePromise<void>;
   inviteStaffUser: (payload: { email: string; role: "admin" | "therapist" }) => MaybePromise<void>;
