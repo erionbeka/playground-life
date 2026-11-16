@@ -12,15 +12,13 @@ import HomeworkReview from "./HomeworkReview";
 import ClinicSession from "./ClinicSession";
 import GameAuthoring from "./GameAuthoring";
 
-type Tab = "overview" | "children" | "assign" | "clinic" | "review" | "author";
+type Tab = "children" | "sessions" | "progress";
+type SessionView = "homework" | "clinic" | "history" | "games";
 
-const tabs: { key: Tab; label: string; emoji: string }[] = [
-  { key: "overview", label: "Overview", emoji: "Caseload" },
-  { key: "children", label: "Children", emoji: "Profiles" },
-  { key: "assign", label: "Homework", emoji: "Assignments" },
-  { key: "clinic", label: "Classwork", emoji: "Clinic" },
-  { key: "review", label: "Outcomes", emoji: "Reports" },
-  { key: "author", label: "Games", emoji: "🎨" },
+const tabs: { key: Tab; label: string; labelSq: string }[] = [
+  { key: "children", label: "Children", labelSq: "Fëmijët" },
+  { key: "sessions", label: "Sessions", labelSq: "Seancat" },
+  { key: "progress", label: "Progress", labelSq: "Progresi" },
 ];
 
 export default function TherapistDashboard() {
@@ -36,7 +34,8 @@ export default function TherapistDashboard() {
   const navigate = useNavigate();
   const { lang } = useLanguage();
   const copy = lang === "sq" ? { restoring: "Po rikthehet sesioni yt", wait: "Prit derisa të rilidhemi me panelin e terapistit.", restoreFailed: "Sesioni nuk u rikthye", tryAgain: "Provo përsëri", entry: "Kthehu te hyrja", back: "Mbrapa", signIn: "Hyrja e terapistit", signInHelp: "Qasje e sigurt në klinikë për caktimin e aktiviteteve, miratimet, raportet dhe historikun e veprimeve.", email: "Email-i i klinikës", password: "Fjalëkalimi", signInButton: "Hyr", forgot: "E ke harruar fjalëkalimin?", resetHelp: "Nëse kjo adresë i përket një llogarie të terapistit, do të dërgohet një lidhje për rivendosje.", sendReset: "Dërgo lidhjen", clinic: "Klinika", dashboard: "Paneli i terapistit", signedIn: "Hyrë si", signOut: "Dil", sections: "Seksionet e panelit", restoreConnectionHelp: "Nuk mundëm të lidhemi me serverin e klinikës. Sesioni mund të jetë ende aktiv. Kontrollo lidhjen dhe provo përsëri.", signInFailed: "Nuk mundëm të të identifikojmë. Kontrollo email-in dhe fjalëkalimin e klinikës.", serverUnavailable: "Nuk mund të lidhemi me serverin e klinikës. Kontrollo lidhjen dhe provo përsëri.", signInRetry: "Nuk mundëm të të identifikojmë tani. Provo përsëri.", resetQueued: "Nëse llogaria ekziston, email-i për rivendosje është dërguar.", resetFailed: "Kërkesa dështoi.", serverUnavailableShort: "Nuk mund të lidhemi me serverin e klinikës." } : { restoring: "Restoring your session", wait: "Please wait while we reconnect you to your therapist dashboard.", restoreFailed: "Couldn’t restore your session", tryAgain: "Try Again", entry: "Back to Entry", back: "Back", signIn: "Therapist Sign In", signInHelp: "Secure clinic access for assignments, approvals, reports, and audit history.", email: "Clinic email", password: "Password", signInButton: "Sign In", forgot: "Forgot password?", resetHelp: "A reset link will be sent if this is a therapist account with that email.", sendReset: "Send reset link", clinic: "Clinic", dashboard: "Therapist Dashboard", signedIn: "Signed in as", signOut: "Sign Out", sections: "Therapist dashboard sections", restoreConnectionHelp: "We couldn’t connect to the clinic server. Your session may still be valid. Check your connection and try again.", signInFailed: "We couldn’t sign you in. Check the clinic email and password.", serverUnavailable: "Can’t reach the clinic server. Check your connection and try again.", signInRetry: "We couldn’t sign you in right now. Please try again.", resetQueued: "If that account exists, a reset email has been queued.", resetFailed: "Request failed.", serverUnavailableShort: "Can’t reach the clinic server." };
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>("children");
+  const [sessionView, setSessionView] = useState<SessionView>("history");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -276,7 +275,7 @@ export default function TherapistDashboard() {
 
       <nav
         aria-label={copy.sections}
-        className="flex gap-1 overflow-x-auto px-3 pt-3 sm:px-6 sm:pt-4"
+        className="flex gap-1 border-b border-border px-3 pt-3 sm:px-6 sm:pt-4"
       >
         {tabs.map((entry) => (
           <button
@@ -284,30 +283,53 @@ export default function TherapistDashboard() {
             type="button"
             onClick={() => setTab(entry.key)}
             aria-current={tab === entry.key ? "page" : undefined}
-            className={`touch-target shrink-0 whitespace-nowrap rounded-t-xl px-3 py-3 font-display text-sm font-semibold transition-colors sm:px-5 ${
+            className={`touch-target shrink-0 whitespace-nowrap rounded-t-xl px-4 py-3 font-display text-sm font-semibold transition-colors sm:px-6 ${
               tab === entry.key
                 ? "border border-b-0 border-border bg-card text-foreground"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            {entry.emoji} {entry.label}
+            {lang === "sq" ? entry.labelSq : entry.label}
           </button>
         ))}
       </nav>
 
+      {tab === "sessions" ? (
+        <nav aria-label={lang === "sq" ? "Lloji i seancës" : "Session tools"} className="flex flex-wrap gap-2 px-4 pt-4 sm:px-6">
+          {([
+            ["history", lang === "sq" ? "Historiku" : "History"],
+            ["homework", lang === "sq" ? "Detyrat" : "Assignments"],
+            ["clinic", lang === "sq" ? "Në klinikë" : "In clinic"],
+            ["games", lang === "sq" ? "Lojërat" : "Games"],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setSessionView(key)}
+              aria-pressed={sessionView === key}
+              className={`touch-target rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                sessionView === key ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      ) : null}
+
       <motion.div
-        key={tab}
+        key={tab === "sessions" ? `sessions-${sessionView}` : tab}
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-        className="mx-3 mb-6 min-w-0 rounded-b-xl rounded-tr-xl border border-border bg-card/88 p-3 backdrop-blur-md sm:mx-6 sm:p-6"
+        transition={{ duration: 0.2 }}
+        className="mx-3 mb-6 mt-3 min-w-0 rounded-xl border border-border bg-card/88 p-3 backdrop-blur-md sm:mx-6 sm:p-6"
       >
-        {tab === "overview" && <CaseloadOverview />}
         {tab === "children" && <ChildList />}
-        {tab === "assign" && <AssignHomework />}
-        {tab === "clinic" && <ClinicSession />}
-        {tab === "review" && <HomeworkReview />}
-        {tab === "author" && <GameAuthoring />}
+        {tab === "sessions" && sessionView === "history" && <HomeworkReview />}
+        {tab === "sessions" && sessionView === "homework" && <AssignHomework />}
+        {tab === "sessions" && sessionView === "clinic" && <ClinicSession />}
+        {tab === "sessions" && sessionView === "games" && <GameAuthoring />}
+        {tab === "progress" && <CaseloadOverview />}
       </motion.div>
     </div>
   );
