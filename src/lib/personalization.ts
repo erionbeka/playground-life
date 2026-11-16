@@ -176,7 +176,7 @@ function getCompletedGameIds(assignments: HomeworkAssignment[], childId: string)
 function getRecentCategories(assignments: HomeworkAssignment[], childId: string, limit = 4): GameCategory[] {
   return getChildResults(assignments, childId)
     .slice(-limit)
-    .map((result) => allGames.find((game) => game.id === result.gameId)?.category)
+    .map((result) => getCatalogGameById(result.gameId)?.category)
     .filter((category): category is GameCategory => Boolean(category));
 }
 
