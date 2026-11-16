@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { TherapyGoalEvidence, HomeworkAssignment, useApp } from "@/context/AppContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { analyzeMonthlyPlanWeekOutcome, getAcceptedGameResults, getPersonalizationSummary, getRecentAcceptedScoreTrend } from "@/lib/personalization";
+import { analyzeMonthlyPlanWeekOutcome, findAcceptedGameResultLocation, getPersonalizationSummary, getRecentAcceptedScoreTrend } from "@/lib/personalization";
 import ReviewBook from "./ReviewBook";
 
 type CaseloadStatus = "review" | "step-back" | "advance" | "active" | "stable";
@@ -156,17 +156,12 @@ export default function CaseloadOverview() {
     [assignments, children]
   );
 
-  const openRecordedSession = (resultId?: string) => {
+  const openRecordedSession = (childId: string, resultId?: string) => {
     if (!resultId) return;
-    for (const assignment of assignments) {
-      const page = assignment.results.findIndex((result) => result.id === resultId);
-      if (page < 0) continue;
-      const accepted = getAcceptedGameResults(assignment).some((result) => result.id === resultId);
-      if (!accepted) return;
-      const child = children.find((entry) => entry.id === assignment.childId);
-      setSessionReview({ assignment: { ...assignment, childName: child?.name }, page });
-      return;
-    }
+    const location = findAcceptedGameResultLocation(assignments, childId, resultId);
+    if (!location) return;
+    const child = children.find((entry) => entry.id === childId);
+    setSessionReview({ assignment: { ...location.assignment, childName: child?.name }, page: location.page });
   };
 
   const getEvidenceTypeLabel = (type: TherapyGoalEvidence["evidenceType"]) => {
@@ -267,7 +262,7 @@ export default function CaseloadOverview() {
                       <div key={point.id || `${point.session}-${point.completedAt}`} className="flex items-center justify-between gap-2 text-[10px]">
                         <span className="min-w-0 truncate text-muted-foreground">{copy.session} {point.session} · {point.completedAt} · {point.score}%</span>
                         {point.id ? (
-                          <button type="button" onClick={() => openRecordedSession(point.id)} className="shrink-0 font-semibold text-primary underline-offset-2 hover:underline">
+                          <button type="button" onClick={() => openRecordedSession(entry.child.id, point.id)} className="shrink-0 font-semibold text-primary underline-offset-2 hover:underline">
                             {copy.viewRecordedSession}
                           </button>
                         ) : null}
@@ -306,8 +301,8 @@ export default function CaseloadOverview() {
                             {item.gameResultId ? (
                               <div className="mt-1 flex items-center justify-between gap-2">
                                 <span>{item.linkedGameId || (sq ? "Aktivitet" : "Activity")}{typeof item.linkedGameScore === "number" ? ` · ${item.linkedGameScore}` : ""}</span>
-                                {assignments.some((assignment) => assignment.results.some((result) => result.id === item.gameResultId) && getAcceptedGameResults(assignment).some((result) => result.id === item.gameResultId)) ? (
-                                  <button type="button" onClick={() => openRecordedSession(item.gameResultId)} className="shrink-0 font-semibold text-primary underline-offset-2 hover:underline">{copy.openSession}</button>
+                                {Boolean(findAcceptedGameResultLocation(assignments, entry.child.id, item.gameResultId)) ? (
+                                  <button type="button" onClick={() => openRecordedSession(entry.child.id, item.gameResultId)} className="shrink-0 font-semibold text-primary underline-offset-2 hover:underline">{copy.openSession}</button>
                                 ) : (
                                   <span>{copy.sessionUnavailable}</span>
                                 )}
