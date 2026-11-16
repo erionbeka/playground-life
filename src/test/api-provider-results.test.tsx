@@ -436,4 +436,18 @@ describe("persisted game-result mapping", () => {
 
     expect(assignment.results[0].reviewStatus).toBe("legacy_unreviewed");
   });
+
+  it("reopens games whose latest available result was rejected or needs correction", () => {
+    const assignment = mapAssignment({
+      id: "assignment-review",
+      game_ids: ["accepted-game", "rejected-game", "correction-game"],
+      results: [
+        { gameId: "accepted-game", reviewStatus: "accepted", completedAt: "2026-11-14", metrics: {} },
+        { gameId: "rejected-game", reviewStatus: "rejected", completedAt: "2026-11-14", metrics: {} },
+        { gameId: "correction-game", reviewStatus: "correction_requested", completedAt: "2026-11-14", metrics: {} },
+      ],
+    });
+
+    expect(assignment.completedGames).toEqual(["accepted-game"]);
+  });
 });
