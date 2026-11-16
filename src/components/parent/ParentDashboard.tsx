@@ -243,7 +243,7 @@ export default function ParentDashboard() {
       <header className="flex items-center justify-between border-b border-border bg-card/85 px-4 py-4 backdrop-blur-md sm:px-6">
         <div className="flex items-center gap-3">
           <button onClick={resetFamilySession} className="touch-target text-sm text-muted-foreground hover:text-foreground">
-            Back
+            {copy.back}
           </button>
           <span className="text-2xl">{child?.avatar}</span>
           <div>
@@ -268,7 +268,7 @@ export default function ParentDashboard() {
           }}
           className="touch-target px-3 text-sm text-muted-foreground hover:text-foreground"
         >
-          Exit
+          {copy.exit}
         </button>
       </header>
 
@@ -365,6 +365,7 @@ export default function ParentDashboard() {
             <button
               key={key}
               onClick={() => setFamilyView(key)}
+              aria-pressed={familyView === key}
               className={`touch-target rounded-full px-4 py-2 text-sm font-semibold transition-colors ${familyView === key ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
             >
               {label}
