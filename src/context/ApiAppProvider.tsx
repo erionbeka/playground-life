@@ -472,15 +472,28 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
             mapAssignment(entry as Record<string, unknown>)
           );
           const firstChild = mappedChildren[0];
+          if (!firstChild) {
+            // Match interactive family sign-in: an unlinked account must not
+            // remain authenticated in a child workspace with no active child.
+            await productionApi.logout().catch(() => undefined);
+            setSession(null);
+            setRole("none");
+            setChildren([]);
+            setAssignments([]);
+            setSelectedChildId(null);
+            setCurrentAssignment(null);
+            setSessionRestoreStatus("ready");
+            return;
+          }
 
           setChildren(mappedChildren);
           setAssignments(mappedAssignments);
-          setSelectedChildId(firstChild?.id ?? null);
+          setSelectedChildId(firstChild.id);
           setSession({
             role: "parent",
             userId: user.id,
             displayName: user.name,
-            childId: firstChild?.id,
+            childId: firstChild.id,
             familyMemberId: user.id,
           });
 
