@@ -21,7 +21,7 @@ const relationshipLabels: Record<string, string> = {
 export default function AssignHomework() {
   const { lang } = useLanguage();
   const t = (en: string, sq: string) => lang === "sq" ? sq : en;
-  const { children, assignments, createAssignment, approveAssignment } = useApp();
+  const { children, assignments, createAssignments, approveAssignment } = useApp();
   const catalog = useCatalog();
   const [childId, setChildId] = useState(children[0]?.id || "");
   const [selectedGames, setSelectedGames] = useState<string[]>([]);
@@ -40,6 +40,8 @@ export default function AssignHomework() {
   const [catalogPathway, setCatalogPathway] = useState<CatalogPathway>("recommended");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [assignError, setAssignError] = useState("");
 
   const selectedChild = children.find((child) => child.id === childId);
   const activeGoalDomains = useMemo<SkillDomain[]>(
@@ -160,9 +162,17 @@ export default function AssignHomework() {
     }
   };
 
-  const handleAssign = () => {
-    if (!childId || selectedGames.length === 0 || !personalization) return;
+  const handleAssign = async () => {
+    if (!childId || selectedGames.length === 0 || !personalization || saving) return;
+    const isMonthly = planType === "monthly";
+    if (isMonthly && monthlyPlanPreview.length !== 4) {
+      setAssignError(t("The monthly plan could not be prepared. Nothing was assigned.", "Plani mujor nuk u përgatit. Nuk u caktua asgjë."));
+      return;
+    }
 
+    setSaving(true);
+    setAssignError("");
+    const batch: Parameters<typeof createAssignments>[0] = [];
     const createHomework = (
       assignmentDueDate: string,
       weekNumber?: number,
@@ -172,16 +182,10 @@ export default function AssignHomework() {
     ) => {
       const stageLabel = weekNumber ? `Week ${weekNumber} - ${weekDifficulty}` : `Stage - ${weekDifficulty}`;
       const assignmentNotes = monthlyPlanWeek
-        ? [
-            `${stageLabel}`,
-            monthlyPlanWeek.objective,
-            `Support level: ${monthlyPlanWeek.supportLevel}`,
-            `Decision: ${monthlyPlanWeek.progressionDecision}`,
-            notes,
-          ].filter(Boolean).join(" - ")
+        ? [stageLabel, monthlyPlanWeek.objective, `Support level: ${monthlyPlanWeek.supportLevel}`, `Decision: ${monthlyPlanWeek.progressionDecision}`, notes].filter(Boolean).join(" - ")
         : [stageLabel, notes].filter(Boolean).join(" - ");
 
-      createAssignment({
+      batch.push({
         childId,
         type: "homework",
         gameIds: weekGames,
@@ -207,21 +211,29 @@ export default function AssignHomework() {
       });
     };
 
-    if (planType === "monthly") {
-      const baseDate = new Date(`${dueDate}T00:00:00`);
+    if (isMonthly) {
+      const [year, month, day] = dueDate.split("-").map(Number);
+      const baseDate = new Date(Date.UTC(year, month - 1, day));
       monthlyPlanPreview.forEach((weekPlan, index) => {
         const nextDate = new Date(baseDate);
-        nextDate.setDate(baseDate.getDate() + index * 7);
+        nextDate.setUTCDate(baseDate.getUTCDate() + index * 7);
         createHomework(nextDate.toISOString().slice(0, 10), index + 1, weekPlan.difficulty, weekPlan.gameIds, weekPlan);
       });
     } else {
       createHomework(dueDate, undefined, difficulty, selectedGames);
     }
 
-    setSelectedGames([]);
-    setNotes("");
-    setSuccess(true);
-    window.setTimeout(() => setSuccess(false), 3000);
+    try {
+      await createAssignments(batch);
+      setSelectedGames([]);
+      setNotes("");
+      setSuccess(true);
+      window.setTimeout(() => setSuccess(false), 3000);
+    } catch (error) {
+      setAssignError(error instanceof Error ? error.message : t("The assignment could not be saved. Your selections are still here.", "Caktimi nuk u ruajt. Përzgjedhjet janë ende këtu."));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -472,9 +484,11 @@ export default function AssignHomework() {
             </div>
           ) : null}
 
-          <button onClick={handleAssign} disabled={selectedGames.length === 0 || !childId} className="touch-target w-full rounded-xl bg-primary py-3 text-base font-bold text-primary-foreground disabled:opacity-50">
-            {planType === "monthly" ? `Create Progressive Monthly Plan (${selectedGames.length} games)` : `Assign Homework (${selectedGames.length} games)`}
+          <button onClick={handleAssign} disabled={saving || selectedGames.length === 0 || !childId} className="touch-target w-full rounded-xl bg-primary py-3 text-base font-bold text-primary-foreground disabled:opacity-50">
+            {saving ? t("Saving…", "Duke ruajtur…") : planType === "monthly" ? `Create Progressive Monthly Plan (${selectedGames.length} games)` : `Assign Homework (${selectedGames.length} games)`}
           </button>
+
+          {assignError ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{assignError}</p> : null}
 
           <AnimatePresence>
             {success ? (
