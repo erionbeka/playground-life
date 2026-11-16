@@ -1,6 +1,7 @@
 import PasswordInput from "@/components/ui/PasswordInput";
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useApp } from "@/context/AppContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -263,12 +264,14 @@ export default function TherapistDashboard() {
         </div>
 
         <button
-          onClick={() => {
-            signOut();
+          type="button"
+          onClick={async () => {
+            await signOut();
             navigate("/enter");
           }}
-          className="touch-target self-start rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:bg-accent/10 hover:text-foreground sm:self-auto"
+          className="touch-target inline-flex self-start items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 text-sm font-bold text-foreground shadow-sm transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:self-auto"
         >
+          <LogOut className="h-4 w-4" aria-hidden="true" />
           {copy.signOut}
         </button>
       </header>
