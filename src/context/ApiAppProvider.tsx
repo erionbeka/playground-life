@@ -320,6 +320,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
   const [currentAssignment, setCurrentAssignment] = useState<HomeworkAssignment | null>(null);
   const [staffUsers, setStaffUsers] = useState<AdminUser[]>([]);
   const [therapistStaffUsers, setTherapistStaffUsers] = useState<TherapistUser[]>([]);
+  const [clinicDataStale, setClinicDataStale] = useState(false);
 
   const refreshClinicData = useCallback(async () => {
     const [childResult, assignmentResult, familyResult, goalResult] = await Promise.allSettled([
@@ -336,7 +337,10 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       assignmentResult.status !== "fulfilled" ||
       familyResult.status !== "fulfilled" ||
       goalResult.status !== "fulfilled"
-    ) return;
+    ) {
+      setClinicDataStale(true);
+      return;
+    }
 
     const childResponse = childResult.value;
     const assignmentResponse = assignmentResult.value;
@@ -359,6 +363,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       })
     );
     setAssignments(assignmentResponse.assignments.map((entry) => mapAssignment(entry as Record<string, unknown>)));
+    setClinicDataStale(false);
   }, []);
 
   const refreshArchivedChildren = useCallback(async () => {
@@ -1059,5 +1064,17 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     auditLog,
   }), [assignments, archivedChildren, auditLog, children, currentAssignment, refreshArchivedChildren, refreshAudit, refreshClinicData, refreshStaff, retrySessionRestore, role, selectedChildId, session, sessionRestoreStatus, signIn, signInFamily, staffUsers, therapistStaffUsers]);
 
-  return <AppContext.Provider value={value}>{childrenNodes}</AppContext.Provider>;
+  return (
+    <AppContext.Provider value={value}>
+      {clinicDataStale && (role === "admin" || role === "therapist") ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-foreground">
+          <span>Some clinic data may be out of date. Your last save may still have succeeded.</span>
+          <button type="button" onClick={() => void refreshClinicData()} className="rounded-md border border-current/20 px-3 py-1 font-semibold">
+            Retry refresh
+          </button>
+        </div>
+      ) : null}
+      {childrenNodes}
+    </AppContext.Provider>
+  );
 }
