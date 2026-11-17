@@ -52,6 +52,9 @@ describe("game player AAC bar", () => {
     fireEvent.click(screen.getByText("Start"));
 
     expect(screen.getByRole("region", { name: "Communication bar" })).toBeInTheDocument();
+    expect(screen.queryByText(/ABLLS:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/AAC:/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Answer another way" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "I" }));
     expect(screen.getByTestId("aac-strip").textContent).toBe("I");
