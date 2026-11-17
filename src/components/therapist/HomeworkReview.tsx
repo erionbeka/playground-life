@@ -99,13 +99,13 @@ export default function HomeworkReview() {
 
   const chartData = useMemo(
     () =>
-      children.map((child) => {
+      selectedChildren.map((child) => {
         const childResults = filteredAssignments.filter((assignment) => assignment.childId === child.id).flatMap(getAcceptedGameResults);
         const childScoredResults = childResults.filter((result) => getCatalogGameById(result.gameId)?.engine !== "choice-request");
         const childAvg = childScoredResults.length > 0 ? Math.round(childScoredResults.reduce((sum, result) => sum + result.score, 0) / childScoredResults.length) : 0;
         return { name: child.name, avgScore: childAvg, totalGames: childResults.length };
       }),
-    [children, filteredAssignments]
+    [selectedChildren, filteredAssignments]
   );
 
   const radarData = useMemo(
