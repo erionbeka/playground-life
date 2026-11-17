@@ -76,8 +76,8 @@ export interface Child {
   name: string;
   avatar: string;
   age: number;
-  birthDate: string;
-  birthDateConfirmed: boolean;
+  birthDate?: string;
+  birthDateConfirmed?: boolean;
   notes: string;
   diagnosis?: string;
   familyMembers: FamilyMember[];
