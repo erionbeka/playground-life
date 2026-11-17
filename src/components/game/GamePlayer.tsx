@@ -28,12 +28,12 @@ interface Props {
 export default function GamePlayer({ gameId, assignment, onComplete, onExit }: Props) {
   const { completeGame, children, assignments, recordChildEvent, saveChildRewards, getChildRewards } = useApp();
   const { lang } = useLanguage();
-  const copy = lang === "sq" ? { notFound: "Loja nuk u gjet", yourPlan: "Plani yt", approxLength: "Kohëzgjatja", supportLevel: "Niveli i mbështetjes", extraHelp: "Ndihmë shtesë", success: "Si duket suksesi", pause: "Si të ndalosh ose të bësh pushim", caregiver: "Familjari", grownUp: "Një i rritur luan së bashku me fëmijën.", responseModes: "Mund të përgjigjesh në mënyrën që të përshtatet — me prekje, gjest, fjalë, simbol, ndërprerës ose pritje.", optOut: "Nuk dua të vazhdoj", back: "Kthehu", start: "Fillo", exit: "Dil", leaveGame: "Të dalim nga loja?", notSaved: "Kjo rundë nuk do të ruhet, dhe kjo është në rregull.", keepPlaying: "Vazhdo lojën", leaveNow: "Dil tani", retry: "Provo përsëri ruajtjen", unsaved: "Aktiviteti ende nuk është konfirmuar si i ruajtur.", connection: "Të dhënat e aktivitetit janë ende këtu. Kontrollo lidhjen dhe provo përsëri." } : { notFound: "Game not found", yourPlan: "Your plan", approxLength: "Approximate length", supportLevel: "Support level", extraHelp: "Extra help", success: "What success looks like", pause: "How to pause or stop", caregiver: "Caregiver", grownUp: "A grown-up plays alongside your child.", whatYouDo: "What you will do", about: "about", responseModes: "Answer in any way that works — tap, point, speak, choose a symbol, use a switch, or wait.", optOut: "Opt out", back: "Back", start: "Start", exit: "Exit", leaveGame: "Leave this game?", notSaved: "This round will not be saved, and that is okay.", keepPlaying: "Keep playing", leaveNow: "Leave now", retry: "Retry saving", unsaved: "This activity has not been confirmed as saved.", connection: "The activity data is still available here. Check the connection, then retry saving." };
+  const copy = lang === "sq" ? { notFound: "Loja nuk u gjet", yourPlan: "Plani yt", approxLength: "Kohëzgjatja", supportLevel: "Niveli i mbështetjes", extraHelp: "Ndihmë shtesë", success: "Si duket suksesi", pause: "Si të ndalosh ose të bësh pushim", caregiver: "Familjari", grownUp: "Një i rritur luan së bashku me fëmijën.", responseModes: "Mund të përgjigjesh në mënyrën që të përshtatet — me prekje, gjest, fjalë, simbol, ndërprerës ose pritje.", age: "Mosha", about: "rreth", minutes: "minuta", exitInstruction: "Mund të dalësh nga loja në çdo kohë.", eventWarning: "Disa të dhëna të aktivitetit nuk u ruajtën. Rezultati i aktivitetit është i ndarë, por historiku i ngjarjeve mund të jetë i paplotë.", optOut: "Nuk dua të vazhdoj", back: "Kthehu", start: "Fillo", exit: "Dil", leaveGame: "Të dalim nga loja?", notSaved: "Kjo rundë nuk do të ruhet, dhe kjo është në rregull.", keepPlaying: "Vazhdo lojën", leaveNow: "Dil tani", retry: "Provo përsëri ruajtjen", unsaved: "Aktiviteti ende nuk është konfirmuar si i ruajtur.", connection: "Të dhënat e aktivitetit janë ende këtu. Kontrollo lidhjen dhe provo përsëri." } : { notFound: "Game not found", yourPlan: "Your plan", approxLength: "Approximate length", supportLevel: "Support level", extraHelp: "Extra help", success: "What success looks like", pause: "How to pause or stop", caregiver: "Caregiver", grownUp: "A grown-up plays alongside your child.", whatYouDo: "What you will do", about: "about", responseModes: "Answer in any way that works — tap, point, speak, choose a symbol, use a switch, or wait.", age: "Ages", exitInstruction: "You can leave the game at any time.", eventWarning: "Some activity context could not be saved. The activity result is separate, but this event history may be incomplete.", optOut: "Opt out", back: "Back", start: "Start", exit: "Exit", leaveGame: "Leave this game?", notSaved: "This round will not be saved, and that is okay.", keepPlaying: "Keep playing", leaveNow: "Leave now", retry: "Retry saving", unsaved: "This activity has not been confirmed as saved.", connection: "The activity data is still available here. Check the connection, then retry saving." };
   useCatalog();
   const sourceGame = getCatalogGameById(gameId);
   const game = sourceGame ? localizeGameConfig(sourceGame, lang) : undefined;
   const [started, setStarted] = useState(false);
-  const [startTime] = useState(Date.now());
+  const startTimeRef = useRef<number | null>(null);
   const [interactions, setInteractions] = useState(0);
   const hasActivityInputRef = useRef(false);
   const [celebrationVisible, setCelebrationVisible] = useState(false);
@@ -214,7 +214,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   const handleGameComplete = useCallback(
     async (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => {
       if (pendingCompletionRef.current) return;
-      const durationSeconds = Math.round((Date.now() - startTime) / 1000);
+      const durationSeconds = Math.max(0, Math.round((Date.now() - (startTimeRef.current ?? Date.now())) / 1000));
       const submissionId = globalThis.crypto.randomUUID();
       pendingCompletionRef.current = {
         submissionId,
@@ -246,7 +246,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
       };
       await persistCompletion();
     },
-    [gameId, interactions, persistCompletion, startTime]
+    [gameId, interactions, persistCompletion]
   );
 
   if (!game) {
@@ -278,7 +278,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
             <div className="mb-3 flex flex-wrap items-center gap-2">
               {game.ageRange ? (
                 <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-foreground">
-                  {lang === "sq" ? "Mosha" : "Ages"} {game.ageRange.min}-{game.ageRange.max}
+                  {copy.age} {game.ageRange.min}-{game.ageRange.max}
                 </span>
               ) : null}
               <span className="rounded-full bg-secondary/20 px-3 py-1 text-xs font-semibold text-foreground capitalize">
@@ -295,10 +295,10 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
           <div className="mb-6 rounded-2xl border border-border bg-card p-4 text-left">
             <p className="mb-3 text-sm font-black uppercase tracking-[0.18em] text-primary">{copy.yourPlan}</p>
             <div className="space-y-2 text-sm text-muted-foreground">
-              <p>{copy.approxLength} — {copy.about} {game.estimatedMinutes} {lang === "sq" ? "minuta" : "minutes"}</p>
+              <p>{copy.approxLength} — {lang === "sq" ? copy.about : "about"} {game.estimatedMinutes} {lang === "sq" ? copy.minutes : "minutes"}</p>
               <p>{copy.supportLevel} — {supportLevelLabel}. {copy.extraHelp}: {(game.autismSupports || []).join(", ")}</p>
               <p>{copy.success} — {successMarkers.join(", ")}</p>
-              <p>{copy.pause} — press {copy.exit} at any time.</p>
+              <p>{copy.pause} — {copy.exitInstruction}</p>
               <p>{copy.responseModes}</p>
               <p>{copy.caregiver} — {copy.grownUp}</p>
             </div>
@@ -308,20 +308,21 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
               onClick={leaveSession}
               className="px-5 py-3 border border-border text-muted-foreground rounded-xl font-semibold touch-target"
             >
-              Opt out
+              {copy.optOut}
             </button>
             <button onClick={onComplete} className="px-6 py-3 bg-muted text-muted-foreground rounded-xl font-semibold touch-target">
-              Back
+              {copy.back}
             </button>
             <button
               onClick={() => {
                 warmUpAudio();
                 playStartSound();
+                startTimeRef.current = Date.now();
                 setStarted(true);
               }}
               className="px-8 py-3 bg-primary text-primary-foreground rounded-xl font-display font-bold text-lg touch-target"
             >
-              Start
+              {copy.start}
             </button>
           </div>
         </motion.div>
@@ -332,7 +333,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   if (!runtimeGame) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-foreground">Game not found</p>
+        <p className="text-foreground">{copy.notFound}</p>
       </div>
     );
   }
@@ -352,7 +353,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
         <div className="flex items-center gap-2">
           <SensoryControls onBreathingBreak={openBreathing} />
           <button onClick={requestExit} className="text-xs text-muted-foreground hover:text-foreground touch-target px-3">
-            Exit
+            {copy.exit}
           </button>
         </div>
       </div>
@@ -360,7 +361,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
       <div className="relative mx-auto w-full max-w-7xl px-3 py-5 sm:px-6 sm:py-7" ref={playRef}>
         {eventPersistenceWarning ? (
           <div role="alert" className="mx-auto mt-3 max-w-2xl rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
-            Some activity context could not be saved. The activity result is separate, but this event history may be incomplete.
+            {copy.eventWarning}
           </div>
         ) : null}
 
@@ -376,7 +377,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
               onClick={() => void persistCompletion()}
               className="mt-3 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground"
             >
-              Retry saving
+              {copy.retry}
             </button>
           </div>
         ) : null}
@@ -412,13 +413,13 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
                 onClick={() => setQuitVisible(false)}
                 className="rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground touch-target"
               >
-                Keep playing
+                {copy.keepPlaying}
               </button>
               <button
                 onClick={confirmQuit}
                 className="rounded-xl border border-border px-5 py-3 text-sm font-semibold text-muted-foreground touch-target"
               >
-                Leave now
+                {copy.leaveNow}
               </button>
             </div>
           </div>
