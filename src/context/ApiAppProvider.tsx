@@ -119,8 +119,8 @@ function ageFromBirthDate(value: string): number {
   const [year, month, day] = value.split("-").map(Number);
   if (!year || !month || !day) return 0;
   const today = new Date();
-  let age = today.getFullYear() - year;
-  if (today.getMonth() + 1 < month || (today.getMonth() + 1 === month && today.getDate() < day)) age -= 1;
+  let age = today.getUTCFullYear() - year;
+  if (today.getUTCMonth() + 1 < month || (today.getUTCMonth() + 1 === month && today.getUTCDate() < day)) age -= 1;
   return Math.max(0, age);
 }
 
