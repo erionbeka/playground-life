@@ -5,6 +5,7 @@ import { getCatalogGameById, useCatalog } from "@/lib/customCatalog";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, LineChart, Line, Legend } from "recharts";
 import { analyzeMonthlyPlanWeekOutcome, getAcceptedGameResults } from "@/lib/personalization";
 import ReviewBook from "./ReviewBook";
+import { sumKnownValues } from "@/lib/knownMetrics";
 
 const domainLabels: Record<SkillDomain, string> = {
   social: "Social",
@@ -91,9 +92,12 @@ export default function HomeworkReview() {
   const avgComm = allResults.filter((result) => result.communicationAttempts != null).length > 0
     ? Math.round(allResults.filter((result) => result.communicationAttempts != null).reduce((sum, result) => sum + (result.communicationAttempts || 0), 0) / allResults.filter((result) => result.communicationAttempts != null).length)
     : null;
-  const totalFrustration = allResults.reduce((sum, result) => sum + (result.frustrationEvents || 0), 0);
+  const totalFrustration = sumKnownValues(allResults.map((result) => result.frustrationEvents));
   const avgIndependence = allResults.filter((result) => result.independenceLevel != null).length > 0
     ? Math.round(allResults.filter((result) => result.independenceLevel != null).reduce((sum, result) => sum + (result.independenceLevel || 0), 0) / allResults.filter((result) => result.independenceLevel != null).length)
+    : null;
+  const avgTransitionEase = allResults.filter((result) => result.transitionEase != null).length > 0
+    ? Math.round(allResults.filter((result) => result.transitionEase != null).reduce((sum, result) => sum + (result.transitionEase || 0), 0) / allResults.filter((result) => result.transitionEase != null).length)
     : null;
   const totalPlayTime = Math.round(allResults.reduce((sum, result) => sum + result.durationSeconds, 0) / 60);
 
@@ -110,19 +114,14 @@ export default function HomeworkReview() {
 
   const radarData = useMemo(
     () => [
-      { domain: "Task Score", value: avgScore },
-      { domain: "Attention", value: avgAttention || 0 },
-      { domain: "Emotion Reg.", value: avgEmotionReg ? avgEmotionReg * 10 : 0 },
-      { domain: "Communication", value: avgComm ? avgComm * 5 : 0 },
-      { domain: "Independence", value: avgIndependence ? avgIndependence * 10 : 0 },
-      {
-        domain: "Transition",
-        value: allResults.filter((result) => result.transitionEase != null).length > 0
-          ? Math.round(allResults.filter((result) => result.transitionEase != null).reduce((sum, result) => sum + (result.transitionEase || 0), 0) / allResults.filter((result) => result.transitionEase != null).length) * 10
-          : 0,
-      },
+      { domain: "Task Score", value: scoredResults.length > 0 ? avgScore : null },
+      { domain: "Attention", value: avgAttention },
+      { domain: "Emotion Reg.", value: avgEmotionReg == null ? null : avgEmotionReg * 10 },
+      { domain: "Communication", value: avgComm == null ? null : avgComm * 5 },
+      { domain: "Independence", value: avgIndependence == null ? null : avgIndependence * 10 },
+      { domain: "Transition", value: avgTransitionEase == null ? null : avgTransitionEase * 10 },
     ],
-    [allResults, avgAttention, avgComm, avgEmotionReg, avgIndependence, avgScore]
+    [avgAttention, avgComm, avgEmotionReg, avgIndependence, avgScore, avgTransitionEase, scoredResults.length]
   );
 
   const skillDomainData = useMemo(
@@ -497,7 +496,7 @@ export default function HomeworkReview() {
         {avgPrompts != null ? <MetricCard label="Prompts" value={avgPrompts} /> : null}
         {avgEmotionReg != null ? <MetricCard label="Emotion Reg." value={`${avgEmotionReg}/10`} /> : null}
         {avgComm != null ? <MetricCard label="Communication" value={`${avgComm}`} /> : null}
-        <MetricCard label="Frustration" value={`${totalFrustration}`} />
+        <MetricCard label="Frustration" value={totalFrustration == null ? "—" : String(totalFrustration)} />
         {avgIndependence != null ? <MetricCard label="Independence" value={`${avgIndependence}/10`} /> : null}
       </div>
 
