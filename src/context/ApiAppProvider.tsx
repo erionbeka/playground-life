@@ -367,6 +367,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
   }, []);
 
   const refreshArchivedChildren = useCallback(async () => {
+    try {
     const [childResponse, familyResponse, goalResponse] = await Promise.all([
       productionApi.listArchivedChildren(),
       productionApi.listFamilyLinks(),
@@ -392,6 +393,9 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       });
 
     setArchivedChildren(archived);
+    } catch {
+      setClinicDataStale(true);
+    }
   }, []);
 
   const refreshAudit = useCallback(async () => {
