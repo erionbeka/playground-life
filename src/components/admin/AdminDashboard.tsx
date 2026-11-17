@@ -1002,7 +1002,7 @@ export default function AdminDashboard() {
                         <span className="text-2xl">{child.avatar}</span>
                         <div>
                           <p className="font-semibold text-foreground">{child.name}</p>
-                          <p className="text-xs text-muted-foreground">{child.birthDateConfirmed ? `Age ${child.age}` : "Date of birth needs confirmation"}{child.diagnosis ? ` · ${child.diagnosis}` : ""}</p>
+                          <p className="text-xs text-muted-foreground">{child.birthDateConfirmed ? `${copy.age} ${child.age}` : copy.dobNeedsConfirmation}{child.diagnosis ? ` · ${child.diagnosis}` : ""}</p>
                         </div>
                       </div>
                       <button
