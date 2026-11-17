@@ -6,6 +6,7 @@ import { useCatalog } from "@/lib/customCatalog";
 import { motion, AnimatePresence } from "framer-motion";
 import { buildMonthlyPlan, getPersonalizationSummary } from "@/lib/personalization";
 import { getGameSkillDomains } from "@/lib/skills";
+import { filterCatalogGames } from "@/lib/catalogFilters";
 
 const categories = Object.entries(categoryMeta) as [GameCategory, typeof categoryMeta[GameCategory]][];
 type CatalogPathway = "recommended" | "goal-based" | "recent-success" | "needs-generalization" | "all";
@@ -87,24 +88,18 @@ export default function AssignHomework() {
     }
   }, [activeGoalDomains, availableGames, catalogPathway, personalization]);
 
-  const filteredGames = useMemo(() => {
-    const source = filterCategory === "all"
-      ? pathwayGames
-      : pathwayGames.filter((game) => game.category === filterCategory);
-
-    const fallback = source.length > 0 ? source : availableGames;
-    return [...fallback].sort(
-      (left, right) => personalizedOrder.indexOf(left.id) - personalizedOrder.indexOf(right.id)
-    );
-  }, [availableGames, filterCategory, pathwayGames, personalizedOrder]);
+  const filteredGames = useMemo(
+    () => filterCatalogGames(pathwayGames, filterCategory, personalizedOrder),
+    [filterCategory, pathwayGames, personalizedOrder]
+  );
 
   const categoryCounts = useMemo(
     () =>
       categories.reduce<Record<string, number>>((counts, [key]) => {
-        counts[key] = availableGames.filter((game) => game.category === key).length;
+        counts[key] = pathwayGames.filter((game) => game.category === key).length;
         return counts;
       }, {}),
-    [availableGames]
+    [pathwayGames]
   );
 
   useEffect(() => {
@@ -562,16 +557,34 @@ export default function AssignHomework() {
               })}
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-border bg-card/60 p-6 text-center">
-              <p className="mb-2 font-display text-lg font-bold text-foreground">{t("No games available in this view", "Nuk ka lojëra të disponueshme në këtë pamje")}</p>
-              <p className="mb-4 text-sm text-muted-foreground">
-                {mode === "shared" ? "Try Solo mode to see more independent learning activities." : "Switch categories to browse more activities."}
+            <div className="rounded-2xl border border-dashed border-border bg-card/60 p-6 text-center" role="status">
+              <p className="mb-2 font-display text-lg font-bold text-foreground">
+                {mode === "shared" && availableGames.length === 0
+                  ? t("No shared games available", "Nuk ka lojëra të përbashkëta")
+                  : t("No games match these filters", "Nuk ka lojëra që përputhen me filtrat")}
               </p>
-              {mode === "shared" ? (
-                <button onClick={() => setMode("single")} className="touch-target rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
-                  Switch to Solo
-                </button>
-              ) : null}
+              <p className="mb-4 text-sm text-muted-foreground">
+                {mode === "shared" && availableGames.length === 0
+                  ? t("Switch to Solo to browse independent activities.", "Kalo në Solo për t'i parë aktivitetet individuale.")
+                  : t("Try another category or browse all games.", "Provo një kategori tjetër ose shiko të gjitha lojërat.")}
+              </p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {mode === "shared" && availableGames.length === 0 ? (
+                  <button type="button" onClick={() => setMode("single")} className="touch-target rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+                    {t("Switch to Solo", "Kalo në Solo")}
+                  </button>
+                ) : null}
+                {filterCategory !== "all" ? (
+                  <button type="button" onClick={() => setFilterCategory("all")} className="touch-target rounded-xl bg-muted px-4 py-2 text-sm font-semibold text-foreground">
+                    {t("Clear category", "Pastro kategorinë")}
+                  </button>
+                ) : null}
+                {catalogPathway !== "all" ? (
+                  <button type="button" onClick={() => { setCatalogPathway("all"); setFilterCategory("all"); }} className="touch-target rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+                    {t("Show all games", "Shfaq të gjitha lojërat")}
+                  </button>
+                ) : null}
+              </div>
             </div>
           )}
         </div>
