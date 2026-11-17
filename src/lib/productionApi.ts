@@ -434,6 +434,13 @@ export const productionApi = {
     return request<void>(`/api/assignments/${assignmentId}/games/${gameId}`, { method: "DELETE" });
   },
 
+  listSessionObservations(resultId: string) { return request<{observations: unknown[]}>(`/api/observations?resultId=${encodeURIComponent(resultId)}`); },
+  createSessionObservation(payload: {assignmentId:string;resultId:string;category:"imitation"|"visual_attention"|"repetitive_movement";offsetSeconds:number;observation:string}) {
+    return request<{id:string}>("/api/observations",{method:"POST",body:JSON.stringify(payload)});
+  },
+  reviewSessionObservation(id:string,decision:"confirmed"|"dismissed") {
+    return request<{id:string;reviewStatus:"confirmed"|"dismissed"}>(`/api/observations/${id}/review`,{method:"PATCH",body:JSON.stringify({decision})});
+  },
   listAuditLog() {
     return request<{ auditLog: unknown[] }>("/api/audit");
   },
