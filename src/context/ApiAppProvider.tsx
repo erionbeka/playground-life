@@ -1073,7 +1073,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       {clinicDataStale && (role === "admin" || role === "therapist") ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-foreground">
           <span>Clinic data could not refresh. Some information may be out of date.</span>
-          <button type="button" onClick={() => void refreshClinicData()} className="rounded-md border border-current/20 px-3 py-1 font-semibold">
+          <button type="button" onClick={() => void (async () => { await refreshClinicData(); await refreshArchivedChildren(); })()} className="rounded-md border border-current/20 px-3 py-1 font-semibold">
             Retry refresh
           </button>
         </div>
