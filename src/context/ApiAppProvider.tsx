@@ -82,16 +82,18 @@ function mapChild(row: Record<string, unknown>): Child {
   const profile = asRecord(row.personalization_profile || row.personalizationProfile);
   const settings = asRecord(row.progression_settings || row.progressionSettings);
   const skillProfile = asRecord(row.skill_profile || row.skillProfile);
-  const birthDate = row.birth_date || row.birthDate;
-  const age = typeof birthDate === "string" && birthDate
-    ? Math.max(0, new Date().getFullYear() - new Date(birthDate).getFullYear())
-    : 0;
+  const rawBirthDate = row.birth_date || row.birthDate;
+  const birthDate = typeof rawBirthDate === "string" ? rawBirthDate.slice(0, 10) : "";
+  const birthDateConfirmed = row.birth_date_confirmed === true || row.birthDateConfirmed === true;
+  const age = birthDate ? ageFromBirthDate(birthDate) : 0;
 
   return {
     id: String(row.id),
     name: String(row.display_name || row.displayName || row.first_name || row.firstName || "Child"),
     avatar: String(row.avatar || "kid"),
     age,
+    birthDate,
+    birthDateConfirmed,
     notes: String(row.notes || ""),
     diagnosis: row.diagnosis ? String(row.diagnosis) : undefined,
     familyMembers: [],
@@ -113,9 +115,13 @@ function mapChild(row: Record<string, unknown>): Child {
   };
 }
 
-function birthDateForAge(age: unknown): string | undefined {
-  if (typeof age !== "number" || Number.isNaN(age)) return undefined;
-  return `${new Date().getFullYear() - age}-01-01`;
+function ageFromBirthDate(value: string): number {
+  const [year, month, day] = value.split("-").map(Number);
+  if (!year || !month || !day) return 0;
+  const today = new Date();
+  let age = today.getFullYear() - year;
+  if (today.getMonth() + 1 < month || (today.getMonth() + 1 === month && today.getDate() < day)) age -= 1;
+  return Math.max(0, age);
 }
 
 // eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
@@ -836,7 +842,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
         firstName: child.name,
         displayName: child.name,
         avatar: child.avatar,
-        birthDate: birthDateForAge(child.age),
+        birthDate: child.birthDate,
         diagnosis: child.diagnosis,
         notes: child.notes,
         personalizationProfile: child.personalizationProfile,
@@ -873,7 +879,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
         firstName: updates.name,
         displayName: updates.name,
         avatar: updates.avatar,
-        birthDate: birthDateForAge(updates.age),
+        birthDate: updates.birthDate,
         diagnosis: updates.diagnosis,
         notes: updates.notes,
         personalizationProfile: updates.personalizationProfile,
