@@ -69,8 +69,8 @@ function AgePersistenceProbe() {
     if (started.current) return;
     started.current = true;
     (signInTherapist("therapist@playgroundlife.app", "therapist123") as Promise<boolean>).then(async () => {
-      await updateChild("child-1", { age: 9 } as never);
-      await addChild({ name: "New Kid", avatar: "kid", age: 4 } as never);
+      await updateChild("child-1", { age: 9, birthDate: `${new Date().getUTCFullYear() - 9}-05-15` } as never);
+      await addChild({ name: "New Kid", avatar: "kid", age: 4, birthDate: `${new Date().getUTCFullYear() - 4}-05-15` } as never);
       setStatus("done");
     });
   }, [signInTherapist, updateChild, addChild]);
@@ -127,14 +127,13 @@ describe("ApiAppProvider sign-in catalog hydration", () => {
   });
 
   it("persists a child's age as birthDate on update and create", async () => {
-    const year = new Date().getFullYear();
     render(
       <ApiAppProvider>
         <AgePersistenceProbe />
       </ApiAppProvider>
     );
     await waitFor(() => expect(productionApi.updateChild).toHaveBeenCalled());
-    expect(productionApi.updateChild).toHaveBeenCalledWith("child-1", expect.objectContaining({ birthDate: `${year - 9}-01-01` }));
-    expect(productionApi.createChild).toHaveBeenCalledWith(expect.objectContaining({ birthDate: `${year - 4}-01-01` }));
+    expect(productionApi.updateChild).toHaveBeenCalledWith("child-1", expect.objectContaining({ birthDate: `${new Date().getUTCFullYear() - 9}-05-15` }));
+    expect(productionApi.createChild).toHaveBeenCalledWith(expect.objectContaining({ birthDate: `${new Date().getUTCFullYear() - 4}-05-15` }));
   });
 });

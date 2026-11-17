@@ -104,6 +104,7 @@ describe("admin writes report failures instead of failing silently", () => {
 
     const nameInput = (await screen.findByPlaceholderText("Child's name")) as HTMLInputElement;
     fireEvent.change(nameInput, { target: { value: "Robin" } });
+    fireEvent.change(screen.getByLabelText(/Date of birth/i), { target: { value: "2019-05-15" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Save Child" }));
 

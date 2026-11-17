@@ -82,16 +82,18 @@ function mapChild(row: Record<string, unknown>): Child {
   const profile = asRecord(row.personalization_profile || row.personalizationProfile);
   const settings = asRecord(row.progression_settings || row.progressionSettings);
   const skillProfile = asRecord(row.skill_profile || row.skillProfile);
-  const birthDate = row.birth_date || row.birthDate;
-  const age = typeof birthDate === "string" && birthDate
-    ? Math.max(0, new Date().getFullYear() - new Date(birthDate).getFullYear())
-    : 0;
+  const rawBirthDate = row.birth_date || row.birthDate;
+  const birthDate = typeof rawBirthDate === "string" ? rawBirthDate.slice(0, 10) : "";
+  const birthDateConfirmed = row.birth_date_confirmed === true || row.birthDateConfirmed === true;
+  const age = birthDate ? ageFromBirthDate(birthDate) : 0;
 
   return {
     id: String(row.id),
     name: String(row.display_name || row.displayName || row.first_name || row.firstName || "Child"),
     avatar: String(row.avatar || "kid"),
     age,
+    birthDate,
+    birthDateConfirmed,
     notes: String(row.notes || ""),
     diagnosis: row.diagnosis ? String(row.diagnosis) : undefined,
     familyMembers: [],
@@ -113,9 +115,13 @@ function mapChild(row: Record<string, unknown>): Child {
   };
 }
 
-function birthDateForAge(age: unknown): string | undefined {
-  if (typeof age !== "number" || Number.isNaN(age)) return undefined;
-  return `${new Date().getFullYear() - age}-01-01`;
+function ageFromBirthDate(value: string): number {
+  const [year, month, day] = value.split("-").map(Number);
+  if (!year || !month || !day) return 0;
+  const today = new Date();
+  let age = today.getUTCFullYear() - year;
+  if (today.getUTCMonth() + 1 < month || (today.getUTCMonth() + 1 === month && today.getUTCDate() < day)) age -= 1;
+  return Math.max(0, age);
 }
 
 // eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
@@ -314,6 +320,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
   const [currentAssignment, setCurrentAssignment] = useState<HomeworkAssignment | null>(null);
   const [staffUsers, setStaffUsers] = useState<AdminUser[]>([]);
   const [therapistStaffUsers, setTherapistStaffUsers] = useState<TherapistUser[]>([]);
+  const [clinicDataStale, setClinicDataStale] = useState(false);
 
   const refreshClinicData = useCallback(async () => {
     const [childResult, assignmentResult, familyResult, goalResult] = await Promise.allSettled([
@@ -330,7 +337,10 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       assignmentResult.status !== "fulfilled" ||
       familyResult.status !== "fulfilled" ||
       goalResult.status !== "fulfilled"
-    ) return;
+    ) {
+      setClinicDataStale(true);
+      return;
+    }
 
     const childResponse = childResult.value;
     const assignmentResponse = assignmentResult.value;
@@ -353,9 +363,11 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       })
     );
     setAssignments(assignmentResponse.assignments.map((entry) => mapAssignment(entry as Record<string, unknown>)));
+    setClinicDataStale(false);
   }, []);
 
   const refreshArchivedChildren = useCallback(async () => {
+    try {
     const [childResponse, familyResponse, goalResponse] = await Promise.all([
       productionApi.listArchivedChildren(),
       productionApi.listFamilyLinks(),
@@ -381,6 +393,9 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       });
 
     setArchivedChildren(archived);
+    } catch {
+      setClinicDataStale(true);
+    }
   }, []);
 
   const refreshAudit = useCallback(async () => {
@@ -836,7 +851,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
         firstName: child.name,
         displayName: child.name,
         avatar: child.avatar,
-        birthDate: birthDateForAge(child.age),
+        birthDate: child.birthDate || "",
         diagnosis: child.diagnosis,
         notes: child.notes,
         personalizationProfile: child.personalizationProfile,
@@ -873,7 +888,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
         firstName: updates.name,
         displayName: updates.name,
         avatar: updates.avatar,
-        birthDate: birthDateForAge(updates.age),
+        birthDate: updates.birthDate,
         diagnosis: updates.diagnosis,
         notes: updates.notes,
         personalizationProfile: updates.personalizationProfile,
@@ -1053,5 +1068,17 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     auditLog,
   }), [assignments, archivedChildren, auditLog, children, currentAssignment, refreshArchivedChildren, refreshAudit, refreshClinicData, refreshStaff, retrySessionRestore, role, selectedChildId, session, sessionRestoreStatus, signIn, signInFamily, staffUsers, therapistStaffUsers]);
 
-  return <AppContext.Provider value={value}>{childrenNodes}</AppContext.Provider>;
+  return (
+    <AppContext.Provider value={value}>
+      {clinicDataStale && (role === "admin" || role === "therapist") ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-foreground">
+          <span>Clinic data could not refresh. Some information may be out of date.</span>
+          <button type="button" onClick={() => void (async () => { await refreshClinicData(); await refreshArchivedChildren(); })()} className="rounded-md border border-current/20 px-3 py-1 font-semibold">
+            Retry refresh
+          </button>
+        </div>
+      ) : null}
+      {childrenNodes}
+    </AppContext.Provider>
+  );
 }

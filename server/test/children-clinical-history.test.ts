@@ -94,6 +94,8 @@ describe("clinical rating assessment history", () => {
 
     expect(response.status).toBe(201);
     const insert = mocks.transactionQueryMock.mock.calls[0];
+    expect(String(insert[0])).toMatch(/birth_date_confirmed/i);
+    expect(insert[1][4]).toBe(`${new Date().getUTCFullYear() - 6}-01-01`);
     const savedProfile = JSON.parse(insert[1][7] as string);
     expect(savedProfile.clinicalRatings).toEqual(baseline);
     expect(savedProfile.clinicalRatingHistory).toEqual([]);
@@ -105,6 +107,20 @@ describe("clinical rating assessment history", () => {
       expect.objectContaining({ clinicalBaselineRecorded: false }),
       expect.anything()
     );
+  });
+
+  it("rejects impossible and out-of-range birth dates before writing", async () => {
+    currentRole = "admin";
+    const invalidDates = ["2020-02-30", "2025-11-18"];
+    for (const birthDate of invalidDates) {
+      const response = await request(app).post("/api/children").send({
+        firstName: "Robin",
+        displayName: "Robin",
+        birthDate,
+      });
+      expect(response.status).toBe(400);
+    }
+    expect(mocks.transactionQueryMock).not.toHaveBeenCalled();
   });
 
   it("records a dated, attributed baseline through the explicit assessment endpoint", async () => {

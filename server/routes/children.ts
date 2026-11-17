@@ -65,7 +65,7 @@ const childUpdateSchema = z.object({
 router.get("/", requireAuth, requireRole("admin", "therapist", "parent"), async (req, res) => {
   if (req.user?.role === "parent") {
     const result = await query(
-      `SELECT children.id, children.first_name, children.display_name, children.avatar, children.birth_date, children.diagnosis, children.notes, children.personalization_profile, children.skill_profile, children.progression_settings, children.created_at, children.updated_at
+      `SELECT children.id, children.first_name, children.display_name, children.avatar, children.birth_date, children.birth_date_confirmed, children.diagnosis, children.notes, children.personalization_profile, children.skill_profile, children.progression_settings, children.created_at, children.updated_at
        FROM children
        INNER JOIN family_child_links
          ON family_child_links.child_id = children.id
@@ -84,7 +84,7 @@ router.get("/", requireAuth, requireRole("admin", "therapist", "parent"), async 
   }
 
   const result = await query(
-    `SELECT id, first_name, display_name, avatar, birth_date, diagnosis, notes, personalization_profile, skill_profile, progression_settings, created_at, updated_at, archived_at
+    `SELECT id, first_name, display_name, avatar, birth_date, birth_date_confirmed, diagnosis, notes, personalization_profile, skill_profile, progression_settings, created_at, updated_at, archived_at
      FROM children
      WHERE clinic_id = $1
        AND ($2::boolean OR archived_at IS NULL)
@@ -116,8 +116,8 @@ router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
 
   const childId = await withTransaction(async (client) => {
     const result = await client.query<{ id: string }>(
-      `INSERT INTO children (clinic_id, first_name, display_name, avatar, birth_date, diagnosis, notes, personalization_profile, skill_profile, progression_settings)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      `INSERT INTO children (clinic_id, first_name, display_name, avatar, birth_date, diagnosis, notes, personalization_profile, skill_profile, progression_settings, birth_date_confirmed)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, TRUE)
        RETURNING id`,
       [
         req.user?.clinicId,
@@ -237,6 +237,7 @@ router.patch("/:id", requireAuth, requireRole("admin", "therapist"), async (req,
          display_name = COALESCE($2, display_name),
          avatar = COALESCE($3, avatar),
          birth_date = COALESCE($4, birth_date),
+         birth_date_confirmed = CASE WHEN $4 IS NOT NULL THEN TRUE ELSE birth_date_confirmed END,
          diagnosis = COALESCE($5, diagnosis),
          notes = COALESCE($6, notes),
          personalization_profile = COALESCE($7, personalization_profile),
