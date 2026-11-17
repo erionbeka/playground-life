@@ -5,6 +5,7 @@ import { getCatalogGameById, useCatalog } from "@/lib/customCatalog";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, LineChart, Line, Legend } from "recharts";
 import { analyzeMonthlyPlanWeekOutcome, getAcceptedGameResults } from "@/lib/personalization";
 import ReviewBook from "./ReviewBook";
+import { getNeedsAttentionAssignments, getPendingApprovalAssignments } from "@/lib/therapistQueues";
 
 const domainLabels: Record<SkillDomain, string> = {
   social: "Social",
@@ -59,13 +60,7 @@ export default function HomeworkReview() {
 
   const allResults = useMemo(() => filteredAssignments.flatMap(getAcceptedGameResults), [filteredAssignments]);
   const pendingApprovalAssignments = useMemo(
-    () => filteredAssignments
-      .filter((assignment) => assignment.therapistApproval === "pending")
-      .sort((a, b) => {
-        const aTime = Date.parse(a.createdAt);
-        const bTime = Date.parse(b.createdAt);
-        return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
-      }),
+    () => getPendingApprovalAssignments(filteredAssignments),
     [filteredAssignments]
   );
   const pendingResults = useMemo(
@@ -77,26 +72,7 @@ export default function HomeworkReview() {
     [filteredAssignments]
   );
   const needsAttentionAssignments = useMemo(
-    () => filteredAssignments
-      .filter((assignment) =>
-        assignment.therapistApproval === "pending" ||
-        assignment.status === "in-progress" ||
-        assignment.results.some((result) =>
-          ["pending", "legacy_unreviewed", "correction_requested"].includes(result.reviewStatus || "legacy_unreviewed")
-        )
-      )
-      .sort((a, b) => {
-        const priority = (assignment: (typeof filteredAssignments)[number]) =>
-          assignment.therapistApproval === "pending" ? 0
-            : assignment.results.some((result) =>
-                ["pending", "legacy_unreviewed", "correction_requested"].includes(result.reviewStatus || "legacy_unreviewed")
-              ) ? 1 : 2;
-        const priorityDifference = priority(a) - priority(b);
-        if (priorityDifference !== 0) return priorityDifference;
-        const aTime = Date.parse(a.createdAt);
-        const bTime = Date.parse(b.createdAt);
-        return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
-      }),
+    () => getNeedsAttentionAssignments(filteredAssignments),
     [filteredAssignments]
   );
   // Keep session history available in Quick Review as well as Detailed Review.
