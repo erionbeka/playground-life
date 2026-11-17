@@ -38,6 +38,8 @@ export default function HomeworkReview() {
   const [reviewRationales, setReviewRationales] = useState<Record<string, string>>({});
   const [reviewingResultId, setReviewingResultId] = useState<string | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
+  const [approvingAssignmentId, setApprovingAssignmentId] = useState<string | null>(null);
+  const [approvalError, setApprovalError] = useState<string | null>(null);
 
   const getChild = useCallback((id: string) => children.find((entry) => entry.id === id), [children]);
   const selectedChildren = useMemo(
@@ -55,13 +57,45 @@ export default function HomeworkReview() {
     [assignments, filterType, selectedChildId]
   );
 
-  const allResults = useMemo(() => filteredAssignments.flatMap(getAcceptedGameResults), [filteredAssignments]);
+  const pendingApprovalAssignments = useMemo(
+    () => filteredAssignments
+      .filter((assignment) => assignment.therapistApproval === "pending")
+      .sort((a, b) => {
+        const aTime = Date.parse(a.createdAt);
+        const bTime = Date.parse(b.createdAt);
+        return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
+      }),
+    [filteredAssignments]
+  );
   const pendingResults = useMemo(
     () => filteredAssignments.flatMap((assignment) =>
       assignment.results
         .filter((result) => ["pending", "legacy_unreviewed", "correction_requested"].includes(result.reviewStatus || "legacy_unreviewed"))
         .map((result) => ({ assignment, result }))
     ),
+    [filteredAssignments]
+  );
+  const needsAttentionAssignments = useMemo(
+    () => filteredAssignments
+      .filter((assignment) =>
+        assignment.therapistApproval === "pending" ||
+        assignment.status === "in-progress" ||
+        assignment.results.some((result) =>
+          ["pending", "legacy_unreviewed", "correction_requested"].includes(result.reviewStatus || "legacy_unreviewed")
+        )
+      )
+      .sort((a, b) => {
+        const priority = (assignment: (typeof filteredAssignments)[number]) =>
+          assignment.therapistApproval === "pending" ? 0
+            : assignment.results.some((result) =>
+                ["pending", "legacy_unreviewed", "correction_requested"].includes(result.reviewStatus || "legacy_unreviewed")
+              ) ? 1 : 2;
+        const priorityDifference = priority(a) - priority(b);
+        if (priorityDifference !== 0) return priorityDifference;
+        const aTime = Date.parse(a.createdAt);
+        const bTime = Date.parse(b.createdAt);
+        return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
+      }),
     [filteredAssignments]
   );
   // Keep session history available in Quick Review as well as Detailed Review.
@@ -222,6 +256,19 @@ export default function HomeworkReview() {
     [filteredAssignments]
   );
 
+  const handleApproval = async (assignmentId: string, approval: "approved" | "adjusted", difficulty?: (typeof assignments)[number]["difficulty"]) => {
+    if (approvingAssignmentId) return;
+    setApprovingAssignmentId(assignmentId);
+    setApprovalError(null);
+    try {
+      await approveAssignment(assignmentId, approval, difficulty);
+    } catch (error) {
+      setApprovalError(error instanceof Error ? error.message : t("Could not save the approval.", "Miratimi nuk u ruajt."));
+    } finally {
+      setApprovingAssignmentId(null);
+    }
+  };
+
   const handleResultReview = async (
     assignmentId: string,
     resultId: string,
@@ -354,7 +401,10 @@ export default function HomeworkReview() {
             <div className="rounded-xl bg-muted p-4">
               <h3 className="mb-3 font-display font-semibold text-foreground">{t("Needs Attention", "Kërkon vëmendje")}</h3>
               <div className="space-y-3">
-                {filteredAssignments.slice(0, 5).map((assignment) => {
+                {needsAttentionAssignments.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{t("Nothing currently needs attention.", "Asgjë nuk kërkon vëmendje për momentin.")}</p>
+                ) : null}
+                {needsAttentionAssignments.slice(0, 5).map((assignment) => {
                   const child = getChild(assignment.childId);
                   const review = assignment.monthlyPlan ? analyzeMonthlyPlanWeekOutcome(assignment) : null;
                   return (
@@ -380,7 +430,7 @@ export default function HomeworkReview() {
             <div className="rounded-xl bg-muted p-4">
               <h3 className="mb-3 font-display font-semibold text-foreground">{t("Quick Snapshot", "Përmbledhje e shpejtë")}</h3>
               <div className="space-y-3 text-sm text-muted-foreground">
-                <p>{filteredAssignments.filter((assignment) => assignment.therapistApproval === "pending").length} assignments still need therapist review.</p>
+                <p>{pendingApprovalAssignments.length} assignments still need therapist review.</p>
                 <p>{goalProgressData.filter((goal) => goal.status === "achieved").length} of {goalProgressData.length} visible goals are achieved.</p>
                 <p>{skillDomainData.slice(0, 3).map((entry) => `${entry.domain} ${entry.value}%`).join(" · ")}</p>
                 <p>{monthlyPlanReviews.filter(({ review }) => review?.recommendation === "step-back").length} monthly-plan weeks are signaling a step back.</p>
@@ -457,25 +507,29 @@ export default function HomeworkReview() {
       </section>
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
         <div className="rounded-xl bg-muted p-4">
-          <h3 className="mb-3 font-display font-semibold text-foreground">{t("Approval Workflow", "Procesi i miratimit")}</h3>
-          <div className="space-y-3">
-            {filteredAssignments.slice(0, 5).map((assignment) => (
+          <h3 className="mb-1 font-display font-semibold text-foreground">{t("Pending Approvals", "Miratimet në pritje")} · {pendingApprovalAssignments.length}</h3>
+          {approvalError ? <p role="alert" className="mb-3 text-sm text-destructive">{approvalError}</p> : null}
+          <div className="max-h-[520px] space-y-3 overflow-y-auto pr-1">
+            {pendingApprovalAssignments.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("No assignments are waiting for approval.", "Nuk ka caktime në pritje të miratimit.")}</p>
+            ) : null}
+            {pendingApprovalAssignments.map((assignment) => (
               <div key={assignment.id} className="rounded-xl border border-border bg-card p-3">
                 <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="text-sm font-semibold text-foreground">{getChild(assignment.childId)?.name} · {assignment.type}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {assignment.therapistApproval} · {assignment.difficulty} · {assignment.skillFocus.map((domain) => domain.replace("-", " ")).join(", ")}
+                      {assignment.difficulty} · {assignment.skillFocus.map((domain) => domain.replace("-", " ")).join(", ")}
                     </p>
                   </div>
-                  {assignment.therapistApproval === "pending" ? (
-                    <div className="flex gap-2">
-                      <button onClick={() => approveAssignment(assignment.id, "approved")} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">{t("Approve", "Mirato")}</button>
-                      <button onClick={() => approveAssignment(assignment.id, "adjusted", assignment.difficulty === "hard" ? "medium" : "hard")} className="rounded-lg bg-muted px-3 py-1.5 text-xs font-semibold text-foreground">{t("Adjust", "Përshtat")}</button>
-                    </div>
-                  ) : (
-                    <span className="text-xs font-semibold text-primary">{assignment.approvedBy || "therapist"}</span>
-                  )}
+                  <div className="flex gap-2">
+                    <button type="button" disabled={approvingAssignmentId !== null} onClick={() => void handleApproval(assignment.id, "approved")} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50">
+                      {approvingAssignmentId === assignment.id ? t("Saving…", "Duke ruajtur…") : t("Approve", "Mirato")}
+                    </button>
+                    <button type="button" disabled={approvingAssignmentId !== null} onClick={() => void handleApproval(assignment.id, "adjusted", assignment.difficulty === "hard" ? "medium" : "hard")} className="rounded-lg bg-muted px-3 py-1.5 text-xs font-semibold text-foreground disabled:opacity-50">
+                      {t("Adjust", "Përshtat")}
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -485,7 +539,7 @@ export default function HomeworkReview() {
         <div className="rounded-xl bg-muted p-4">
           <h3 className="mb-3 font-display font-semibold text-foreground">{t("Therapist Review Snapshot", "Përmbledhje e shqyrtimit nga terapisti")}</h3>
           <div className="space-y-3 text-sm text-muted-foreground">
-            <p>{filteredAssignments.filter((assignment) => assignment.therapistApproval === "pending").length} assignments still need therapist review before progression.</p>
+            <p>{pendingApprovalAssignments.length} assignments still need therapist review before progression.</p>
             <p>{goalProgressData.filter((goal) => goal.status === "achieved").length} of {goalProgressData.length} visible goals are currently achieved.</p>
             <p>{skillDomainData.slice(0, 3).map((entry) => `${entry.domain} ${entry.value}%`).join(" · ")}</p>
           </div>
