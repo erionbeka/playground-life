@@ -142,7 +142,7 @@ describe("session plan before launch", () => {
     await advance(300);
 
     // Game engine should be rendering (Magic Bubbles shows bubble buttons)
-    expect(screen.getByText(/bubble/i)).toBeTruthy();
+    expect(screen.getByText(/^Catch 10 bubbles$/i)).toBeTruthy();
     expect(screen.queryByText("Start")).not.toBeInTheDocument();
   });
 });
