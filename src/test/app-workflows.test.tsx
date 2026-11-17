@@ -444,6 +444,7 @@ describe("app workflows", () => {
 
     fireEvent.click(screen.getByText("+ Add Child"));
     fireEvent.change(screen.getByPlaceholderText("Child's name"), { target: { value: "Zoe" } });
+    fireEvent.change(screen.getByLabelText(/Date of birth/i), { target: { value: `${new Date().getUTCFullYear() - 7}-05-15` } });
     fireEvent.click(screen.getByText("Save Child"));
     await screen.findByText("Zoe");
 

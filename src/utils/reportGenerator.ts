@@ -16,7 +16,7 @@ interface ReportData {
     avgPrompts: string | null;
     avgEmotionReg: number | null;
     avgComm: number | null;
-    totalFrustration: number;
+    totalFrustration: number | null;
     avgIndependence: number | null;
     totalPlayTime: number;
   };
@@ -78,8 +78,11 @@ export function generateReport(data: ReportData) {
   const metricRows: [string, string, string][] = [
     ["Metric", "Recorded value", "Context"],
     ["Activity score", data.allResults.some((result) => getCatalogGameById(result.gameId)?.engine !== "choice-request") ? `${data.metrics.avgScore}/100` : "Not available", "Exploratory AAC request choices are excluded; activity scores are not developmental measures"],
-    ["Recorded frustration events", `${data.metrics.totalFrustration} total`, "Event count only; review the session context"],
   ];
+
+  if (data.metrics.totalFrustration != null) {
+    metricRows.push(["Recorded frustration events", `${data.metrics.totalFrustration} total`, "Event count only; review the session context"]);
+  }
 
   if (data.metrics.avgAttention != null) metricRows.push(["Attention metric", `${data.metrics.avgAttention}/10`, "App-recorded value; depends on activity and instrumentation"]);
   if (data.metrics.avgPrompts != null) metricRows.push(["Prompts recorded", `${data.metrics.avgPrompts} average`, "Compare only when prompt definitions and activity are consistent"]);

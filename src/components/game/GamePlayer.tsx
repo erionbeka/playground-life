@@ -11,15 +11,12 @@ import CelebrationOverlay from "./CelebrationOverlay";
 import BreathingOverlay from "./BreathingOverlay";
 import SensoryControls from "./SensoryControls";
 import RealWorldExtension from "./RealWorldExtension";
-import ResponseModes from "./ResponseModes";
 import { useGameAudio } from "./useGameAudio";
 import { getChildReadinessState } from "@/lib/personalization";
 import { applyResultToRewardState } from "@/lib/rewards";
 import CoreWordBar from "@/components/aac/CoreWordBar";
-import { ResponseMode } from "@/lib/responseModes";
 import InputModeProvider from "@/components/input/InputModeProvider";
 import { useTargetRegion } from "@/components/input/context";
-import { getGameAlignment } from "@/lib/alignment";
 
 interface Props {
   gameId: string;
@@ -31,12 +28,11 @@ interface Props {
 export default function GamePlayer({ gameId, assignment, onComplete, onExit }: Props) {
   const { completeGame, children, assignments, recordChildEvent, saveChildRewards, getChildRewards } = useApp();
   const { lang } = useLanguage();
-  const copy = lang === "sq" ? { notFound: "Loja nuk u gjet", yourPlan: "Plani yt", approxLength: "Kohëzgjatja", supportLevel: "Niveli i mbështetjes", extraHelp: "Ndihmë shtesë", success: "Si duket suksesi", pause: "Si të ndalosh ose të bësh pushim", caregiver: "Familjari", grownUp: "Një i rritur luan së bashku me fëmijën.", optOut: "Nuk dua të vazhdoj", back: "Kthehu", start: "Fillo", exit: "Dil", leaveGame: "Të dalim nga loja?", notSaved: "Kjo rundë nuk do të ruhet, dhe kjo është në rregull.", keepPlaying: "Vazhdo lojën", leaveNow: "Dil tani", retry: "Provo përsëri ruajtjen", unsaved: "Aktiviteti ende nuk është konfirmuar si i ruajtur.", connection: "Të dhënat e aktivitetit janë ende këtu. Kontrollo lidhjen dhe provo përsëri." } : { notFound: "Game not found", yourPlan: "Your plan", approxLength: "Approximate length", supportLevel: "Support level", extraHelp: "Extra help", success: "What success looks like", pause: "How to pause or stop", caregiver: "Caregiver", grownUp: "A grown-up plays alongside your child.", whatYouDo: "What you will do", about: "about", responseModes: "Answer any way that works — tap, point, spoken word, choose a symbol, use a switch, or dwell.", optOut: "Opt out", back: "Back", start: "Start", exit: "Exit", leaveGame: "Leave this game?", notSaved: "This round will not be saved, and that is okay.", keepPlaying: "Keep playing", leaveNow: "Leave now", retry: "Retry saving", unsaved: "This activity has not been confirmed as saved.", connection: "The activity data is still available here. Check the connection, then retry saving." };
+  const copy = lang === "sq" ? { notFound: "Loja nuk u gjet", yourPlan: "Plani yt", approxLength: "Kohëzgjatja", supportLevel: "Niveli i mbështetjes", extraHelp: "Ndihmë shtesë", success: "Si duket suksesi", pause: "Si të ndalosh ose të bësh pushim", caregiver: "Familjari", grownUp: "Një i rritur luan së bashku me fëmijën.", responseModes: "Mund të përgjigjesh në mënyrën që të përshtatet — me prekje, gjest, fjalë, simbol, ndërprerës ose pritje.", optOut: "Nuk dua të vazhdoj", back: "Kthehu", start: "Fillo", exit: "Dil", leaveGame: "Të dalim nga loja?", notSaved: "Kjo rundë nuk do të ruhet, dhe kjo është në rregull.", keepPlaying: "Vazhdo lojën", leaveNow: "Dil tani", retry: "Provo përsëri ruajtjen", unsaved: "Aktiviteti ende nuk është konfirmuar si i ruajtur.", connection: "Të dhënat e aktivitetit janë ende këtu. Kontrollo lidhjen dhe provo përsëri." } : { notFound: "Game not found", yourPlan: "Your plan", approxLength: "Approximate length", supportLevel: "Support level", extraHelp: "Extra help", success: "What success looks like", pause: "How to pause or stop", caregiver: "Caregiver", grownUp: "A grown-up plays alongside your child.", whatYouDo: "What you will do", about: "about", responseModes: "Answer in any way that works — tap, point, speak, choose a symbol, use a switch, or wait.", optOut: "Opt out", back: "Back", start: "Start", exit: "Exit", leaveGame: "Leave this game?", notSaved: "This round will not be saved, and that is okay.", keepPlaying: "Keep playing", leaveNow: "Leave now", retry: "Retry saving", unsaved: "This activity has not been confirmed as saved.", connection: "The activity data is still available here. Check the connection, then retry saving." };
   useCatalog();
   const sourceGame = getCatalogGameById(gameId);
   const game = sourceGame ? localizeGameConfig(sourceGame, lang) : undefined;
   const [started, setStarted] = useState(false);
-  const alignment = useMemo(() => getGameAlignment(gameId), [gameId]);
   const [startTime] = useState(Date.now());
   const [interactions, setInteractions] = useState(0);
   const [celebrationVisible, setCelebrationVisible] = useState(false);
@@ -127,14 +123,6 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
       setEventPersistenceWarning(true);
     });
   }, [assignment.childId, assignment.id, gameId, recordChildEvent]);
-
-  const handleNonScreenResponse = useCallback(
-    (mode: ResponseMode) => {
-      handleInteraction();
-      recordActivityEvent("response_mode", mode);
-    },
-    [handleInteraction, recordActivityEvent]
-  );
 
   const handleAacLog = useCallback(
     (type: string, detail?: string) => {
@@ -354,21 +342,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
       <div className="game-player-toolbar flex items-center justify-between px-4 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2">
           <span role="img" aria-label={game.name} title={game.name} className="text-xl">{game.emoji}</span>
-          {runtimeGame.learningGoal ? (
-            <p className="hidden text-[10px] text-muted-foreground sm:block">{runtimeGame.learningGoal}</p>
-          ) : null}
-          <div className="hidden lg:flex items-center gap-1.5 ml-2">
-            {alignment.ablls.slice(0, 2).map((area) => (
-              <span key={area} className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full capitalize">
-                ABLLS: {area.replace("-", " ")}
-              </span>
-            ))}
-            {alignment.aac.functions.slice(0, 2).map((fn) => (
-              <span key={fn} className="text-[10px] bg-secondary/20 text-secondary-foreground px-2 py-0.5 rounded-full capitalize">
-                AAC: {fn}
-              </span>
-            ))}
-          </div>
+          <span className="truncate text-sm font-semibold text-foreground">{game.name}</span>
         </div>
         <div className="flex items-center gap-2">
           <SensoryControls onBreathingBreak={openBreathing} />
@@ -421,7 +395,6 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
           ) : null}
         </AnimatePresence>
 
-        <ResponseModes onResponse={handleNonScreenResponse} className="mx-auto mt-4 w-full max-w-5xl" />
       </div>
 
       {quitVisible ? (

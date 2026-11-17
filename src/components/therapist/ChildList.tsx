@@ -33,7 +33,7 @@ export default function ChildList() {
   const [showForm, setShowForm] = useState(false);
   const [editingChildId, setEditingChildId] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const [age, setAge] = useState("6");
+  const [birthDate, setBirthDate] = useState("");
   const [avatar, setAvatar] = useState("👧");
   const [notes, setNotes] = useState("");
   const [diagnosis, setDiagnosis] = useState("");
@@ -81,7 +81,7 @@ export default function ChildList() {
 
   const resetChildForm = () => {
     setName("");
-    setAge("6");
+    setBirthDate("");
     setAvatar("👧");
     setNotes("");
     setDiagnosis("");
@@ -107,13 +107,20 @@ export default function ChildList() {
   };
 
   const saveChild = async () => {
-    const parsedAge = Number(age);
     if (!name.trim()) {
       toast.error("Enter the child's name.");
       return;
     }
-    if (!Number.isInteger(parsedAge) || parsedAge < 2 || parsedAge > 18) {
-      toast.error("Enter an age from 2 to 18.");
+    const parsedBirthDate = new Date(`${birthDate}T00:00:00.000Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || !Number.isFinite(parsedBirthDate.getTime()) || parsedBirthDate.toISOString().slice(0, 10) !== birthDate) {
+      toast.error("Enter a valid date of birth.");
+      return;
+    }
+    const today = new Date();
+    let parsedAge = today.getUTCFullYear() - parsedBirthDate.getUTCFullYear();
+    if (today.getUTCMonth() < parsedBirthDate.getUTCMonth() || (today.getUTCMonth() === parsedBirthDate.getUTCMonth() && today.getUTCDate() < parsedBirthDate.getUTCDate())) parsedAge -= 1;
+    if (parsedAge < 2 || parsedAge > 18) {
+      toast.error("Child must be between 2 and 18 years old.");
       return;
     }
     const existingChild = editingChildId ? children.find((child) => child.id === editingChildId) : undefined;
@@ -131,6 +138,8 @@ export default function ChildList() {
     const payload: Omit<Child, "id"> = {
       name: name.trim(),
       age: parsedAge,
+      birthDate,
+      birthDateConfirmed: true,
       avatar,
       notes,
       diagnosis,
@@ -197,7 +206,7 @@ export default function ChildList() {
     setConfirmClinicalAssessment(false);
     setShowForm(true);
     setName(child.name);
-    setAge(String(child.age));
+    setBirthDate(child.birthDateConfirmed ? child.birthDate || "" : "");
     setAvatar(child.avatar);
     setNotes(child.notes);
     setDiagnosis(child.diagnosis || "");
@@ -276,21 +285,30 @@ export default function ChildList() {
       toast.error("Complete the date, setting, measure and observation.");
       return;
     }
+    let id: string;
     try {
-      const id = await addGoalEvidence(evidenceGoalId, {
+      id = await addGoalEvidence(evidenceGoalId, {
         evidenceType, observedAt: new Date(observedAt).toISOString(),
         ...(evidenceType === "reviewed_activity" ? { gameResultId: evidenceGameResultId } : {}),
         setting: evidenceSetting.trim(), measure: evidenceMeasure.trim(), summary: evidenceSummary.trim(),
       });
-      setGoalEvidenceRows(await listGoalEvidence(evidenceGoalId));
-      setAchievementEvidenceId(id);
-      setEvidenceSetting("");
-      setEvidenceMeasure("");
-      setEvidenceSummary("");
-      setEvidenceGameResultId("");
-      toast.success("Evidence entry recorded.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Couldn't record goal evidence.");
+      return;
+    }
+
+    // The write is confirmed. A failed list refresh must not tell the therapist
+    // the save failed or encourage a duplicate submission.
+    setAchievementEvidenceId(id);
+    setEvidenceSetting("");
+    setEvidenceMeasure("");
+    setEvidenceSummary("");
+    setEvidenceGameResultId("");
+    try {
+      setGoalEvidenceRows(await listGoalEvidence(evidenceGoalId));
+      toast.success("Evidence entry recorded.");
+    } catch {
+      toast.warning("Evidence was saved, but the list could not refresh. Reopen this goal's evidence to view it.");
     }
   };
 
@@ -320,7 +338,7 @@ export default function ChildList() {
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mb-6 overflow-hidden rounded-xl bg-muted p-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Field label="Name"><input value={name} onChange={(event) => setName(event.target.value)} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground" placeholder="Child's name" /></Field>
-              <Field label="Age"><input type="number" value={age} onChange={(event) => setAge(event.target.value)} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground" min="2" max="18" /></Field>
+              <Field label={t("Date of birth", "Data e lindjes")}><input type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} max={new Date().toISOString().slice(0, 10)} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground" required /></Field>
               <Field label="Diagnosis">
                 <select value={diagnosis} onChange={(event) => setDiagnosis(event.target.value)} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground">
                   <option value="">{t("Select...", "Zgjedh...")}</option>
@@ -459,7 +477,7 @@ export default function ChildList() {
                   <span className="text-4xl">{child.avatar}</span>
                   <div>
                     <h3 className="font-display font-bold text-foreground">{child.name}</h3>
-                    <p className="text-sm text-muted-foreground">Age {child.age}</p>
+                    <p className="text-sm text-muted-foreground">{child.birthDateConfirmed ? `Age ${child.age}` : t("Date of birth needs confirmation", "Duhet konfirmuar data e lindjes")}</p>
                     {child.diagnosis ? <p className="text-xs font-semibold text-primary">{child.diagnosis}</p> : null}
                   </div>
                 </div>
