@@ -35,6 +35,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   const [started, setStarted] = useState(false);
   const [startTime] = useState(Date.now());
   const [interactions, setInteractions] = useState(0);
+  const hasActivityInputRef = useRef(false);
   const [celebrationVisible, setCelebrationVisible] = useState(false);
   const [completionError, setCompletionError] = useState(false);
   const [resultQueued, setResultQueued] = useState(false);
@@ -110,6 +111,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   );
 
   const handleInteraction = useCallback(() => {
+    hasActivityInputRef.current = true;
     playTapSound();
     setInteractions((prev) => prev + 1);
   }, [playTapSound]);
@@ -126,6 +128,9 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
 
   const handleAacLog = useCallback(
     (type: string, detail?: string) => {
+      if (type === "aac_word" || type === "aac_speak") {
+        hasActivityInputRef.current = true;
+      }
       recordActivityEvent(type, detail);
     },
     [recordActivityEvent]
@@ -137,7 +142,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   }, [onComplete, onExit]);
 
   const requestExit = useCallback(() => {
-    if (started && interactions > 0 && !celebrationVisible) {
+    if (started && hasActivityInputRef.current && !celebrationVisible) {
       setQuitVisible(true);
     } else {
       leaveSession();
@@ -145,7 +150,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   }, [interactions, leaveSession, started, celebrationVisible]);
 
   const confirmQuit = useCallback(() => {
-    recordActivityEvent("quit_mid_game", `after ${interactions} interactions`);
+    recordActivityEvent("quit_mid_game", `after ${interactions} game interactions${hasActivityInputRef.current && interactions === 0 ? " with AAC communication" : ""}`);
     leaveSession();
   }, [interactions, leaveSession, recordActivityEvent]);
 
@@ -300,7 +305,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
           </div>
           <div className="flex flex-wrap gap-3 justify-center">
             <button
-              onClick={() => onExit?.()}
+              onClick={leaveSession}
               className="px-5 py-3 border border-border text-muted-foreground rounded-xl font-semibold touch-target"
             >
               Opt out
