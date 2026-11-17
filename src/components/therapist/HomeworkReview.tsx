@@ -57,6 +57,7 @@ export default function HomeworkReview() {
     [assignments, filterType, selectedChildId]
   );
 
+  const allResults = useMemo(() => filteredAssignments.flatMap(getAcceptedGameResults), [filteredAssignments]);
   const pendingApprovalAssignments = useMemo(
     () => filteredAssignments
       .filter((assignment) => assignment.therapistApproval === "pending")
