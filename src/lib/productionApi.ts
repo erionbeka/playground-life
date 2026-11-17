@@ -69,7 +69,7 @@ export interface ApiChildPayload {
   firstName: string;
   displayName: string;
   avatar?: string;
-  birthDate?: string;
+  birthDate: string;
   diagnosis?: string;
   notes?: string;
   personalizationProfile?: Record<string, unknown>;
