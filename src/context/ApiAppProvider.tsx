@@ -851,7 +851,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
         firstName: child.name,
         displayName: child.name,
         avatar: child.avatar,
-        birthDate: child.birthDate,
+        birthDate: child.birthDate || "",
         diagnosis: child.diagnosis,
         notes: child.notes,
         personalizationProfile: child.personalizationProfile,
