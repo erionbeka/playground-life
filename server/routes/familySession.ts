@@ -6,7 +6,7 @@ const router = Router();
 
 router.get("/session", requireAuth, requireRole("parent"), async (req, res) => {
   const children = await query(
-    `SELECT children.id, children.first_name, children.display_name, children.avatar, children.birth_date,
+    `SELECT children.id, children.first_name, children.display_name, children.avatar, children.birth_date, children.birth_date_confirmed,
             children.notes, children.personalization_profile, children.skill_profile, children.progression_settings
      FROM children
      JOIN family_child_links links
