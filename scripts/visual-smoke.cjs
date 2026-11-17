@@ -266,7 +266,7 @@ async function runDesktop(page) {
   await page.screenshot({ path: path.join(outDir, "therapist-detailed-review.png"), fullPage: true });
   const reviewChecks = {
     quickReview: await page.getByText(/Therapist Activity & Review/i).first().isVisible(),
-    detailedReview: await page.getByText(/Approval Workflow/i).first().isVisible(),
+    detailedReview: await page.getByText(/Pending Approvals/i).first().isVisible(),
     accuracy: await page.getByText(/Therapist Review Snapshot/i).first().isVisible(),
     skillEvidence: await page.getByText(/Configured skill profile/i).first().isVisible(),
   };
