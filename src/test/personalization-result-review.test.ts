@@ -84,6 +84,106 @@ describe("reviewed game-result evidence", () => {
     expect(summary.completedGamesCount).toBe(0);
   });
 
+  it("does not infer game preferences from free-text notes or diagnosis", () => {
+    const child = {
+      id: "child-1",
+      name: "Test child",
+      avatar: "kid",
+      age: 6,
+      notes: "",
+      familyMembers: [],
+      diagnosis: undefined,
+      personalizationProfile: {
+        preferredStyle: "mixed",
+        communicationLevel: "phrases",
+        reinforcementType: "social-praise",
+        promptLevel: "verbal",
+        transitionDifficulty: "moderate",
+        interests: [],
+        strengths: [],
+        supportNeeds: [],
+        sensoryPreferences: [],
+        triggerPatterns: [],
+        regulationSupports: [],
+        clinicalRatings: {
+          communicationSupport: 3,
+          regulationSupport: 3,
+          transitionSupport: 3,
+          promptDependence: 3,
+          reinforcementResponse: 3,
+        },
+        clinicalRatingHistory: [],
+      },
+      therapyGoals: [],
+      skillProfile: emptySkillProfile(),
+      progressionSettings: {
+        autoAdvance: true,
+        approvalRequired: true,
+        recommendedDifficulty: "easy",
+        maxDifficulty: "hard",
+      },
+    } as Child;
+
+    const baseline = getPersonalizationSummary(child, []).preferredCategories;
+    const withNotes = getPersonalizationSummary({
+      ...child,
+      notes: "Animal interests, visual patterns, counting, motor coordination and calm routines",
+    }, []).preferredCategories;
+    const withDiagnosis = getPersonalizationSummary({
+      ...child,
+      diagnosis: "Communication and social support; sensory and emotion regulation",
+    }, []).preferredCategories;
+
+    expect(withNotes).toEqual(baseline);
+    expect(withDiagnosis).toEqual(baseline);
+  });
+
+  it("still uses explicit structured preferences and staff-confirmed ratings", () => {
+    const child = {
+      id: "child-1",
+      name: "Test child",
+      avatar: "kid",
+      age: 6,
+      notes: "No preference recorded",
+      familyMembers: [],
+      diagnosis: undefined,
+      personalizationProfile: {
+        preferredStyle: "visual",
+        communicationLevel: "gestures",
+        reinforcementType: "social-praise",
+        promptLevel: "verbal",
+        transitionDifficulty: "high",
+        interests: [],
+        strengths: [],
+        supportNeeds: [],
+        sensoryPreferences: [],
+        triggerPatterns: [],
+        regulationSupports: [],
+        clinicalRatings: {
+          communicationSupport: 4,
+          regulationSupport: 3,
+          transitionSupport: 4,
+          promptDependence: 4,
+          reinforcementResponse: 3,
+        },
+        clinicalRatingHistory: [{ recordedBy: "therapist-1", recordedAt: "2026-11-14T09:00:00.000Z" }],
+      },
+      therapyGoals: [],
+      skillProfile: emptySkillProfile(),
+      progressionSettings: {
+        autoAdvance: true,
+        approvalRequired: true,
+        recommendedDifficulty: "easy",
+        maxDifficulty: "hard",
+      },
+    } as unknown as Child;
+
+    const preferred = getPersonalizationSummary(child, []).preferredCategories;
+    expect(preferred).toEqual(expect.arrayContaining([
+      "colors-shapes", "matching", "memory", "social", "language", "daily-living", "sequences",
+    ]));
+  });
+
   it("uses only accepted results for monthly-plan outcome recommendations", () => {
     const assignment = assignmentWithResults([
       {
