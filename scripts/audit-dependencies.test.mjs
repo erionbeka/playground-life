@@ -18,12 +18,12 @@ function report(vulnerabilities) {
   };
 }
 
-function lockfile(dev = true) {
+function lockfile(dev = true, viteDev = true) {
   return {
     packages: {
       "node_modules/picomatch": { version: "4.0.7", dev },
       "node_modules/vite/node_modules/picomatch": { version: "4.0.7", dev },
-      "node_modules/vite": { version: "6.4.5", dev: true },
+      "node_modules/vite": { version: "6.4.5", dev: viteDev },
       "node_modules/tinyglobby": { version: "0.2.14", dev: true },
     },
   };
@@ -119,7 +119,7 @@ test("rejects an affected package path that is not development-only", () => {
         nodes: ["node_modules/vite"],
       },
     }),
-    lockfile(),
+    lockfile(true, false),
   );
-  assert.equal(decision.allowed, true);
+  assert.equal(decision.allowed, false);
 });
