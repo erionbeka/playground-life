@@ -1,103 +1,70 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { GameConfig } from "@/data/games";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
+import { OWN_PLAN_CHOICE, OWN_PLAN_WONDER, scenariosForTheme } from "@/lib/socialScenarios";
+import { createSessionRecorder } from "@/lib/gameAnalytics";
+import { GameCompletionMetrics, withTrace } from "../gameCompletion";
 
 interface Props {
   game: GameConfig;
   onInteraction: () => void;
-  onComplete: (score: number, socialScore: number) => void;
-}
-
-interface Scenario {
-  situation: string;
-  options: { text: string; emoji: string; points: number; social: number }[];
-}
-
-const scenarioBank: Record<string, Scenario[]> = {
-  greetings: [
-    { situation: "You see your friend at school. What do you do?", options: [{ text: "Wave and say hi", emoji: "👋", points: 25, social: 3 }, { text: "Smile at them", emoji: "🙂", points: 20, social: 2 }, { text: "Ask if they would like a hug", emoji: "🤗", points: 20, social: 2 }, { text: "Keep walking", emoji: ">", points: 5, social: 0 }] },
-    { situation: "A new kid joins your class. What do you do?", options: [{ text: "Introduce yourself", emoji: "🗣️", points: 25, social: 3 }, { text: "Smile warmly", emoji: "🙂", points: 20, social: 2 }, { text: "Show them around", emoji: "🏫", points: 25, social: 3 }, { text: "Wait for them to talk", emoji: "⏳", points: 10, social: 1 }] },
-  ],
-  sharing: [
-    { situation: "You have extra snacks at lunch. What do you do?", options: [{ text: "Offer to share", emoji: "🍎", points: 25, social: 3 }, { text: "Ask who wants some", emoji: "🙋", points: 25, social: 3 }, { text: "Eat them yourself", emoji: "😋", points: 10, social: 1 }, { text: "Save for later", emoji: "🎒", points: 10, social: 1 }] },
-    { situation: "Your friend wants to play with your toy. What do you do?", options: [{ text: "Let them play", emoji: "🧸", points: 25, social: 3 }, { text: "Take turns", emoji: "🔄", points: 25, social: 3 }, { text: "Play together", emoji: "🤝", points: 25, social: 3 }, { text: "Say no and explain", emoji: "✋", points: 20, social: 2 }] },
-  ],
-  default: [
-    { situation: "Someone drops their books. What do you do?", options: [{ text: "Help pick them up", emoji: "📚", points: 25, social: 3 }, { text: "Ask if they are OK", emoji: "💬", points: 20, social: 2 }, { text: "Both help and ask", emoji: "🤝", points: 25, social: 3 }, { text: "Walk past", emoji: "🚶", points: 5, social: 0 }] },
-    { situation: "Your friend looks sad. What do you do?", options: [{ text: "Ask what's wrong", emoji: "?", points: 25, social: 3 }, { text: "Sit with them", emoji: "🪑", points: 25, social: 3 }, { text: "Offer a drawing", emoji: "🖍️", points: 20, social: 2 }, { text: "Give them some space", emoji: "🌿", points: 20, social: 2 }] },
-  ],
-};
-
-function sentenceCase(value: string) {
-  return value.replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function buildThemeScenarios(theme: string): Scenario[] {
-  const label = sentenceCase(theme.replace(/-/g, " "));
-  return [
-    {
-      situation: `You are practicing ${label}. What is a helpful first step?`,
-      options: [
-        { text: `Try ${label} with kind words`, emoji: "1", points: 25, social: 3 },
-        { text: "Ask an adult or friend for support", emoji: "?", points: 22, social: 3 },
-        { text: "Take a calm breath first", emoji: "B", points: 18, social: 2 },
-        { text: "Ignore the activity", emoji: "-", points: 5, social: 0 },
-      ],
-    },
-    {
-      situation: `Someone else wants to join while you practice ${label}. What do you do?`,
-      options: [
-        { text: "Invite them to take a turn", emoji: "T", points: 25, social: 3 },
-        { text: "Show them what you are doing", emoji: "S", points: 22, social: 3 },
-        { text: "Use a short sentence to explain", emoji: "W", points: 20, social: 2 },
-        { text: "Push their idea away", emoji: "X", points: 5, social: 0 },
-      ],
-    },
-    {
-      situation: `${label} feels hard today. What helps you keep going?`,
-      options: [
-        { text: "Ask for a smaller step", emoji: "s", points: 25, social: 3 },
-        { text: "Use a visual or gesture", emoji: "V", points: 22, social: 2 },
-        { text: "Take a short break and return", emoji: "P", points: 20, social: 2 },
-        { text: "Quit without telling anyone", emoji: "Q", points: 5, social: 0 },
-      ],
-    },
-  ];
+  onComplete: (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => void;
 }
 
 export default function SocialEngine({ game, onInteraction, onComplete }: Props) {
-  const { difficulty, supportLevel, readinessStage } = getAdaptiveGameConfig(game);
-  const theme = String(game.config.theme || "default");
-  const allScenarios = scenarioBank[theme] || buildThemeScenarios(theme);
-  const scenarioCount = difficulty === "easy" || supportLevel === "high" ? 2 : Math.min(3, allScenarios.length);
-  const scenarios = useMemo(() => allScenarios.slice(0, scenarioCount), [allScenarios, scenarioCount]);
+  const { difficulty, supportLevel } = getAdaptiveGameConfig(game);
+  const theme = String(game.config.theme || "connection");
+  const scenarioCount = difficulty === "easy" || supportLevel === "high" ? 2 : 3;
+  const { pack, scenarios } = useMemo(
+    () => scenariosForTheme(theme, scenarioCount),
+    [theme, scenarioCount]
+  );
   const [current, setCurrent] = useState(0);
-  const [totalScore, setTotalScore] = useState(0);
-  const [totalSocial, setTotalSocial] = useState(0);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [chosenStrategies, setChosenStrategies] = useState<string[]>([]);
+  const [feedback, setFeedback] = useState<{ choice: string; wonder: string } | null>(null);
+  const recorder = useMemo(() => createSessionRecorder(game.id), [game.id]);
 
   const scenario = scenarios[current];
-  const visibleOptions = useMemo(
-    () => (difficulty === "easy" || supportLevel === "high" ? scenario.options.filter((option) => option.social >= 1) : scenario.options),
-    [difficulty, scenario?.options, supportLevel]
+  const options = useMemo(
+    () => scenario ? [...scenario.choices, OWN_PLAN_CHOICE] : [],
+    [scenario]
   );
 
-  const handleChoice = (option: { points: number; social: number }) => {
-    onInteraction();
-    const nextScore = totalScore + option.points;
-    const nextSocial = totalSocial + option.social;
+  useEffect(() => {
+    if (!scenario) return;
+    recorder.mark();
+    recorder.event("scenario_started", scenario.situation);
+  }, [recorder, scenario]);
 
-    setTotalScore(nextScore);
-    setTotalSocial(nextSocial);
-    setFeedback(option.social >= 2 ? "Great choice!" : option.social >= 1 ? "Good try!" : "Try a kinder choice.");
+  const handleChoice = (choice: { text: string; strategy: string }) => {
+    if (feedback || !scenario) return;
+    onInteraction();
+    recorder.event("social_choice", `${scenario.situation}|${choice.strategy}`);
+    const nextStrategies = [...chosenStrategies, choice.strategy];
+    setChosenStrategies(nextStrategies);
+    setFeedback({
+      choice: choice.text,
+      wonder: choice.strategy === OWN_PLAN_CHOICE.strategy ? OWN_PLAN_WONDER : scenario.wonder,
+    });
 
     window.setTimeout(() => {
       setFeedback(null);
       if (current + 1 >= scenarios.length) {
-        const pct = Math.round((nextScore / (scenarios.length * 25)) * 100);
-        const socialPct = Math.round((nextSocial / (scenarios.length * 3)) * 10);
-        onComplete(pct, socialPct);
+        const metrics: GameCompletionMetrics = withTrace(recorder, {
+          completedSuccessfully: true,
+          trials: 0,
+          correctTrials: 0,
+          errors: 0,
+          accuracy: 0,
+          attemptsBySkill: { socialExploration: nextStrategies.length },
+          observations: [
+            `Exploratory social-learning activity: ${nextStrategies.length} scenario choices were explored for the theme "${theme}".`,
+            `Recorded strategies: ${nextStrategies.join(", ")}.`,
+            "Not scored for correctness, social compliance, or mastery. The selected options are exploratory choices and do not establish real-world social performance.",
+          ],
+        });
+        onComplete(0, undefined, metrics);
       } else {
         setCurrent((value) => value + 1);
       }
@@ -108,31 +75,39 @@ export default function SocialEngine({ game, onInteraction, onComplete }: Props)
 
   return (
     <div className="mx-auto max-w-lg">
-      <div className="mb-2 text-center">
-        <p className="text-xs text-muted-foreground">
-          {current + 1} of {scenarios.length} · Support {supportLevel} · Stage {readinessStage}
-        </p>
-      </div>
+      <p className="mb-2 text-center text-xs text-muted-foreground">
+        {current + 1} of {scenarios.length}
+      </p>
+      {current === 0 ? (
+        <p className="mb-4 text-center text-sm text-muted-foreground">{pack.intro}</p>
+      ) : null}
 
       <div className="mb-4 rounded-2xl border border-border bg-card p-6">
         <p className="text-center font-display text-xl font-bold text-foreground">{scenario.situation}</p>
       </div>
 
       {feedback ? (
-        <motion.div initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} className="py-8 text-center">
-          <p className="text-2xl font-semibold text-foreground">{feedback}</p>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="rounded-2xl border border-border bg-card p-6 text-center"
+          aria-live="polite"
+        >
+          <p className="font-semibold text-foreground">{feedback.choice}</p>
+          <p className="mt-3 text-sm text-muted-foreground">{feedback.wonder}</p>
         </motion.div>
       ) : (
-        <div className="grid grid-cols-2 gap-3">
-          {visibleOptions.map((option) => (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {options.map((option) => (
             <motion.button
-              key={`${scenario.situation}-${option.text}`}
-              whileHover={{ scale: 1.03 }}
+              key={option.strategy}
+              type="button"
+              whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.96 }}
               onClick={() => handleChoice(option)}
               className="touch-target rounded-xl border-2 border-border bg-card p-4 text-center transition-colors hover:border-primary"
             >
-              <span className="mb-2 block text-3xl">{option.emoji}</span>
+              {option.emoji ? <span aria-hidden="true" className="mb-2 block text-3xl">{option.emoji}</span> : null}
               <span className="text-sm font-semibold text-foreground">{option.text}</span>
             </motion.button>
           ))}

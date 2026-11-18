@@ -1,71 +1,54 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PlaygroundEngine from "@/components/game/engines/PlaygroundEngine";
-import { allGames, GameConfig } from "@/data/games";
+import { allGames } from "@/data/games";
 
-function benchGame(): GameConfig {
+function playgroundGame() {
   const game = allGames.find((candidate) => candidate.engine === "bench");
-  if (!game) throw new Error("no catalog bench game");
-  return game;
-}
-
-function mediumBenchGame(): GameConfig {
-  return { ...benchGame(), difficulty: "medium", config: { ...benchGame().config } };
+  if (!game) throw new Error("no catalog playground game");
+  return { ...game, config: { ...game.config, theme: "bench" } };
 }
 
 afterEach(cleanup);
 
-describe("playground adaptive next step", () => {
-  it("gates Next until enough prompted taps are done on the current step (medium = 2 taps)", () => {
+describe("guided playground activity", () => {
+  it("lets the child advance a guided prompt without repeated taps or decoy penalties", () => {
     const onComplete = vi.fn();
-    render(<PlaygroundEngine game={mediumBenchGame()} onInteraction={vi.fn()} onComplete={onComplete} />);
+    render(<PlaygroundEngine game={playgroundGame()} onInteraction={vi.fn()} onComplete={onComplete} />);
 
-    const nextBefore = screen.getByRole("button", { name: /next step/i }) as HTMLButtonElement;
-    expect(nextBefore.disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Next step" })).toBeEnabled();
+    expect(screen.queryByText(/act it out|gentle retries|practiced/i)).toBeNull();
 
-    fireEvent.click(screen.getAllByRole("button", { name: /act out:/i })[0]);
-    const nextAfterOne = screen.getByRole("button", { name: /next step/i }) as HTMLButtonElement;
-    expect(nextAfterOne.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
 
-    // a decoy tap must NOT count toward the step gate
-    fireEvent.click(screen.getAllByRole("button", { name: /act out:/i })[1]);
-    const nextAfterDecoy = screen.getByRole("button", { name: /next step/i }) as HTMLButtonElement;
-    expect(nextAfterDecoy.disabled).toBe(true);
-
-    fireEvent.click(screen.getAllByRole("button", { name: /act out:/i })[0]);
-    const nextAfterTwo = screen.getByRole("button", { name: /next step/i }) as HTMLButtonElement;
-    expect(nextAfterTwo.disabled).toBe(false);
-
-    fireEvent.click(nextAfterTwo);
-    expect(screen.getByText(/step 2 of \d/i)).toBeTruthy();
-
-    const nextStepTwo = screen.getByRole("button", { name: /next step/i }) as HTMLButtonElement;
-    expect(nextStepTwo.disabled).toBe(true);
+    expect(screen.getByText("Step 2 of 4")).toBeInTheDocument();
+    expect(onComplete).not.toHaveBeenCalled();
   });
 
-  it("adds completed scene taps to completion attemptsBySkill", () => {
+  it("records guided progression as participation, not verified motor or social performance", () => {
     const onComplete = vi.fn();
-    render(<PlaygroundEngine game={mediumBenchGame()} onInteraction={vi.fn()} onComplete={onComplete} />);
+    const onInteraction = vi.fn();
+    render(<PlaygroundEngine game={playgroundGame()} onInteraction={onInteraction} onComplete={onComplete} />);
 
-    const advanceGate = () => {
-      const next = screen.getByRole("button", { name: /next step|finish the game/i }) as HTMLButtonElement;
-      let guard = 0;
-      while (next.disabled && guard < 8) {
-        fireEvent.click(screen.getAllByRole("button", { name: /act out:/i })[0]);
-        guard += 1;
-      }
-    };
-
-    let safety = 0;
-    while (!onComplete.mock.calls.length && safety < 12) {
-      advanceGate();
-      const next = screen.getByRole("button", { name: /next step|finish the game/i }) as HTMLButtonElement;
-      if (next.disabled) throw new Error("Next never became enabled");
-      fireEvent.click(next);
-      safety += 1;
+    for (let step = 0; step < 4; step += 1) {
+      const label = step === 3 ? "Finish the game" : "Next step";
+      fireEvent.click(screen.getByRole("button", { name: label }));
     }
-    expect(onComplete).toHaveBeenCalled();
-    const metrics = onComplete.mock.calls[0][2] as { attemptsBySkill?: Record<string, number> };
-    expect(metrics?.attemptsBySkill?.["motor-tapping"]).toBeGreaterThanOrEqual(4);
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onInteraction).toHaveBeenCalledTimes(4);
+    const [score, socialScore, metrics] = onComplete.mock.calls[0];
+    expect(score).toBe(0);
+    expect(socialScore).toBeUndefined();
+    expect(metrics).toMatchObject({
+      completedSuccessfully: true,
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
+    });
+    expect(metrics.attemptsBySkill).toBeUndefined();
+    expect(metrics.observations.join(" ")).toMatch(/did not observe or verify/i);
+    expect(metrics.observations.join(" ")).toMatch(/not scored for motor performance/i);
   });
 });

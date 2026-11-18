@@ -3,9 +3,8 @@ import { motion } from "framer-motion";
 import { GameConfig } from "@/data/games";
 import { speak } from "@/lib/speech";
 import { useSensory } from "@/lib/sensory";
-import { getAdaptiveGameConfig, playgroundTapsNeeded, shouldShowCountdown } from "@/lib/gameProgression";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
-import { buildCompletionMetrics, withTrace } from "../gameCompletion";
+import { withTrace } from "../gameCompletion";
 import type { GameCompletionMetrics } from "../gameCompletion";
 
 interface Props {
@@ -18,8 +17,6 @@ interface PlayStep {
   emoji: string;
   prompt: string;
 }
-
-const COUNTDOWN_SECONDS = 20;
 
 const playgroundThemes: Record<string, PlayStep[]> = {
   sandbox: [
@@ -72,127 +69,56 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
     () => playgroundThemes[themeKey] || playgroundThemes[game.engine] || playgroundThemes.default,
     [game.engine, themeKey]
   );
-  const { difficulty, supportLevel, readinessStage } = getAdaptiveGameConfig(game);
   const { calmMode } = useSensory();
-  const tapsNeeded = playgroundTapsNeeded(difficulty, supportLevel, calmMode);
-  const showCountdown = shouldShowCountdown(calmMode, supportLevel);
-
   const [current, setCurrent] = useState(0);
-  const [stepTaps, setStepTaps] = useState(0);
-  const [errors, setErrors] = useState(0);
-  const [countdown, setCountdown] = useState(COUNTDOWN_SECONDS);
-  const correctTapsRef = useRef(0);
-  const errorsRef = useRef(0);
   const completedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
-
   const step = steps[current];
   const isLast = current + 1 >= steps.length;
-  const gateMet = stepTaps >= tapsNeeded;
-
-  const decoys = useMemo(() => {
-    const pool = steps.filter((_, index) => index !== current).map((item) => item.prompt);
-    return pool.slice(0, 2);
-  }, [steps, current]);
 
   useEffect(() => {
     speak(`${game.name}. ${steps[0]?.prompt || ""}`);
   }, [game.name, steps]);
 
-  useEffect(() => {
-    if (!showCountdown) return undefined;
-    const timer = window.setInterval(() => {
-      setCountdown((value) => (value > 0 ? value - 1 : 0));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [showCountdown]);
-
   const complete = useCallback(() => {
     if (completedRef.current) return;
     completedRef.current = true;
-    const attempts = correctTapsRef.current;
-    const misses = errorsRef.current;
-    onComplete(
-      100,
-      undefined,
-      withTrace(
-        rec,
-        buildCompletionMetrics({
-          trials: attempts + misses,
-          correctTrials: attempts,
-          errors: misses,
-          masteryThreshold: 70,
-          attemptsBySkill: {
-            "motor-tapping": attempts,
-            imitation: steps.length,
-            "turn-taking": steps.length,
-          },
-          observations: [
-            `Completed ${steps.length} guided playground steps with ${attempts} prompted actions and ${misses} gentle retries.`,
-          ],
-        })
-      )
-    );
+    const metrics: GameCompletionMetrics = withTrace(rec, {
+      completedSuccessfully: true,
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
+      observations: [
+        `Completed a guided playground sequence containing ${steps.length} prompts.`,
+        "The app recorded progression through the prompts only. It did not observe or verify whether the suggested real-world actions were performed.",
+        "Not scored for motor performance, imitation, turn-taking, or mastery.",
+      ],
+    });
+    onComplete(0, undefined, metrics);
   }, [onComplete, rec, steps.length]);
 
   const advance = useCallback(() => {
+    if (!step || completedRef.current) return;
     onInteraction();
-    rec.event("step", `${current + 1}:${steps[current]?.prompt || ""}`);
+    rec.event("guided_step_advanced", `${current + 1}:${step.prompt}`);
     if (isLast) {
       speak("You finished the whole play routine!");
       complete();
       return;
     }
-    speak(steps[current + 1]?.prompt || "");
+    const nextStep = steps[current + 1];
+    speak(nextStep?.prompt || "");
     setCurrent((value) => value + 1);
-    setStepTaps(0);
-    setCountdown(COUNTDOWN_SECONDS);
-  }, [complete, current, isLast, onInteraction, rec, steps]);
-
-  const registerPromptedTap = useCallback(() => {
-    onInteraction();
-    correctTapsRef.current += 1;
-    rec.trial({ stimulus: `step-${current + 1}:act`, correct: true });
-    setStepTaps((value) => value + 1);
-  }, [current, onInteraction, rec]);
-
-  const registerDecoyTap = useCallback(() => {
-    onInteraction();
-    errorsRef.current += 1;
-    setErrors((value) => value + 1);
-    rec.trial({ stimulus: `step-${current + 1}:decoy`, correct: false });
-    speak("That was a different action. Try the one we practiced.");
-  }, [current, onInteraction, rec]);
-
-  const handleContinue = useCallback(() => {
-    if (gateMet) {
-      advance();
-      return;
-    }
-    registerPromptedTap();
-  }, [advance, gateMet, registerPromptedTap]);
+  }, [complete, current, isLast, onInteraction, rec, step, steps]);
 
   if (!step) return null;
 
   return (
     <div className="mx-auto max-w-lg text-center">
-      <p className="mb-1 text-sm text-muted-foreground">
+      <p className="mb-3 text-sm text-muted-foreground">
         Step {current + 1} of {steps.length}
       </p>
-      <div className="mb-3 flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
-        <span className="rounded-full bg-muted px-2 py-0.5">Support {supportLevel}</span>
-        <span className="rounded-full bg-muted px-2 py-0.5">Stage {readinessStage}</span>
-        {calmMode ? (
-          <span className="rounded-full bg-secondary/20 px-2 py-0.5 font-semibold text-foreground">Calm mode</span>
-        ) : null}
-        {showCountdown ? (
-          <span className="rounded-full bg-muted px-2 py-0.5" aria-label="countdown">
-            ⏱ {countdown}s
-          </span>
-        ) : (
-          <span className="rounded-full bg-muted px-2 py-0.5">Take your time 🌈</span>
-        )}
-      </div>
 
       {(themeKey === "swings" || themeKey === "seesaw") ? (
         <div
@@ -203,9 +129,7 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
             <div className="relative h-full w-40">
               <div className="absolute left-3 right-3 top-3 h-2 rounded-full bg-muted-foreground" />
               <motion.div
-                key={`swing-${current}-${stepTaps}`}
-                data-testid="playground-action-animation"
-                data-action-count={stepTaps}
+                key={`swing-${current}`}
                 className="absolute top-4 flex h-20 w-20 flex-col items-center"
                 style={{ left: "calc(50% - 40px)", transformOrigin: "50% 0%" }}
                 initial={{ rotate: 0 }}
@@ -223,9 +147,7 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
             <div className="relative h-full w-44">
               <div className="absolute bottom-3 left-1/2 h-0 w-0 -translate-x-1/2 border-x-[18px] border-b-[34px] border-x-transparent border-b-muted-foreground" />
               <motion.div
-                key={`seesaw-${current}-${stepTaps}`}
-                data-testid="playground-action-animation"
-                data-action-count={stepTaps}
+                key={`seesaw-${current}`}
                 className="absolute top-10 flex w-40 items-center justify-between"
                 style={{ left: "calc(50% - 80px)", transformOrigin: "50% 50%" }}
                 initial={{ rotate: 0 }}
@@ -240,71 +162,26 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
           )}
         </div>
       ) : null}
+
       <div className="mb-4 rounded-2xl bg-muted p-6">
         <div className="mb-3 text-6xl">{step.emoji}</div>
         <p className="mb-1 font-display text-xl font-bold text-foreground">{game.name}</p>
-        <p className="mb-5 text-foreground">Act it out: {step.prompt}</p>
-
-        <div className="grid grid-cols-1 gap-3">
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.95 }}
-            whileHover={{ scale: 1.02 }}
-            onClick={registerPromptedTap}
-            aria-label={`Act out: ${step.prompt}`}
-            className="touch-target rounded-xl border-2 border-primary bg-card px-4 py-3 text-left font-semibold text-foreground"
-          >
-            <span aria-hidden="true" className="mr-2 text-xl">
-              {step.emoji}
-            </span>
-            Act out: {step.prompt}
-          </motion.button>
-          {decoys.map((prompt) => (
-            <motion.button
-              key={prompt}
-              type="button"
-              whileTap={{ scale: 0.95 }}
-              onClick={registerDecoyTap}
-              aria-label={`Act out: ${prompt}`}
-              className="touch-target rounded-xl border-2 border-border bg-card/80 px-4 py-3 text-left text-sm text-muted-foreground"
-            >
-              <span aria-hidden="true" className="mr-2">
-                ✨
-              </span>
-              Act out: {prompt}
-            </motion.button>
-          ))}
-        </div>
-
-        <div className="mt-4 flex items-center justify-center gap-3 text-xs text-muted-foreground">
-          <span>
-            Practiced {Math.min(stepTaps, tapsNeeded)}/{tapsNeeded}
-          </span>
-          {errors > 0 ? <span>Gentle retries {errors}</span> : null}
-        </div>
-
+        <p className="mb-5 text-foreground">{step.prompt}</p>
+        {calmMode ? (
+          <p className="mb-3 text-xs text-muted-foreground">Take your time.</p>
+        ) : null}
         <motion.button
           type="button"
           whileTap={{ scale: 0.95 }}
-          whileHover={gateMet ? { scale: 1.03 } : undefined}
+          whileHover={{ scale: 1.03 }}
           onClick={advance}
-          disabled={!gateMet}
-          className="mt-4 touch-target rounded-2xl bg-primary px-6 py-3 font-display font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+          className="touch-target rounded-2xl bg-primary px-6 py-3 font-display font-bold text-primary-foreground"
         >
           {isLast ? "Finish the game" : "Next step"}
         </motion.button>
-
-        <button
-          type="button"
-          aria-label="Continue playing"
-          onClick={handleContinue}
-          style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0,0,0,0)", whiteSpace: "nowrap", border: 0 }}
-        >
-          Continue playing
-        </button>
       </div>
 
-      <div className="h-3 w-full rounded-full bg-muted">
+      <div className="h-3 w-full rounded-full bg-muted" aria-label="Progress">
         <div
           className="h-3 rounded-full bg-primary transition-all"
           style={{ width: `${((current + 1) / steps.length) * 100}%` }}

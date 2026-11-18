@@ -52,6 +52,19 @@ describe("recent accepted activity score trend", () => {
     expect(trend.map((point) => point.session)).toEqual([1, 2]);
   });
 
+  it("excludes explicitly unscored exploratory sessions from score trends", () => {
+    const exploratory = result({ id: "exploratory", trials: 0, score: 0 });
+    const scored = result({ id: "scored", trials: 4, score: 75, completedAt: "2026-11-02T10:00:00.000Z" });
+
+    const trend = getRecentAcceptedScoreTrend(
+      [assignment("child-1", [exploratory, scored])],
+      "child-1"
+    );
+
+    expect(trend).toHaveLength(1);
+    expect(trend[0]).toMatchObject({ id: "scored", score: 75 });
+  });
+
   it("never connects scores from different activities", () => {
     const otherGame = allGames.find((game) => game.engine !== "choice-request" && game.id !== scoredGame.id);
     expect(otherGame).toBeDefined();

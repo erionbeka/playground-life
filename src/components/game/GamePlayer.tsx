@@ -10,7 +10,6 @@ import GameStage from "./GameStage";
 import CelebrationOverlay from "./CelebrationOverlay";
 import BreathingOverlay from "./BreathingOverlay";
 import SensoryControls from "./SensoryControls";
-import RealWorldExtension from "./RealWorldExtension";
 import { useGameAudio } from "./useGameAudio";
 import { getChildReadinessState } from "@/lib/personalization";
 import { applyResultToRewardState } from "@/lib/rewards";
@@ -28,14 +27,15 @@ interface Props {
 export default function GamePlayer({ gameId, assignment, onComplete, onExit }: Props) {
   const { completeGame, children, assignments, recordChildEvent, saveChildRewards, getChildRewards } = useApp();
   const { lang } = useLanguage();
-  const copy = lang === "sq" ? { notFound: "Loja nuk u gjet", yourPlan: "Plani yt", approxLength: "Kohëzgjatja", supportLevel: "Niveli i mbështetjes", extraHelp: "Ndihmë shtesë", success: "Si duket suksesi", pause: "Si të ndalosh ose të bësh pushim", caregiver: "Familjari", grownUp: "Një i rritur luan së bashku me fëmijën.", responseModes: "Mund të përgjigjesh në mënyrën që të përshtatet — me prekje, gjest, fjalë, simbol, ndërprerës ose pritje.", age: "Mosha", about: "rreth", minutes: "minuta", exitInstruction: "Mund të dalësh nga loja në çdo kohë.", eventWarning: "Disa të dhëna të aktivitetit nuk u ruajtën. Rezultati i aktivitetit është i ndarë, por historiku i ngjarjeve mund të jetë i paplotë.", optOut: "Nuk dua të vazhdoj", back: "Kthehu", start: "Fillo", exit: "Dil", leaveGame: "Të dalim nga loja?", notSaved: "Kjo rundë nuk do të ruhet, dhe kjo është në rregull.", keepPlaying: "Vazhdo lojën", leaveNow: "Dil tani", retry: "Provo përsëri ruajtjen", unsaved: "Aktiviteti ende nuk është konfirmuar si i ruajtur.", connection: "Të dhënat e aktivitetit janë ende këtu. Kontrollo lidhjen dhe provo përsëri." } : { notFound: "Game not found", yourPlan: "Your plan", approxLength: "Approximate length", supportLevel: "Support level", extraHelp: "Extra help", success: "What success looks like", pause: "How to pause or stop", caregiver: "Caregiver", grownUp: "A grown-up plays alongside your child.", whatYouDo: "What you will do", about: "about", responseModes: "Answer in any way that works — tap, point, speak, choose a symbol, use a switch, or wait.", age: "Ages", exitInstruction: "You can leave the game at any time.", eventWarning: "Some activity context could not be saved. The activity result is separate, but this event history may be incomplete.", optOut: "Opt out", back: "Back", start: "Start", exit: "Exit", leaveGame: "Leave this game?", notSaved: "This round will not be saved, and that is okay.", keepPlaying: "Keep playing", leaveNow: "Leave now", retry: "Retry saving", unsaved: "This activity has not been confirmed as saved.", connection: "The activity data is still available here. Check the connection, then retry saving." };
+  const copy = lang === "sq" ? { notFound: "Loja nuk u gjet", yourPlan: "Plani yt", approxLength: "Kohëzgjatja", supportLevel: "Niveli i mbështetjes", extraHelp: "Ndihmë shtesë", success: "Si duket suksesi", pause: "Si të ndalosh ose të bësh pushim", caregiver: "Familjari", grownUp: "Një i rritur luan së bashku me fëmijën.", pauseNote: "Mund të ndalosh ose të bësh pushim kur të duash.", optOut: "Nuk dua të vazhdoj", back: "Kthehu", start: "Fillo", exit: "Dil", leaveGame: "Të dalim nga loja?", notSaved: "Kjo rundë nuk do të ruhet, dhe kjo është në rregull.", keepPlaying: "Vazhdo lojën", leaveNow: "Dil tani", retry: "Provo përsëri ruajtjen", unsaved: "Aktiviteti ende nuk është konfirmuar si i ruajtur.", connection: "Të dhënat e aktivitetit janë ende këtu. Kontrollo lidhjen dhe provo përsëri." } : { notFound: "Game not found", yourPlan: "Your plan", approxLength: "Approximate length", supportLevel: "Support level", extraHelp: "Extra help", success: "What success looks like", pause: "How to pause or stop", caregiver: "Caregiver", grownUp: "A grown-up plays alongside your child.", pauseNote: "You can stop or take a break whenever you want.", whatYouDo: "What you will do", about: "about", optOut: "Opt out", back: "Back", start: "Start", exit: "Exit", leaveGame: "Leave this game?", notSaved: "This round will not be saved, and that is okay.", keepPlaying: "Keep playing", leaveNow: "Leave now", retry: "Retry saving", unsaved: "This activity has not been confirmed as saved.", connection: "The activity data is still available here. Check the connection, then retry saving." };
   useCatalog();
   const sourceGame = getCatalogGameById(gameId);
   const game = sourceGame ? localizeGameConfig(sourceGame, lang) : undefined;
   const [started, setStarted] = useState(false);
-  const startTimeRef = useRef<number | null>(null);
+  const startedAtRef = useRef<number | null>(null);
+  const pausedAtRef = useRef<number | null>(null);
+  const pausedDurationMsRef = useRef(0);
   const [interactions, setInteractions] = useState(0);
-  const hasActivityInputRef = useRef(false);
   const [celebrationVisible, setCelebrationVisible] = useState(false);
   const [completionError, setCompletionError] = useState(false);
   const [resultQueued, setResultQueued] = useState(false);
@@ -111,7 +111,6 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   );
 
   const handleInteraction = useCallback(() => {
-    hasActivityInputRef.current = true;
     playTapSound();
     setInteractions((prev) => prev + 1);
   }, [playTapSound]);
@@ -128,9 +127,6 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
 
   const handleAacLog = useCallback(
     (type: string, detail?: string) => {
-      if (type === "aac_word" || type === "aac_speak") {
-        hasActivityInputRef.current = true;
-      }
       recordActivityEvent(type, detail);
     },
     [recordActivityEvent]
@@ -142,7 +138,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   }, [onComplete, onExit]);
 
   const requestExit = useCallback(() => {
-    if (started && hasActivityInputRef.current && !celebrationVisible) {
+    if (started && interactions > 0 && !celebrationVisible) {
       setQuitVisible(true);
     } else {
       leaveSession();
@@ -150,20 +146,27 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   }, [interactions, leaveSession, started, celebrationVisible]);
 
   const confirmQuit = useCallback(() => {
-    recordActivityEvent("quit_mid_game", `after ${interactions} game interactions${hasActivityInputRef.current && interactions === 0 ? " with AAC communication" : ""}`);
+    recordActivityEvent("quit_mid_game", `after ${interactions} interactions`);
     leaveSession();
   }, [interactions, leaveSession, recordActivityEvent]);
 
   const openBreathing = useCallback(() => {
-    breathingOpenedAt.current = Date.now();
+    const now = Date.now();
+    breathingOpenedAt.current = now;
+    if (startedAtRef.current !== null && pausedAtRef.current === null) pausedAtRef.current = now;
     setBreathingVisible(true);
   }, []);
 
   const closeBreathing = useCallback(() => {
     if (breathingOpenedAt.current !== null) {
-      const elapsedMs = Date.now() - breathingOpenedAt.current;
+      const now = Date.now();
+      const elapsedMs = now - breathingOpenedAt.current;
       const seconds = Math.max(1, Math.round(elapsedMs / 1000));
       recordActivityEvent("breathing_break", `${seconds}s`);
+      if (pausedAtRef.current !== null) {
+        pausedDurationMsRef.current += now - pausedAtRef.current;
+        pausedAtRef.current = null;
+      }
       breathingOpenedAt.current = null;
     }
     setBreathingVisible(false);
@@ -189,7 +192,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
       if (outcome.status === "saved") {
         try {
           const current = await getChildRewards(assignment.childId);
-          const participationOnly = game.engine === "choice-request";
+          const participationOnly = ["choice-request", "social", "sandbox", "slide", "bench"].includes(game.engine);
           const rewardScore = participationOnly ? 100 : pending.score;
           const { next } = applyResultToRewardState(
             current ?? { stars: 0, stickers: [], plays: 0 },
@@ -214,7 +217,9 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   const handleGameComplete = useCallback(
     async (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => {
       if (pendingCompletionRef.current) return;
-      const durationSeconds = Math.max(0, Math.round((Date.now() - (startTimeRef.current ?? Date.now())) / 1000));
+      const now = pausedAtRef.current ?? Date.now();
+      const startedAt = startedAtRef.current ?? now;
+      const durationSeconds = Math.max(0, Math.round((now - startedAt - pausedDurationMsRef.current) / 1000));
       const submissionId = globalThis.crypto.randomUUID();
       pendingCompletionRef.current = {
         submissionId,
@@ -229,10 +234,12 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
           socialScore,
           ...(metrics
             ? {
+                completedSuccessfully: metrics.completedSuccessfully,
                 trials: metrics.trials,
                 correctTrials: metrics.correctTrials,
                 errors: metrics.errors,
                 accuracy: metrics.accuracy,
+                masteryThreshold: metrics.masteryThreshold,
                 promptsNeeded: metrics.promptsNeeded,
                 attemptsBySkill: metrics.attemptsBySkill,
                 observations: metrics.observations,
@@ -258,69 +265,38 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   }
 
   if (!started) {
-    const supportLevelLabel = lang === "sq" ? ({ high: "e lartë", moderate: "mesatare", light: "e lehtë" } as Record<string, string>)[assignment.supportLevel || "moderate"] : assignment.supportLevel || "moderate";
-    const successMarkers =
-      assignment.monthlyPlan && assignment.monthlyPlan.successMarkers.length > 0
-        ? assignment.monthlyPlan.successMarkers
-        : game.successCriteria || [];
-
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="text-center max-w-md"
+          className="w-full max-w-md text-center"
         >
-          <div className="text-7xl mb-4 animate-bounce-gentle">{game.emoji}</div>
-          <h1 className="font-display text-3xl font-extrabold text-foreground mb-2">{game.name}</h1>
-          <p className="text-muted-foreground mb-6">{game.description}</p>
-          <div className="mb-5 rounded-2xl border border-border bg-card p-4 text-left">
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              {game.ageRange ? (
-                <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-foreground">
-                  {copy.age} {game.ageRange.min}-{game.ageRange.max}
-                </span>
-              ) : null}
-              <span className="rounded-full bg-secondary/20 px-3 py-1 text-xs font-semibold text-foreground capitalize">
-                {game.difficulty}
-              </span>
-            </div>
-            {game.learningGoal ? (
-              <p className="text-sm font-semibold text-foreground">{game.learningGoal}</p>
-            ) : null}
-            {game.adultPrompt ? (
-              <RealWorldExtension prompt={game.adultPrompt} className="mt-3" />
-            ) : null}
-          </div>
-          <div className="mb-6 rounded-2xl border border-border bg-card p-4 text-left">
-            <p className="mb-3 text-sm font-black uppercase tracking-[0.18em] text-primary">{copy.yourPlan}</p>
-            <div className="space-y-2 text-sm text-muted-foreground">
-              <p>{copy.approxLength} — {lang === "sq" ? copy.about : "about"} {game.estimatedMinutes} {lang === "sq" ? copy.minutes : "minutes"}</p>
-              <p>{copy.supportLevel} — {supportLevelLabel}. {copy.extraHelp}: {(game.autismSupports || []).join(", ")}</p>
-              <p>{copy.success} — {successMarkers.join(", ")}</p>
-              <p>{copy.pause} — {copy.exitInstruction}</p>
-              <p>{copy.responseModes}</p>
-              <p>{copy.caregiver} — {copy.grownUp}</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-3 justify-center">
+          <div className="mb-4 text-7xl animate-bounce-gentle">{game.emoji}</div>
+          <h1 className="mb-2 font-display text-3xl font-extrabold text-foreground">{game.name}</h1>
+          <p className="mb-5 text-muted-foreground">{game.description}</p>
+          <p className="mb-7 text-sm text-muted-foreground">{copy.pauseNote}</p>
+          <div className="flex flex-wrap justify-center gap-3">
             <button
               onClick={leaveSession}
-              className="px-5 py-3 border border-border text-muted-foreground rounded-xl font-semibold touch-target"
+              className="touch-target rounded-xl border border-border px-5 py-3 font-semibold text-muted-foreground"
             >
               {copy.optOut}
             </button>
-            <button onClick={onComplete} className="px-6 py-3 bg-muted text-muted-foreground rounded-xl font-semibold touch-target">
+            <button
+              onClick={onComplete}
+              className="touch-target rounded-xl bg-muted px-6 py-3 font-semibold text-muted-foreground"
+            >
               {copy.back}
             </button>
             <button
               onClick={() => {
                 warmUpAudio();
                 playStartSound();
-                startTimeRef.current = Date.now();
+                startedAtRef.current = Date.now();
                 setStarted(true);
               }}
-              className="px-8 py-3 bg-primary text-primary-foreground rounded-xl font-display font-bold text-lg touch-target"
+              className="touch-target rounded-xl bg-primary px-8 py-3 font-display text-lg font-bold text-primary-foreground"
             >
               {copy.start}
             </button>
@@ -361,7 +337,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
       <div className="relative mx-auto w-full max-w-7xl px-3 py-5 sm:px-6 sm:py-7" ref={playRef}>
         {eventPersistenceWarning ? (
           <div role="alert" className="mx-auto mt-3 max-w-2xl rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
-            {copy.eventWarning}
+            Some activity context could not be saved. The activity result is separate, but this event history may be incomplete.
           </div>
         ) : null}
 
@@ -389,7 +365,6 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
               childAvatar={child.avatar}
               message={celebrationConfig.message}
               themes={celebrationConfig.themes}
-              extensionPrompt={game.adultPrompt}
               saveStatus={resultQueued ? "queued" : "saved"}
               regionRef={dialogRef}
               onContinue={() => {

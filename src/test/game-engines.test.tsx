@@ -496,7 +496,14 @@ describe("game engine smoke coverage", () => {
       await playGame(game, onComplete, container);
       expect(onComplete).toHaveBeenCalled();
       if (game.engine === "social") {
-        expect(onComplete.mock.calls[0][1]).toEqual(expect.any(Number));
+        expect(onComplete.mock.calls[0][0]).toBe(0);
+        expect(onComplete.mock.calls[0][1]).toBeUndefined();
+        expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+          trials: 0,
+          correctTrials: 0,
+          errors: 0,
+          accuracy: 0,
+        }));
       } else {
         expect(onComplete.mock.calls[0][1]).toBeUndefined();
       }
