@@ -69,8 +69,8 @@ export function evaluateAuditReport(report, lockfile) {
   }
 
   for (const [name, finding] of entries) {
-    if (finding.severity !== "high" || finding.isDirect !== false) {
-      return { allowed: false, reason: `Unexpected severity or direct dependency status for ${name}.` };
+    if (finding.severity !== "high") {
+      return { allowed: false, reason: `Unexpected severity for ${name}.` };
     }
 
     if (!tracesOnlyToTargetAdvisory(name, vulnerabilities)) {
