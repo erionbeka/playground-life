@@ -53,7 +53,7 @@ test("rejects any additional vulnerable package", () => {
   const decision = evaluateAuditReport(
     report({
       picomatch: picomatchFinding(),
-      another-package: { severity: "high", via: [] },
+      "another-package": { severity: "high", via: [] },
     }),
     lockfile(),
   );
