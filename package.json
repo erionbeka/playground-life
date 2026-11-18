@@ -144,6 +144,7 @@
     },
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.1"
-    }
+    },
+    "picomatch": "file:vendor/picomatch"
   }
 }
