@@ -4,32 +4,55 @@ import { readFileSync } from "node:fs";
 const ADVISORY_URL = "https://github.com/advisories/GHSA-fc5q-39xc-vjpf";
 const ADVISORY_TITLE = "picomatch vulnerable to ReDoS through single-branch repeated extglobs";
 
+function isTargetAdvisory(advisory) {
+  return Boolean(
+    advisory &&
+    typeof advisory === "object" &&
+    advisory.url === ADVISORY_URL &&
+    advisory.title === ADVISORY_TITLE &&
+    advisory.severity === "high"
+  );
+}
+
+function tracesOnlyToTargetAdvisory(name, vulnerabilities, visiting = new Set()) {
+  if (name === "picomatch") {
+    const root = vulnerabilities.picomatch;
+    return Boolean(
+      root &&
+      Array.isArray(root.via) &&
+      root.via.length === 1 &&
+      isTargetAdvisory(root.via[0])
+    );
+  }
+
+  if (visiting.has(name)) return false;
+  const finding = vulnerabilities[name];
+  if (!finding || !Array.isArray(finding.via) || finding.via.length === 0) return false;
+
+  const nextVisiting = new Set(visiting);
+  nextVisiting.add(name);
+
+  return finding.via.every((item) => {
+    if (typeof item === "string") {
+      return tracesOnlyToTargetAdvisory(item, vulnerabilities, nextVisiting);
+    }
+    return isTargetAdvisory(item);
+  });
+}
+
 export function evaluateAuditReport(report, lockfile) {
   if (!report || report.error || !report.vulnerabilities || !report.metadata?.vulnerabilities) {
     return { allowed: false, reason: "npm audit did not return a complete vulnerability report." };
   }
 
-  const entries = Object.entries(report.vulnerabilities);
+  const vulnerabilities = report.vulnerabilities;
+  const entries = Object.entries(vulnerabilities);
   if (entries.length === 0) {
     return { allowed: true, reason: "No dependency vulnerabilities found." };
   }
 
-  if (entries.length !== 1 || entries[0][0] !== "picomatch") {
-    return { allowed: false, reason: "Unexpected dependency vulnerabilities were reported." };
-  }
-
-  const vulnerability = entries[0][1];
-  const advisoryMatches =
-    vulnerability.severity === "high" &&
-    vulnerability.isDirect === false &&
-    Array.isArray(vulnerability.via) &&
-    vulnerability.via.length === 1 &&
-    typeof vulnerability.via[0] === "object" &&
-    vulnerability.via[0].url === ADVISORY_URL &&
-    vulnerability.via[0].title === ADVISORY_TITLE;
-
-  if (!advisoryMatches) {
-    return { allowed: false, reason: "The picomatch finding does not exactly match the documented temporary exception." };
+  if (!Object.hasOwn(vulnerabilities, "picomatch")) {
+    return { allowed: false, reason: "The expected picomatch advisory was not present." };
   }
 
   const packages = lockfile?.packages;
@@ -45,17 +68,27 @@ export function evaluateAuditReport(report, lockfile) {
     return { allowed: false, reason: "A picomatch copy is missing from the lockfile or is not development-only." };
   }
 
-  const reportedNodes = Array.isArray(vulnerability.nodes) ? vulnerability.nodes : [];
-  if (
-    reportedNodes.length === 0 ||
-    reportedNodes.some((path) => !packages[path] || packages[path].dev !== true)
-  ) {
-    return { allowed: false, reason: "npm audit reported a picomatch path that is not confirmed development-only." };
+  for (const [name, finding] of entries) {
+    if (finding.severity !== "high" || finding.isDirect !== false) {
+      return { allowed: false, reason: `Unexpected severity or direct dependency status for ${name}.` };
+    }
+
+    if (!tracesOnlyToTargetAdvisory(name, vulnerabilities)) {
+      return { allowed: false, reason: `The ${name} finding is not exclusively traceable to the documented picomatch advisory.` };
+    }
+
+    const nodes = Array.isArray(finding.nodes) ? finding.nodes : [];
+    if (
+      nodes.length === 0 ||
+      nodes.some((path) => !packages[path] || packages[path].dev !== true)
+    ) {
+      return { allowed: false, reason: `The ${name} finding includes a path not confirmed development-only.` };
+    }
   }
 
   return {
     allowed: true,
-    reason: `Temporary exception for GHSA-fc5q-39xc-vjpf: ${installedCopies.length} locked picomatch copy/copies are development-only. No patched release is currently listed by the advisory; remove this exception as soon as an upstream fix is available.`,
+    reason: `Temporary exception for GHSA-fc5q-39xc-vjpf: all ${entries.length} npm audit finding(s) trace exclusively to this advisory, and all affected paths plus all ${installedCopies.length} locked picomatch copies are development-only. Remove this exception as soon as an upstream fix is available.`,
   };
 }
 
