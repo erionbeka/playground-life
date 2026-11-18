@@ -10,6 +10,7 @@
     "dev:api": "tsx watch server/index.ts",
     "dev:stack": "node scripts/dev-stack.mjs",
     "build": "cross-env NODE_ENV=production vite build",
+    "audit:dependencies": "node --test scripts/audit-dependencies.test.mjs && node scripts/audit-dependencies.mjs",
     "build:android": "cross-env NODE_ENV=production vite build && npx cap sync android",
     "build:dev": "cross-env NODE_ENV=development vite build --mode development",
     "db:migrate": "tsx server/migrate.ts",
