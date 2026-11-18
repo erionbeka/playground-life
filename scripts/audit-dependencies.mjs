@@ -118,6 +118,9 @@ function main() {
 
   if (!decision.allowed || (result.status === 1 && Object.keys(report.vulnerabilities ?? {}).length === 0)) {
     console.error(`Dependency audit failed: ${decision.reason}`);
+    const failedName = decision.reason.match(/for ([^.]*)\\.$|The ([^ ]+) finding|The ([^ ]+) finding/)?.slice(1).find(Boolean);
+    const details = failedName ? { [failedName]: report.vulnerabilities?.[failedName] } : report.vulnerabilities;
+    console.error("Relevant npm audit finding details:", JSON.stringify(details, null, 2));
     process.exitCode = 1;
     return;
   }
