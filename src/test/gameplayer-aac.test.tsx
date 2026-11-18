@@ -106,4 +106,33 @@ describe("game player AAC bar", () => {
     expect(getItem.mock.calls.some(([key]) => key === "pp-aac-bar-collapsed")).toBe(false);
     expect(setItem.mock.calls.some(([key]) => key === "pp-aac-bar-collapsed")).toBe(false);
   });
+
+  it("asks before exiting when the child has only used AAC", () => {
+    const onComplete = vi.fn();
+    render(
+      <ApiAppProvider>
+        <GamePlayer gameId={game.id} assignment={assignmentFor(game.id)} onComplete={onComplete} />
+      </ApiAppProvider>,
+    );
+
+    fireEvent.click(screen.getByText("Start"));
+    fireEvent.click(screen.getByRole("button", { name: "Show communication bar" }));
+    fireEvent.click(screen.getByRole("button", { name: "more" }));
+    fireEvent.click(screen.getByRole("button", { name: "Exit" }));
+
+    expect(screen.getByRole("heading", { name: "Leave this game?" })).toBeInTheDocument();
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it("uses the normal exit path when opting out before the game starts", () => {
+    const onComplete = vi.fn();
+    render(
+      <ApiAppProvider>
+        <GamePlayer gameId={game.id} assignment={assignmentFor(game.id)} onComplete={onComplete} />
+      </ApiAppProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Opt out" }));
+    expect(onComplete).toHaveBeenCalledOnce();
+  });
 });

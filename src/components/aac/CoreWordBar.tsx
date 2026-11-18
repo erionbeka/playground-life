@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CORE_WORDS, CoreWord } from "@/lib/coreVocabulary";
 import { speak } from "@/lib/speech";
@@ -8,6 +8,17 @@ interface Props {
   /** Optional sink for AAC usage events (word tapped, message spoken). */
   onLog?: (type: string, detail?: string) => void;
   className?: string;
+}
+
+const COLLAPSE_KEY = "pp-aac-bar-collapsed";
+
+function readCollapsed(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(COLLAPSE_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -21,11 +32,23 @@ interface Props {
 export default function CoreWordBar({ onLog, className = "" }: Props) {
   const { lang } = useLanguage();
   const [message, setMessage] = useState<CoreWord[]>([]);
-  // Start collapsed for each game session. Do not persist this per-device:
-  // therapists and families may share a device, and AAC access is individual.
-  const [collapsed, setCollapsed] = useState(true);
+  const [collapsed, setCollapsed] = useState(false);
 
-  const toggleCollapsed = () => setCollapsed((previous) => !previous);
+  useEffect(() => {
+    setCollapsed(readCollapsed());
+  }, []);
+
+  const toggleCollapsed = () => {
+    setCollapsed((previous) => {
+      const next = !previous;
+      try {
+        window.localStorage.setItem(COLLAPSE_KEY, next ? "1" : "0");
+      } catch {
+        /* storage unavailable */
+      }
+      return next;
+    });
+  };
 
   const addWord = (word: CoreWord) => {
     setMessage((previous) => [...previous, word]);
