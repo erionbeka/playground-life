@@ -68,6 +68,55 @@ test("allows transitive package findings only when they trace exclusively to pic
   assert.match(decision.reason, /all 2 npm audit finding/);
 });
 
+test("allows a direct development dependency when its locked path is dev-only", () => {
+  const decision = evaluateAuditReport(
+    report({
+      picomatch: picomatchFinding(),
+      "@tailwindcss/typography": {
+        severity: "high",
+        isDirect: true,
+        via: ["tailwindcss"],
+        nodes: ["node_modules/@tailwindcss/typography"],
+      },
+      tailwindcss: {
+        severity: "high",
+        isDirect: true,
+        via: ["picomatch"],
+        nodes: ["node_modules/tailwindcss"],
+      },
+    }),
+    {
+      packages: {
+        ...lockfile().packages,
+        "node_modules/@tailwindcss/typography": { version: "0.5.20", dev: true },
+        "node_modules/tailwindcss": { version: "3.4.19", dev: true },
+      },
+    },
+  );
+  assert.equal(decision.allowed, true);
+});
+
+test("rejects a direct dependency finding when its locked path is production", () => {
+  const decision = evaluateAuditReport(
+    report({
+      picomatch: picomatchFinding(),
+      "production-package": {
+        severity: "high",
+        isDirect: true,
+        via: ["picomatch"],
+        nodes: ["node_modules/production-package"],
+      },
+    }),
+    {
+      packages: {
+        ...lockfile().packages,
+        "node_modules/production-package": { version: "1.0.0", dev: false },
+      },
+    },
+  );
+  assert.equal(decision.allowed, false);
+});
+
 test("rejects any additional unrelated vulnerable package", () => {
   const decision = evaluateAuditReport(
     report({
