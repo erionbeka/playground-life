@@ -10,16 +10,6 @@ const difficultyRank: Record<Difficulty, number> = {
 
 const difficultyOrder: Difficulty[] = ["easy", "medium", "hard"];
 
-const noteCategoryMap: Array<{ pattern: RegExp; categories: GameCategory[] }> = [
-  { pattern: /animal|pet|farm|wild/i, categories: ["matching", "memory", "colors-shapes"] },
-  { pattern: /visual|pattern|shape|color/i, categories: ["colors-shapes", "matching", "memory", "sequences"] },
-  { pattern: /social|turn|sharing|friend|communication/i, categories: ["social", "playground", "language"] },
-  { pattern: /count|number|math/i, categories: ["counting", "sequences"] },
-  { pattern: /motor|tap|trace|drag|coordination/i, categories: ["motor", "tapping", "building"] },
-  { pattern: /routine|daily|independence/i, categories: ["daily-living", "sequences"] },
-  { pattern: /emotion|calm|feel/i, categories: ["emotions", "social"] },
-];
-
 export interface PersonalizationSummary {
   recommendedDifficulty: Difficulty;
   progressionStage: "foundation" | "growing" | "stretch";
@@ -180,43 +170,17 @@ function getRecentCategories(assignments: HomeworkAssignment[], childId: string,
     .filter((category): category is GameCategory => Boolean(category));
 }
 
-function getPreferredCategoriesFromNotes(child: Child): GameCategory[] {
+function getPreferredCategories(child: Child): GameCategory[] {
   const matches = new Set<GameCategory>();
-  const combinedProfileText = [
-    child.notes,
-    child.diagnosis || "",
-    child.personalizationProfile.preferredStyle,
-    child.personalizationProfile.communicationLevel,
-    child.personalizationProfile.reinforcementType,
-    child.personalizationProfile.promptLevel,
-    child.personalizationProfile.transitionDifficulty,
-    child.personalizationProfile.interests.join(" "),
-    child.personalizationProfile.strengths.join(" "),
-    child.personalizationProfile.supportNeeds.join(" "),
-    child.personalizationProfile.sensoryPreferences.join(" "),
-    child.personalizationProfile.triggerPatterns.join(" "),
-    child.personalizationProfile.regulationSupports.join(" "),
-  ].join(" ");
 
-  noteCategoryMap.forEach(({ pattern, categories }) => {
-    if (pattern.test(combinedProfileText)) {
-      categories.forEach((category) => matches.add(category));
-    }
-  });
-
+  // Recommendations use explicit profile fields and staff-confirmed ratings.
+  // Free-text notes, diagnosis, interests, and support narratives are not
+  // reliable preference signals and must not silently steer game selection.
   if (child.personalizationProfile.preferredStyle === "visual") {
     ["colors-shapes", "matching", "memory"].forEach((category) => matches.add(category as GameCategory));
   }
   if (child.personalizationProfile.preferredStyle === "hands-on") {
     ["motor", "building", "sorting"].forEach((category) => matches.add(category as GameCategory));
-  }
-  if (child.personalizationProfile.supportNeeds.some((entry) => /transition|routine/i.test(entry))) {
-    matches.add("daily-living");
-    matches.add("sequences");
-  }
-  if (child.personalizationProfile.interests.some((entry) => /animal/i.test(entry))) {
-    matches.add("matching");
-    matches.add("memory");
   }
   if (child.personalizationProfile.communicationLevel === "emerging" || child.personalizationProfile.communicationLevel === "gestures") {
     matches.add("social");
@@ -237,10 +201,6 @@ function getPreferredCategoriesFromNotes(child: Child): GameCategory[] {
   if (hasStaffConfirmedClinicalAssessment(child) && child.personalizationProfile.clinicalRatings.promptDependence >= 4) {
     matches.add("matching");
     matches.add("colors-shapes");
-  }
-  if (child.personalizationProfile.regulationSupports.some((entry) => /emotion|breath|calm|co-regulation/i.test(entry))) {
-    matches.add("emotions");
-    matches.add("social");
   }
 
   return Array.from(matches);
@@ -525,7 +485,7 @@ export function getPersonalizationSummary(
     ? Math.round(recentResults.reduce((sum, result) => sum + result.score, 0) / recentResults.length)
     : 0;
   const completedGameIds = getCompletedGameIds(assignments, child.id);
-  const preferredCategories = getPreferredCategoriesFromNotes(child);
+  const preferredCategories = getPreferredCategories(child);
   const nextChallengeCategories = getNextChallengeCategories(child, assignments);
   const recentCategories = getRecentCategories(assignments, child.id);
   const rotationCategories = getRotationCategories(preferredCategories, nextChallengeCategories, recentCategories);
@@ -659,7 +619,7 @@ export function buildMonthlyPlan(
       personalizedGames,
       difficulty,
       Math.max(3, Math.min(selectedGames.length || 3, 4)),
-      getRotationCategories(getPreferredCategoriesFromNotes(child), getNextChallengeCategories(child, assignments), getRecentCategories(assignments, child.id)),
+      getRotationCategories(getPreferredCategories(child), getNextChallengeCategories(child, assignments), getRecentCategories(assignments, child.id)),
       getRecentCategories(assignments, child.id)
     );
     const objective = getWeekObjective(skillFocus, weekNumber);
