@@ -3,6 +3,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { motion } from "framer-motion";
 import { X } from "lucide-react";
 import TraceInspector from "./TraceInspector";
+import SessionObservations from "./SessionObservations";
 import type { HomeworkAssignment, GameResult } from "@/context/AppContext";
 import { getCatalogGameById, useCatalog } from "@/lib/customCatalog";
 
@@ -110,6 +111,7 @@ export default function ReviewBook({ assignment, initialPage, onClose }: Props) 
                 </ul>
               ) : null}
 
+              <SessionObservations assignmentId={assignment.id} resultId={result.id} durationSeconds={result.durationSeconds} />
               <p className="mt-4 text-center font-display text-sm italic text-amber-900/60">— {lang === "sq" ? "faqja" : "page"} {page + 1} {lang === "sq" ? "nga" : "of"} {results.length} —</p>
             </div>
           )}
