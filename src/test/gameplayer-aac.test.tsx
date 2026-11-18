@@ -56,6 +56,7 @@ describe("game player AAC bar", () => {
     expect(screen.queryByText(/AAC:/)).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Answer another way" })).not.toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: "Show communication bar" }));
     fireEvent.click(screen.getByRole("button", { name: "I" }));
     expect(screen.getByTestId("aac-strip").textContent).toBe("I");
   });
@@ -68,12 +69,44 @@ describe("game player AAC bar", () => {
     );
 
     fireEvent.click(screen.getByText("Start"));
+    fireEvent.click(screen.getByRole("button", { name: "Show communication bar" }));
     fireEvent.click(screen.getByRole("button", { name: "more" }));
 
     const events = fakeApi.listChildEvents("child-aac", "aac_word");
     expect(events.length).toBe(1);
     expect(events[0].detail).toBe("more");
   });
+
+  it("starts collapsed per game session without persisting a shared device preference", () => {
+    const getItem = vi.spyOn(Storage.prototype, "getItem");
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+
+    const firstSession = render(
+      <ApiAppProvider>
+        <GamePlayer gameId={game.id} assignment={assignmentFor(game.id)} onComplete={vi.fn()} />
+      </ApiAppProvider>,
+    );
+
+    fireEvent.click(screen.getByText("Start"));
+    expect(screen.getByRole("button", { name: "Show communication bar" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "I" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show communication bar" }));
+    expect(screen.getByRole("button", { name: "I" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hide communication bar" }));
+    firstSession.unmount();
+
+    render(
+      <ApiAppProvider>
+        <GamePlayer gameId={game.id} assignment={assignmentFor(game.id)} onComplete={vi.fn()} />
+      </ApiAppProvider>,
+    );
+    fireEvent.click(screen.getByText("Start"));
+    expect(screen.getByRole("button", { name: "Show communication bar" })).toHaveAttribute("aria-expanded", "false");
+    expect(getItem.mock.calls.some(([key]) => key === "pp-aac-bar-collapsed")).toBe(false);
+    expect(setItem.mock.calls.some(([key]) => key === "pp-aac-bar-collapsed")).toBe(false);
+  });
+
   it("asks before exiting when the child has only used AAC", () => {
     const onComplete = vi.fn();
     render(
@@ -83,6 +116,7 @@ describe("game player AAC bar", () => {
     );
 
     fireEvent.click(screen.getByText("Start"));
+    fireEvent.click(screen.getByRole("button", { name: "Show communication bar" }));
     fireEvent.click(screen.getByRole("button", { name: "more" }));
     fireEvent.click(screen.getByRole("button", { name: "Exit" }));
 
@@ -101,5 +135,4 @@ describe("game player AAC bar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Opt out" }));
     expect(onComplete).toHaveBeenCalledOnce();
   });
-
 });
