@@ -13,7 +13,6 @@ interface CelebrationTheme {
 
 interface Props {
   childName: string;
-  childAvatar: string;
   message: string;
   themes: CelebrationTheme[];
   reward?: RewardResult | null;
@@ -23,7 +22,7 @@ interface Props {
   regionRef?: (el: HTMLElement | null) => void;
 }
 
-export default function CelebrationOverlay({ childName, childAvatar, message, themes, extensionPrompt, saveStatus, onContinue, regionRef }: Props) {
+export default function CelebrationOverlay({ childName, message, themes, extensionPrompt, saveStatus, onContinue, regionRef }: Props) {
   const { lang } = useLanguage();
   const reducedMotion = useReducedMotionMode();
   const { calmMode } = useSensory();
@@ -70,10 +69,6 @@ export default function CelebrationOverlay({ childName, childAvatar, message, th
               {theme.icon} {theme.label}
             </span>
           ))}
-        </div>
-
-        <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full border border-white/30 bg-white/10 text-5xl shadow-[0_0_32px_rgba(255,255,255,0.14)]">
-          {childAvatar}
         </div>
 
         <p className="text-xs font-semibold uppercase tracking-[0.35em] text-white/65">{lang === "sq" ? "Seanca përfundoi" : "Session Complete"}</p>
