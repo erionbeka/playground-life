@@ -11,7 +11,7 @@ This audit replaces stale assumptions from earlier game-feel drafts. It distingu
 - `src/data/games.ts` defines the catalog and the `GameEngine` union.
 - `src/components/game/GameEngineView.tsx` has a typed registry covering all 29 declared engine keys. Three playground keys (`sandbox`, `slide`, `bench`) share the Playground engine; the remaining keys map to dedicated engine components.
 - The registry is not the same as a catalog-quality guarantee: an engine can be wired correctly while its activity is shallow, its content mismatched, or its evidence incomplete.
-- `GenericEngine` remains a weak safety fallback. It renders the game description and a fixed five-symbol tap sequence. It does not consume the configured task, record a trace, or represent the named learning objective. No built-in game should silently land here. Replace it with a clear accessible unsupported-engine state (or a genuinely schema-driven fallback) and add a regression test.
+- The former `GenericEngine` rendered the game description and a fixed five-symbol tap sequence without consuming the configured task or recording evidence. PR #61's follow-up now removes it from runtime routing: an unknown engine key renders a localized, accessible unavailable state and cannot complete a placeholder activity. The old component file remains as dead code pending a repository-wide reference check; it is not in the engine registry.
 - The catalog has an archive mechanism in `src/data/gameArchive.ts`. Archived entries must be excluded from active-game claims and from new catalog-quality acceptance checks, while their replacement links/reasons should remain valid.
 
 ## Evidence path — confirmed boundaries
@@ -35,7 +35,7 @@ The following is a static source inventory of the 28 engine component files (inc
 | Echoic | Yes | Yes | No | Imitation activity; audit sound choices, opt-out, and non-vocal participation boundaries |
 | Face Builder | Yes | Yes | No | Inspect whether facial-part matching is framed as play rather than normative appearance |
 | Flexible Thinking | Yes | Yes | No | Archived content concerns exist; inspect each active prompt/answer pairing before expanding |
-| Generic fallback | No | **No** | Yes | Decorative five-tap fallback; must not silently represent a named activity |
+| Unsupported engine state | No | No | Yes | Localized blocking state; no interaction or completion path |
 | Intraverbal | Yes | Yes | No | Audit spoken-response assumptions and alternative response paths |
 | Listen | Yes | Yes | No | Audit instruction replay, listening burden, and visual/gesture access |
 | Magic Toys | Yes | Yes | No | Open-ended toy play; preserve exploration and avoid turning it into a scored quiz |
@@ -59,9 +59,9 @@ The following is a static source inventory of the 28 engine component files (inc
 
 ### What this inventory does and does not say
 
-- 26 of the 28 engine components have source-level recorder/metrics integration. Building and Generic are the confirmed gaps.
+- 26 of the 27 actual activity engine components have source-level recorder/metrics integration. Building is the confirmed gap; the unsupported-engine state is not an activity and intentionally has no recorder.
 - Only a small subset of engine components directly handles EN/SQ language. GamePlayer localizes catalog configuration, but that does not automatically translate hard-coded instructions, feedback, accessibility labels, or dynamic content inside an engine.
-- Adaptive config is absent from Playground, Generic, and Social Story. Playground is exploratory and may intentionally remain non-adaptive; Generic is not a real activity; Social Story needs a deliberate support model rather than automatic difficulty.
+- Adaptive config is absent from Playground and Social Story. Playground is exploratory and may intentionally remain non-adaptive; Social Story needs a deliberate support model rather than automatic difficulty.
 - The app provides shared AAC/input infrastructure at the GamePlayer level. That does not prove each engine's controls are usable through touch, keyboard, switch scanning, dwell, AAC, or caregiver co-play. Those paths need engine-by-engine interaction tests.
 
 ## Confirmed priority findings
@@ -70,9 +70,9 @@ The following is a static source inventory of the 28 engine component files (inc
 
 **Source:** `src/components/game/GameEngineView.tsx`, `src/components/game/engines/GenericEngine.tsx`
 
-The typed registry currently covers all declared engines, but the runtime still silently falls back to GenericEngine if a key is absent at runtime. GenericEngine is a five-tap decorative interaction unrelated to the game's config or stated learning goal.
+The typed registry covers all declared engine keys. The runtime previously fell back to GenericEngine when a key was absent, producing a five-tap decorative interaction unrelated to the game's config or stated learning goal. The follow-up now renders a localized accessible unavailable state, displays the unsupported key for troubleshooting, and exposes no completion control. A regression test verifies all active catalog engines are registered and an unknown key cannot complete a fake game.
 
-**Required change:** replace silent fallback with an accessible unsupported-engine screen, include the unknown key in a diagnostic event, and add tests proving every declared engine is registered and unknown keys cannot complete a fake game. Do not turn this into a generic quiz engine.
+**Remaining:** confirm the old GenericEngine component has no remaining imports before deleting the orphan file. No diagnostic telemetry service was found during this pass, so the UI exposes the engine key without inventing a new analytics pipeline.
 
 ### P1 — Building needs spatial construction and honest evidence
 
@@ -146,5 +146,12 @@ The engine records item/category/correctness/retry evidence. The current interac
 - [ ] Verify the full trace path for each engine: event/trial quality → GamePlayer result serialization → API save → HomeworkReview replay.
 - [ ] Check calm mode, reduced motion, sound controls, pause/exit, and no-timer behavior in actual rendered activities.
 - [ ] Produce a therapist playthrough checklist and complete supervised usability review before clinic claims.
+
+### Batch 1 progress — registry safety
+
+- [x] Remove the silent GenericEngine runtime fallback.
+- [x] Render a localized accessible unavailable state for unknown engine keys; do not allow a fake completion.
+- [x] Add tests for active catalog registry coverage and unsupported-engine behavior.
+- [ ] Confirm no remaining imports of the old GenericEngine file, then remove the orphan.
 
 Do not mark Batch 0 complete until the above checks have evidence. The source inventory narrows the work; it does not replace the remaining runtime and clinic review.
