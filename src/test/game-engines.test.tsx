@@ -69,8 +69,17 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
     }
     case "building": {
       const template = getBuildTemplate(game.config as { scene?: string; template?: string[] });
-      for (const piece of template) {
-        fireEvent.click(screen.getByRole("button", { name: `piece ${piece}` }));
+      const pieceLabels: Record<string, string> = {
+        "[]": "Wall block", "/\\": "Roof peak", "\\\/": "Angled block", "||": "Support pillar",
+        o: "Round stone", Y: "Tree", "*": "Star topper", "^": "Castle spire", "=": "Window",
+        "<>": "Gem", "+": "Door", A: "Books", "~": "Wave", "><>": "Fish", X: "Tile",
+        T: "Plant", "->": "Vehicle",
+      };
+      for (let slotIndex = 0; slotIndex < template.length; slotIndex += 1) {
+        const piece = template[slotIndex];
+        const label = pieceLabels[piece] || piece;
+        fireEvent.click(screen.getByRole("button", { name: `Select ${label}` }));
+        fireEvent.click(screen.getByTestId(`building-slot-${slotIndex}`));
       }
       break;
     }
