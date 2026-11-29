@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import SocialEngine from "@/components/game/engines/SocialEngine";
 import { allGames } from "@/data/games";
@@ -6,14 +6,10 @@ import { allGames } from "@/data/games";
 const socialGame = allGames.find((game) => game.engine === "social");
 if (!socialGame) throw new Error("Expected a social game in the catalog.");
 
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
+afterEach(cleanup);
 
 describe("social engine clinical integrity", () => {
-  it("uses autonomy-supportive scenarios and records exploration without scoring choices", async () => {
-    vi.useFakeTimers();
+  it("supports child-led exploration, optional ideas, and deliberate story pacing without scoring", () => {
     const onComplete = vi.fn();
     const game = {
       ...socialGame,
@@ -23,17 +19,22 @@ describe("social engine clinical integrity", () => {
 
     render(<SocialEngine game={game} onInteraction={vi.fn()} onComplete={onComplete} />);
 
-    const progress = screen.getByText(/^1 of \d+$/);
-    const total = Number(progress.textContent?.split(" of ")[1]);
+    const progress = screen.getByRole("progressbar", { name: "Story progress" });
+    const total = Number(progress.getAttribute("aria-valuemax"));
     expect(total).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /make my own plan/i })).toBeInTheDocument();
+    expect(screen.getByText(/There can be more than one good way/i)).toBeInTheDocument();
 
     for (let round = 0; round < total; round += 1) {
-      fireEvent.click(screen.getAllByRole("button")[0]);
+      fireEvent.click(screen.getAllByTestId("social-choice-option")[0]);
+      expect(onComplete).not.toHaveBeenCalled();
       expect(screen.queryByText(/great choice|good try|try a kinder choice/i)).toBeNull();
-      await act(async () => {
-        vi.advanceTimersByTime(2_000);
-      });
+      expect(screen.getByRole("button", { name: "Explore another idea" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Explore another idea" }));
+      fireEvent.click(screen.getByRole("button", { name: /make my own plan/i }));
+      fireEvent.click(screen.getByRole("button", {
+        name: round + 1 === total ? "Finish our story" : "Continue story",
+      }));
     }
 
     expect(onComplete).toHaveBeenCalledTimes(1);
