@@ -1,6 +1,6 @@
 # Gameplay Depth Overhaul — Implementation Plan
 
-**Status:** Initial execution plan; update after catalog audit  
+**Status:** Batch 0 source audit advanced; runtime/config/accessibility/clinic verification still open  
 **Spec:** `docs/superpowers/specs/2026-11-29-gameplay-depth-overhaul.md`
 
 ## Working rules
@@ -11,23 +11,29 @@
 - Preserve the current `EngineProps` boundary and GamePlayer persistence unless a separately justified migration is approved.
 - Do not merge or deploy. Stop after each PR is pushed and wait for GitHub Actions.
 - Update the audit and therapist playthrough checklist as work progresses.
+- Treat a green CI run as permission to proceed to the next reviewable batch, not as evidence that the entire redesign is complete.
 
 ## Batch 0 — establish the real baseline
 
-- [ ] Enumerate every active catalog entry and group by engine and mechanic family.
-- [ ] Inspect every engine component and all config shapes consumed by the catalog.
-- [ ] Compare authored-game engine schemas with runtime support.
-- [ ] Trace each engine's actual evidence output through GamePlayer persistence and therapist review.
-- [ ] Inventory response-mode support (touch, keyboard, switch, dwell, AAC, caregiver).
-- [ ] Inventory calm-mode, reduced-motion, pause/stop, and SQ localization behavior.
-- [ ] Run focused game tests, client typecheck, lint, and full production-readiness workflow.
-- [ ] Produce `docs/gameplay/game-catalog-audit.md` with P0/P1/P2/Keep findings and concrete evidence.
+- [x] Verify all 29 declared engine keys are registered.
+- [x] Confirm the Generic fallback is a decorative, non-config-driven activity and identify it as a silent-fallback defect.
+- [x] Confirm the GamePlayer metric serialization boundary and therapist review's trace/summary distinction.
+- [x] Inventory source-level adaptive config, recorder/metrics, and direct language handling across all engine components.
+- [ ] Generate an exact active catalog inventory from runtime `allGames`, including archive state, engine, config keys, and duplicate objectives.
+- [ ] Validate every active config against the actual engine schema and rendered task.
+- [ ] Review all child-facing EN/SQ copy, including dynamic and therapist-authored content.
+- [ ] Exercise touch, keyboard, switch, dwell, AAC, and caregiver paths for each engine.
+- [ ] Verify trace quality and persistence for every engine, not just the shared serialization boundary.
+- [ ] Check calm mode, reduced motion, sound, pause/exit, and timer behavior in rendered activities.
+- [ ] Produce a therapist playthrough checklist and complete supervised usability review.
+- [x] Record confirmed findings and remaining unknowns in `docs/gameplay/game-catalog-audit.md`.
 
-**Exit condition:** no implementation assumptions remain based only on engine names or stale plans.
+**Exit condition:** no implementation assumptions remain based only on engine names or stale plans; every active game config and user interaction has been checked against the actual runtime.
 
 ## Batch 1 — shared foundations (only those justified by Batch 0)
 
-- [ ] Define typed, deterministic game-state transition helpers for scene-based activities.
+- [ ] Replace silent GenericEngine fallback with an accessible unsupported-engine state and registry guard tests.
+- [ ] Add typed, deterministic scene-state transition helpers only where multiple pilot engines need them.
 - [ ] Define composable feedback and progression primitives that preserve each mechanic's identity.
 - [ ] Normalize optional support ladders without changing child response-mode availability.
 - [ ] Define mechanic-specific evidence adapters; distinguish scored trials from open-ended participation.
@@ -38,7 +44,7 @@
 
 ## Batch 2 — vertical-slice pilots
 
-Choose 2–3 activities after the audit, from different mechanic families. Each pilot must include:
+The first pilot targets are Building, Counting, and Sorting, with Social Story remaining a follow-up branch/consequence redesign. Confirm this choice against the completed config audit before implementation. Each pilot must include:
 - an improved play loop with meaningful world-state changes;
 - original, varied content and clear child-facing instructions;
 - adaptive challenge/support that changes the task;
@@ -76,6 +82,6 @@ The order may change based on audit findings. Protect already-strong engines wit
 - [ ] Separate usability/engagement observations from clinical outcome claims.
 - [ ] Prioritize fixes from observed sessions before broad rollout.
 
-## First implementation checkpoint
+## Current implementation checkpoint
 
-Do not begin a broad engine rewrite before Batch 0 is complete. The first code PR should fix any confirmed P0 findings and add the audit guardrails. Then pilot the weakest high-value activity rather than spreading superficial changes across the entire catalog.
+PR #61 is the first Social Story evidence-and-content pilot and its CI run passed. It does not complete the Social Story redesign or the catalog overhaul. Finish the remaining Batch 0 checks, then begin the focused engine pilots. Do not merge or deploy without explicit approval.
