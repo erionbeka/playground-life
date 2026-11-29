@@ -48,6 +48,7 @@ describe("social engine clinical integrity", () => {
       errors: 0,
       accuracy: 0,
     });
+    expect(metrics.attemptsBySkill).toBeUndefined();
     expect(metrics.observations.join(" ")).toMatch(/not scored for correctness/i);
   });
 });
