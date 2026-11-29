@@ -76,7 +76,7 @@ describe("recent accepted activity score trend", () => {
   });
 
   it("never connects scores from different activities", () => {
-    const otherGame = allGames.find((game) => game.engine !== "choice-request" && game.id !== scoredGame.id);
+    const otherGame = allGames.find((game) => !participationOnlyEngines.has(game.engine) && game.id !== scoredGame.id);
     expect(otherGame).toBeDefined();
     const results = [
       result({ id: "first-game-older", completedAt: "2026-11-01T10:00:00.000Z", score: 40 }),
