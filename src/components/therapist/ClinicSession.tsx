@@ -7,11 +7,12 @@ import { motion, AnimatePresence } from "framer-motion";
 import { getGameSkillDomains } from "@/lib/skills";
 
 const categories = Object.entries(categoryMeta) as [GameCategory, typeof categoryMeta[GameCategory]][];
+const MAX_CLINIC_SESSION_CHILDREN = 4;
 
 export default function ClinicSession() {
-  const { children, createAssignment } = useApp();
+  const { children, createAssignments } = useApp();
   const { lang } = useLanguage();
-  const copy = lang === "sq" ? { title: "Planifiko seancën në klinikë", intro: "Zgjedh fëmijët dhe aktivitetet për seancën.", selectChildren: "Zgjedhi fëmijët", age: "Mosha", done: "U krye", difficulty: "Vështirësia", mode: "Mënyra", solo: "Individuale", multiplayer: "Me shumë pjesëmarrës", notes: "Shënime për seancën", notesPlaceholder: "Qëllimet, dinamika e grupit...", selected: "të zgjedhur", children: "fëmijë", games: "lojëra", start: "Krijo seancën në klinikë", created: "Seanca në klinikë u krijua!", allMultiplayer: "Të gjitha lojërat me shumë pjesëmarrës", allGames: "Të gjitha lojërat" } : { title: "Plan a clinic session", intro: "Choose children and activities for this session.", selectChildren: "Select Children", age: "Age", done: "Done", difficulty: "Difficulty", mode: "Mode", solo: "Solo", multiplayer: "Multiplayer", notes: "Session Notes", notesPlaceholder: "Goals, group dynamics...", selected: "selected", children: "children", games: "games", start: "Create clinic session", created: "Classwork session created!", allMultiplayer: "All Multiplayer", allGames: "All Games" };
+  const copy = lang === "sq" ? { title: "Planifiko seancën në klinikë", intro: "Zgjedh fëmijët dhe aktivitetet për seancën.", selectChildren: "Zgjedhi fëmijët", age: "Mosha", done: "U krye", difficulty: "Vështirësia", mode: "Mënyra", solo: "Individuale", multiplayer: "Me shumë pjesëmarrës", notes: "Shënime për seancën", notesPlaceholder: "Qëllimet, dinamika e grupit...", selected: "të zgjedhur", children: "fëmijë", games: "lojëra", start: "Krijo seancën në klinikë", created: "Seanca në klinikë u krijua!", allMultiplayer: "Të gjitha lojërat me shumë pjesëmarrës", allGames: "Të gjitha lojërat", childLimit: "Mund të zgjedhësh deri në 4 fëmijë për një seancë.", saving: "Duke ruajtur…", saveError: "Seanca nuk u ruajt. Përzgjedhjet janë ende këtu; provo përsëri." } : { title: "Plan a clinic session", intro: "Choose children and activities for this session.", selectChildren: "Select Children", age: "Age", done: "Done", difficulty: "Difficulty", mode: "Mode", solo: "Solo", multiplayer: "Multiplayer", notes: "Session Notes", notesPlaceholder: "Goals, group dynamics...", selected: "selected", children: "children", games: "games", start: "Create clinic session", created: "Classwork session created!", allMultiplayer: "All Multiplayer", allGames: "All Games", childLimit: "You can select up to 4 children per clinic session.", saving: "Saving…", saveError: "The session could not be saved. Your selections are still here; please try again." };
   const catalog = useCatalog();
   const [selectedChildren, setSelectedChildren] = useState<string[]>([]);
   const [selectedGames, setSelectedGames] = useState<string[]>([]);
@@ -20,6 +21,8 @@ export default function ClinicSession() {
   const [notes, setNotes] = useState("");
   const [filterCategory, setFilterCategory] = useState<GameCategory | "all">("all");
   const [success, setSuccess] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [assignError, setAssignError] = useState("");
 
   const multiplayerGames = catalog.filter((g) => g.supportsMultiplayer);
   const availableGames = mode === "multiplayer" ? multiplayerGames : catalog;
@@ -30,33 +33,46 @@ export default function ClinicSession() {
   }, [availableGames]);
 
   const toggleChild = (id: string) => {
-    setSelectedChildren((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]));
+    setSelectedChildren((prev) => {
+      if (prev.includes(id)) return prev.filter((childId) => childId !== id);
+      if (prev.length >= MAX_CLINIC_SESSION_CHILDREN) return prev;
+      return [...prev, id];
+    });
   };
 
   const toggleGame = (id: string) => {
     setSelectedGames((prev) => (prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id]));
   };
 
-  const handleAssign = () => {
-    if (selectedChildren.length === 0 || selectedGames.length === 0) return;
+  const handleAssign = async () => {
+    if (selectedChildren.length === 0 || selectedGames.length === 0 || saving) return;
     const skillFocus = Array.from(new Set(selectedGames.flatMap((gameId) => getGameSkillDomains(gameId))));
-    selectedChildren.forEach((childId) => {
-      createAssignment({
-        childId,
-        type: "classwork",
-        gameIds: selectedGames,
-        difficulty,
-        mode,
-        notes,
-        dueDate: new Date().toISOString().slice(0, 10),
-        skillFocus: skillFocus.length > 0 ? skillFocus : ["social", "communication"],
-      });
-    });
-    setSelectedGames([]);
-    setSelectedChildren([]);
-    setNotes("");
-    setSuccess(true);
-    setTimeout(() => setSuccess(false), 3000);
+    const batch = selectedChildren.map((childId) => ({
+      childId,
+      type: "classwork" as const,
+      gameIds: [...selectedGames],
+      difficulty,
+      mode,
+      notes,
+      dueDate: new Date().toISOString().slice(0, 10),
+      skillFocus: skillFocus.length > 0 ? skillFocus : ["social", "communication"],
+    }));
+
+    setSaving(true);
+    setAssignError("");
+    setSuccess(false);
+    try {
+      await createAssignments(batch);
+      setSelectedGames([]);
+      setSelectedChildren([]);
+      setNotes("");
+      setSuccess(true);
+      window.setTimeout(() => setSuccess(false), 3000);
+    } catch (error) {
+      setAssignError(error instanceof Error ? error.message : copy.saveError);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -68,11 +84,13 @@ export default function ClinicSession() {
         <div className="space-y-4">
           <div>
             <label className="text-sm font-semibold text-foreground block mb-2">{copy.selectChildren}</label>
+            <p className="text-xs text-muted-foreground mb-2">{copy.childLimit}</p>
             <div className="space-y-2">
               {children.map((c) => (
                 <button
                   key={c.id}
                   onClick={() => toggleChild(c.id)}
+                  disabled={saving || (!selectedChildren.includes(c.id) && selectedChildren.length >= MAX_CLINIC_SESSION_CHILDREN)}
                   aria-pressed={selectedChildren.includes(c.id)}
                   className={`w-full flex items-center gap-3 p-3 rounded-xl border-2 transition-all touch-target ${
                     selectedChildren.includes(c.id)
@@ -137,12 +155,13 @@ export default function ClinicSession() {
 
           <button
             onClick={handleAssign}
-            disabled={selectedChildren.length === 0 || selectedGames.length === 0}
+            disabled={saving || selectedChildren.length === 0 || selectedGames.length === 0}
             className="w-full bg-primary text-primary-foreground py-3 rounded-xl font-display font-bold text-base touch-target disabled:opacity-50 transition-opacity"
           >
-            {copy.start} ({selectedChildren.length} {copy.children}, {selectedGames.length} {copy.games})
+            {saving ? copy.saving : copy.start} ({selectedChildren.length} {copy.children}, {selectedGames.length} {copy.games})
           </button>
 
+          {assignError && <p role="alert" className="text-sm text-destructive">{assignError}</p>}
           <AnimatePresence>
             {success && (
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="bg-secondary/20 text-foreground text-center py-2 rounded-lg text-sm font-semibold">
