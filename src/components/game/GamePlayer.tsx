@@ -214,7 +214,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
       console.error("Failed to save game completion:", error);
       setCompletionError(true);
     }
-  }, [assignment.id, assignment.childId, completeGame, gameId, getChildRewards, saveChildRewards]);
+  }, [assignment.id, assignment.childId, completeGame, game?.engine, gameId, getChildRewards, saveChildRewards]);
 
   const handleGameComplete = useCallback(
     async (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => {
