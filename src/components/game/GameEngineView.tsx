@@ -36,7 +36,6 @@ export interface GameEngineProps {
   onComplete: (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => void;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
 export const ENGINE_COMPONENTS: Record<GameEngine, ComponentType<GameEngineProps>> = {
   sandbox: PlaygroundEngine,
   slide: PlaygroundEngine,
