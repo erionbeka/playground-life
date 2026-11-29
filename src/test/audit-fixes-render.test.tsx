@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import SortingEngine, { SORT_ITEM_MAP } from "@/components/game/engines/SortingEngine";
+import SortingEngine from "@/components/game/engines/SortingEngine";
+import { SORT_ITEM_MAP } from "@/components/game/engines/sortingData";
 import MagicToysEngine from "@/components/game/engines/MagicToysEngine";
 import MatchingEngine from "@/components/game/engines/MatchingEngine";
 import { allGames } from "@/data/games";
