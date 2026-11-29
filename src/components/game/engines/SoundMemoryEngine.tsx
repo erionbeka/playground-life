@@ -149,7 +149,7 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
       return;
     }
     setRoundIndex((value) => value + 1);
-  }, [onComplete, rec, roundIndex, sequence.length, sequences, supportLevel, theme, totalErrors]);
+  }, [onComplete, rec, roundIndex, sequences, supportLevel, totalErrors]);
 
   const handleBellTap = (bellIndex: number) => {
     if (phase !== "repeat" || roundCompletedRef.current || completedRef.current) return;
