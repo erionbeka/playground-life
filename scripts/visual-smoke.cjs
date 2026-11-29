@@ -266,7 +266,7 @@ async function runDesktop(page) {
   await page.screenshot({ path: path.join(outDir, "therapist-detailed-review.png"), fullPage: true });
   const reviewChecks = {
     quickReview: await page.getByText(/Therapist Activity & Review/i).first().isVisible(),
-    detailedReview: await page.getByText(/Pending Approvals/i).first().isVisible(),
+    detailedReview: await page.getByText(/Game Results Awaiting Review/i).first().isVisible(),
     accuracy: await page.getByText(/Therapist Review Snapshot/i).first().isVisible(),
     skillEvidence: await page.getByText(/Configured skill profile/i).first().isVisible(),
   };
@@ -426,6 +426,17 @@ async function runFamilyQA(page) {
         therapistApproval: "approved",
         approvedAt: new Date().toISOString(),
         approvedBy: "therapist-1",
+        monthlyPlan: {
+          weekNumber: 1,
+          objective: "Practice taking turns and making social choices.",
+          rationale: "A short shared-play routine with flexible communication options.",
+          progressionDecision: "hold",
+          supportLevel: "moderate",
+          sessionLengthMinutes: 10,
+          adultSupport: "guided practice",
+          familyGuidance: ["Follow the child's lead and offer a pause whenever needed."],
+          successMarkers: ["The child explores one or more ways to participate."],
+        },
       }],
     };
     localStorage.setItem(KEY, JSON.stringify(data));
