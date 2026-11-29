@@ -2,10 +2,12 @@ import { Child, HomeworkAssignment, GameResult, SkillDomain } from "@/context/Ap
 import { activeGames, allGames, Difficulty, GameCategory, GameConfig } from "@/data/games";
 import { getCatalogGameById } from "@/lib/customCatalog";
 
-/** True only when a result contains a scored trial set. Participation-only activities stay out of score trends. */
+/** Participation-only activities must never enter score trends, including legacy results without trial counts. */
+const PARTICIPATION_ONLY_ENGINES = new Set(["choice-request", "social", "sandbox", "slide", "bench"]);
+
 export function isScoredGameResult(result: Pick<GameResult, "gameId" | "trials" | "score">): boolean {
   const engine = getCatalogGameById(result.gameId)?.engine;
-  return engine !== "choice-request" && result.trials !== 0 && Number.isFinite(result.score);
+  return !PARTICIPATION_ONLY_ENGINES.has(engine || "") && result.trials !== 0 && Number.isFinite(result.score);
 }
 
 const difficultyRank: Record<Difficulty, number> = {
