@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import SocialStoryEngine from "@/components/game/engines/SocialStoryEngine";
 import type { GameConfig } from "@/data/games";
@@ -29,22 +29,14 @@ function makeGame(): GameConfig {
   };
 }
 
-async function advance(ms: number) {
-  await act(async () => {
-    vi.advanceTimersByTime(ms);
-  });
-}
-
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
 describe("SocialStoryEngine", () => {
-  it("records actual choices and completes without reducing the completion score after a retry", async () => {
-    vi.useFakeTimers();
+  it("lets a child reconsider an unsafe action and continue without scoring social ability", () => {
     const onComplete = vi.fn();
-
     render(
       <SocialStoryEngine
         game={makeGame()}
@@ -54,32 +46,34 @@ describe("SocialStoryEngine", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /Grab the toy away/i }));
-    await advance(1600);
+    expect(screen.getByRole("status")).toHaveTextContent(/Taking a toy can hurt/i);
+    expect(screen.getByRole("button", { name: "Try another idea" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try another idea" }));
 
-    fireEvent.click(screen.getByRole("button", { name: /Ask politely/i }));
-    await advance(1400);
+    fireEvent.click(screen.getByRole("button", { name: /Find another fun toy/i }));
+    expect(screen.getByRole("status")).toHaveTextContent(/teamwork/i);
+    fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
 
-    fireEvent.click(screen.getByRole("button", { name: /Count slowly and wait/i }));
-    await advance(1400);
-
-    fireEvent.click(screen.getByRole("button", { name: /Take a deep breath/i }));
-    await advance(1400);
+    fireEvent.click(screen.getByRole("button", { name: /Show a waiting card/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
+    fireEvent.click(screen.getByRole("button", { name: /Ask for one more minute/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
 
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete.mock.calls[0][0]).toBe(100);
-
+    expect(onComplete.mock.calls[0][0]).toBe(0);
     const metrics = onComplete.mock.calls[0][2];
     expect(metrics).toEqual(expect.objectContaining({
-      trials: 4,
-      correctTrials: 3,
-      errors: 1,
-      accuracy: 75,
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
+      completedSuccessfully: true,
     }));
-    expect(metrics.trace.trials).toHaveLength(4);
-    expect(metrics.trace.trials[0]).toEqual(expect.objectContaining({
-      correct: false,
-      stimulus: "Sharing at Play",
-      prompted: false,
-    }));
+    expect(metrics.trace.trials).toHaveLength(0);
+    expect(metrics.trace.events).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "social_story_choice" }),
+      expect.objectContaining({ type: "social_story_scene_continued" }),
+    ]));
+    expect(metrics.observations.join(" ")).toMatch(/does not score social ability/i);
   });
 });
