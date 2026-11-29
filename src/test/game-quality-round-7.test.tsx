@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import BuildingEngine, { getBuildTemplate } from "@/components/game/engines/BuildingEngine";
+import BuildingEngine from "@/components/game/engines/BuildingEngine";
+import { getBuildTemplate } from "@/components/game/engines/buildingUtils";
 import MatchingEngine from "@/components/game/engines/MatchingEngine";
 import { GameConfig } from "@/data/games";
 
