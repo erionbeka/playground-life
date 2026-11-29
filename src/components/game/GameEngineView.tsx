@@ -1,6 +1,7 @@
 import { ComponentType } from "react";
 import { GameConfig, GameEngine } from "@/data/games";
 import type { GameCompletionMetrics } from "./gameCompletion";
+import { useLanguage } from "@/context/LanguageContext";
 import MatchingEngine from "./engines/MatchingEngine";
 import SequenceEngine from "./engines/SequenceEngine";
 import SortingEngine from "./engines/SortingEngine";
@@ -28,7 +29,6 @@ import FlexibleThinkingEngine from "./engines/FlexibleThinkingEngine";
 import TracingEngine from "./engines/TracingEngine";
 import SocialStoryEngine from "./engines/SocialStoryEngine";
 import PlaygroundEngine from "./engines/PlaygroundEngine";
-import GenericEngine from "./engines/GenericEngine";
 
 export interface GameEngineProps {
   game: GameConfig;
@@ -68,13 +68,41 @@ export const ENGINE_COMPONENTS: Record<GameEngine, ComponentType<GameEngineProps
   "social-story": SocialStoryEngine,
 };
 
-export const GENERIC_ENGINE_FALLBACK = GenericEngine;
+export function hasEngineComponent(engine: string): boolean {
+  return Object.prototype.hasOwnProperty.call(ENGINE_COMPONENTS, engine);
+}
 
-export function hasEngineComponent(engine: GameEngine): boolean {
-  return Boolean(ENGINE_COMPONENTS[engine]);
+function UnsupportedGameEngine({ game, engineKey, lang }: { game: GameConfig; engineKey: string; lang: "en" | "sq" }) {
+  return (
+    <section
+      role="alert"
+      data-testid="unsupported-game-engine"
+      data-engine-key={engineKey}
+      className="mx-auto max-w-xl rounded-2xl border border-border bg-muted/40 p-6 text-center"
+    >
+      <h2 className="mb-2 text-lg font-semibold text-foreground">
+        {lang === "sq" ? "Kjo loje nuk eshte ende e disponueshme" : "This game is temporarily unavailable"}
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        {lang === "sq"
+          ? "Nuk mund ta hapim kete aktivitet ne kete moment. Zgjidh nje loje tjeter ose kerko ndihme nga terapisti."
+          : "We can’t open this activity right now. Choose another game or ask your therapist for help."}
+      </p>
+      <p className="mt-3 text-xs text-muted-foreground">
+        {lang === "sq" ? "Aktiviteti:" : "Activity:"} {game.name} · {lang === "sq" ? "Kodi:" : "Code:"} {engineKey}
+      </p>
+    </section>
+  );
 }
 
 export default function GameEngineView(props: GameEngineProps) {
-  const Engine = ENGINE_COMPONENTS[props.game.engine] || GenericEngine;
+  const { lang } = useLanguage();
+  const engineKey = String(props.game.engine);
+  const Engine = ENGINE_COMPONENTS[engineKey as GameEngine];
+
+  if (!Engine) {
+    return <UnsupportedGameEngine game={props.game} engineKey={engineKey} lang={lang} />;
+  }
+
   return <Engine {...props} />;
 }
