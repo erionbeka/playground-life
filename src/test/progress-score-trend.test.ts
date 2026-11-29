@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { GameResult, HomeworkAssignment } from "@/context/AppContext";
 import { allGames } from "@/data/games";
-import { findAcceptedGameResultLocation, getRecentAcceptedScoreTrend } from "@/lib/personalization";
+import { findAcceptedGameResultLocation, getRecentAcceptedScoreTrend, isScoredGameResult } from "@/lib/personalization";
 
-const scoredGame = allGames.find((game) => game.engine !== "choice-request");
+const participationOnlyEngines = new Set(["choice-request", "social", "sandbox", "slide", "bench"]);
+const scoredGame = allGames.find((game) => !participationOnlyEngines.has(game.engine));
 if (!scoredGame) throw new Error("Expected a scored built-in game for the test.");
 
 function result(overrides: Partial<GameResult>): GameResult {
@@ -65,8 +66,17 @@ describe("recent accepted activity score trend", () => {
     expect(trend[0]).toMatchObject({ id: "scored", score: 75 });
   });
 
+  it("keeps legacy participation-only engines out of score trends even when trial counts are missing", () => {
+    const exploratoryGames = allGames.filter((game) => participationOnlyEngines.has(game.engine));
+    expect(exploratoryGames.length).toBeGreaterThan(0);
+
+    for (const game of exploratoryGames) {
+      expect(isScoredGameResult(result({ gameId: game.id, trials: undefined, score: 0 }))).toBe(false);
+    }
+  });
+
   it("never connects scores from different activities", () => {
-    const otherGame = allGames.find((game) => game.engine !== "choice-request" && game.id !== scoredGame.id);
+    const otherGame = allGames.find((game) => !participationOnlyEngines.has(game.engine) && game.id !== scoredGame.id);
     expect(otherGame).toBeDefined();
     const results = [
       result({ id: "first-game-older", completedAt: "2026-11-01T10:00:00.000Z", score: 40 }),

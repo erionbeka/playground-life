@@ -12,6 +12,7 @@ import ParentDashboard from "@/components/parent/ParentDashboard";
 import AdminDashboard from "@/components/admin/AdminDashboard";
 import { analyzeMonthlyPlanWeekOutcome, getChildReadinessState, getPersonalizationSummary, getProgressiveDifficultyPlan } from "@/lib/personalization";
 import { emptySkillProfile } from "@/lib/skills";
+import { allGames } from "@/data/games";
 import type { Child, HomeworkAssignment } from "@/context/AppContext";
 import { ClinicSession } from "@/test/support/clinicSession";
 import { resetFakeApi } from "@/test/support/fakeApi";
@@ -306,21 +307,24 @@ describe("personalization helpers", () => {
   });
 
   it("recommends advancing or stepping back based on monthly plan outcomes", () => {
+    const participationOnlyEngines = new Set(["choice-request", "social", "sandbox", "slide", "bench"]);
+    const scoredGames = allGames.filter((game) => !participationOnlyEngines.has(game.engine)).slice(0, 2);
+    if (scoredGames.length < 2) throw new Error("Expected two scored activities for monthly plan outcome tests");
     const advanceReview = analyzeMonthlyPlanWeekOutcome({
       id: "hw-month-1",
       childId: "child-x",
       type: "homework",
-      gameIds: ["game-001", "game-002"],
+      gameIds: [scoredGames[0].id, scoredGames[1].id],
       difficulty: "easy",
       mode: "shared",
       notes: "",
       dueDate: "2026-04-10",
       createdAt: "2026-04-01",
       status: "completed",
-      completedGames: ["game-001", "game-002"],
+      completedGames: [scoredGames[0].id, scoredGames[1].id],
       results: [
-        { assignmentId: "hw-month-1", gameId: "game-001", completedAt: "2026-04-02", durationSeconds: 120, score: 88, interactions: 12, promptsNeeded: 2, emotionalRegulation: 8, frustrationEvents: 0 },
-        { assignmentId: "hw-month-1", gameId: "game-002", completedAt: "2026-04-03", durationSeconds: 120, score: 86, interactions: 10, promptsNeeded: 2, emotionalRegulation: 7, frustrationEvents: 1 },
+        { assignmentId: "hw-month-1", gameId: scoredGames[0].id, completedAt: "2026-04-02", durationSeconds: 120, score: 88, interactions: 12, promptsNeeded: 2, emotionalRegulation: 8, frustrationEvents: 0 },
+        { assignmentId: "hw-month-1", gameId: scoredGames[1].id, completedAt: "2026-04-03", durationSeconds: 120, score: 86, interactions: 10, promptsNeeded: 2, emotionalRegulation: 7, frustrationEvents: 1 },
       ],
       skillFocus: ["attention"],
       therapistApproval: "approved",
@@ -343,16 +347,16 @@ describe("personalization helpers", () => {
       id: "hw-month-2",
       childId: "child-x",
       type: "homework",
-      gameIds: ["game-001", "game-002", "game-003"],
+      gameIds: [scoredGames[0].id, scoredGames[1].id, "game-003"],
       difficulty: "medium",
       mode: "shared",
       notes: "",
       dueDate: "2026-04-17",
       createdAt: "2026-04-08",
       status: "in-progress",
-      completedGames: ["game-001"],
+      completedGames: [scoredGames[0].id],
       results: [
-        { assignmentId: "hw-month-2", gameId: "game-001", completedAt: "2026-04-09", durationSeconds: 120, score: 52, interactions: 8, promptsNeeded: 5, emotionalRegulation: 3, frustrationEvents: 3 },
+        { assignmentId: "hw-month-2", gameId: scoredGames[0].id, completedAt: "2026-04-09", durationSeconds: 120, score: 52, interactions: 8, promptsNeeded: 5, emotionalRegulation: 3, frustrationEvents: 3 },
       ],
       skillFocus: ["attention"],
       therapistApproval: "approved",

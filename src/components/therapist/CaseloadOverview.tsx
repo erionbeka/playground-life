@@ -4,6 +4,7 @@ import { TherapyGoalEvidence, HomeworkAssignment, useApp } from "@/context/AppCo
 import { useLanguage } from "@/context/LanguageContext";
 import { analyzeMonthlyPlanWeekOutcome, findAcceptedGameResultLocation, getPersonalizationSummary, getRecentAcceptedScoreTrend } from "@/lib/personalization";
 import ReviewBook from "./ReviewBook";
+import { getPendingResultReviewCount } from "@/lib/therapistQueues";
 
 type CaseloadStatus = "review" | "step-back" | "advance" | "active" | "stable";
 
@@ -50,6 +51,7 @@ export default function CaseloadOverview() {
     trend: "Sinjale për më shumë mbështetje",
     recommended: "Vështirësia e sugjeruar",
     pending: "Miratime në pritje",
+    resultsToReview: "Rezultate për shqyrtim",
     progress: "Në zhvillim",
     signalsAdvance: "Sugjerime për përparim",
     signalsStepBack: "Sugjerime për më shumë mbështetje",
@@ -88,6 +90,7 @@ export default function CaseloadOverview() {
     trend: "Additional Support Signals",
     recommended: "Suggested difficulty",
     pending: "Pending approvals",
+    resultsToReview: "Results to review",
     progress: "In progress",
     signalsAdvance: "Plan advance suggestions",
     signalsStepBack: "Plan support suggestions",
@@ -123,6 +126,7 @@ export default function CaseloadOverview() {
     () => children.map((child) => {
       const childAssignments = assignments.filter((assignment) => assignment.childId === child.id);
       const pendingReview = childAssignments.filter((assignment) => assignment.therapistApproval === "pending").length;
+      const pendingResultReview = getPendingResultReviewCount(childAssignments);
       const monthlyReviews = childAssignments
         .filter((assignment) => assignment.monthlyPlan)
         .map(analyzeMonthlyPlanWeekOutcome)
@@ -131,7 +135,7 @@ export default function CaseloadOverview() {
       const advanceCount = monthlyReviews.filter((review) => review?.recommendation === "advance").length;
       const inProgress = childAssignments.filter((assignment) => assignment.status === "in-progress").length;
       const personalization = getPersonalizationSummary(child, assignments);
-      const status: CaseloadStatus = pendingReview > 0
+      const status: CaseloadStatus = pendingReview > 0 || pendingResultReview > 0
         ? "review"
         : stepBackCount > 0
           ? "step-back"
@@ -144,6 +148,7 @@ export default function CaseloadOverview() {
       return {
         child,
         pendingReview,
+        pendingResultReview,
         stepBackCount,
         advanceCount,
         inProgress,
@@ -179,7 +184,7 @@ export default function CaseloadOverview() {
 
   const totals = useMemo(() => ({
     children: children.length,
-    needsReview: summary.filter((entry) => entry.pendingReview > 0).length,
+    needsReview: summary.filter((entry) => entry.pendingReview > 0 || entry.pendingResultReview > 0).length,
     readyToAdvance: summary.filter((entry) => entry.advanceCount > 0).length,
     highSupport: summary.filter((entry) => entry.stepBackCount > 0).length,
   }), [children.length, summary]);
@@ -232,6 +237,7 @@ export default function CaseloadOverview() {
 
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
               <p>{copy.pending}: {entry.pendingReview}</p>
+              <p>{copy.resultsToReview}: {entry.pendingResultReview}</p>
               <p>{copy.progress}: {entry.inProgress}</p>
               <p>{copy.signalsAdvance}: {entry.advanceCount}</p>
               <p>{copy.signalsStepBack}: {entry.stepBackCount}</p>

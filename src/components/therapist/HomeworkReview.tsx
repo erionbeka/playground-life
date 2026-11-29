@@ -6,6 +6,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 import { analyzeMonthlyPlanWeekOutcome, getAcceptedGameResults, isScoredGameResult } from "@/lib/personalization";
 import ReviewBook from "./ReviewBook";
 import { sumKnownValues } from "@/lib/knownMetrics";
+import { getNeedsAttentionAssignments, getPendingApprovalAssignments } from "@/lib/therapistQueues";
 
 const domainLabels: Record<SkillDomain, string> = {
   social: "Social",
@@ -57,6 +58,8 @@ export default function HomeworkReview() {
   );
 
   const allResults = useMemo(() => filteredAssignments.flatMap(getAcceptedGameResults), [filteredAssignments]);
+  const needsAttentionAssignments = useMemo(() => getNeedsAttentionAssignments(filteredAssignments), [filteredAssignments]);
+  const pendingApprovalAssignments = useMemo(() => getPendingApprovalAssignments(filteredAssignments), [filteredAssignments]);
   const pendingResults = useMemo(
     () => filteredAssignments.flatMap((assignment) =>
       assignment.results
@@ -107,7 +110,7 @@ export default function HomeworkReview() {
         const childResults = filteredAssignments.filter((assignment) => assignment.childId === child.id).flatMap(getAcceptedGameResults);
         const childScoredResults = childResults.filter(isScoredGameResult);
         const childAvg = childScoredResults.length > 0 ? Math.round(childScoredResults.reduce((sum, result) => sum + result.score, 0) / childScoredResults.length) : 0;
-        return { name: child.name, avgScore: childAvg, totalGames: childResults.length };
+        return { name: child.name, avgScore: childScoredResults.length > 0 ? childAvg : null, totalGames: childResults.length };
       }),
     [selectedChildren, filteredAssignments]
   );
@@ -353,7 +356,12 @@ export default function HomeworkReview() {
             <div className="rounded-xl bg-muted p-4">
               <h3 className="mb-3 font-display font-semibold text-foreground">{t("Needs Attention", "Kërkon vëmendje")}</h3>
               <div className="space-y-3">
-                {filteredAssignments.slice(0, 5).map((assignment) => {
+                {needsAttentionAssignments.length === 0 ? (
+                  <p className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">
+                    {t("Nothing needs attention right now.", "Asgjë nuk kërkon vëmendje për momentin.")}
+                  </p>
+                ) : null}
+                {needsAttentionAssignments.slice(0, 5).map((assignment) => {
                   const child = getChild(assignment.childId);
                   const review = assignment.monthlyPlan ? analyzeMonthlyPlanWeekOutcome(assignment) : null;
                   return (
@@ -458,7 +466,12 @@ export default function HomeworkReview() {
         <div className="rounded-xl bg-muted p-4">
           <h3 className="mb-3 font-display font-semibold text-foreground">{t("Approval Workflow", "Procesi i miratimit")}</h3>
           <div className="space-y-3">
-            {filteredAssignments.slice(0, 5).map((assignment) => (
+            {pendingApprovalAssignments.length === 0 ? (
+              <p className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">
+                {t("No assignments are waiting for approval.", "Nuk ka caktime që presin miratim.")}
+              </p>
+            ) : null}
+            {pendingApprovalAssignments.slice(0, 5).map((assignment) => (
               <div key={assignment.id} className="rounded-xl border border-border bg-card p-3">
                 <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
@@ -722,7 +735,7 @@ export default function HomeworkReview() {
                     </span>
                   </div>
                   <p className="mt-2 text-xs text-foreground">
-                    {getCatalogGameById(result.gameId)?.engine === "choice-request" ? "Exploratory participation · not scored" : `Task score ${result.score}/100`} · {result.interactions} interactions · {Math.round(result.durationSeconds / 60)}m
+                    {isScoredGameResult(result) ? `Task score ${result.score}/100` : "Exploratory participation · not scored"} · {result.interactions} interactions · {Math.round(result.durationSeconds / 60)}m
                     {result.attentionSpan != null ? ` · Attention ${result.attentionSpan}/10` : ""}
                     {result.promptsNeeded != null ? ` · ${result.promptsNeeded} prompts` : ""}
                     {result.emotionalRegulation != null ? ` · Regulation ${result.emotionalRegulation}/10` : ""}
@@ -839,7 +852,7 @@ export default function HomeworkReview() {
                   {(() => {
                     const reviewedResults = getAcceptedGameResults(assignment);
                     if (reviewedResults.length === 0) return null;
-                    const scoredReviewedResults = reviewedResults.filter((result) => getCatalogGameById(result.gameId)?.engine !== "choice-request");
+                    const scoredReviewedResults = reviewedResults.filter(isScoredGameResult);
                     return (
                       <div className="grid grid-cols-3 gap-2 text-xs sm:grid-cols-6">
                         <MetricTile label="Avg Score" value={scoredReviewedResults.length > 0 ? `${Math.round(scoredReviewedResults.reduce((sum, result) => sum + result.score, 0) / scoredReviewedResults.length)}` : "—"} />
