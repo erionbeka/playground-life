@@ -128,6 +128,8 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   const handleAacLog = useCallback(
     (type: string, detail?: string) => {
       recordActivityEvent(type, detail);
+      // AAC use is real participation: preserve the same exit-consent pause as other child input.
+      if (type === "aac_word") setInteractions((previous) => previous + 1);
     },
     [recordActivityEvent]
   );
