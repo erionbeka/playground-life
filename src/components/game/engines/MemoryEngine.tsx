@@ -35,7 +35,7 @@ const memoryLabels: Record<string, string> = {
   "🔴": "red circle", "🔵": "blue circle", "🟢": "green circle", "🟡": "yellow circle", "🟣": "purple circle",
   "🔺": "triangle", "🟦": "square", "⚪": "circle", "⭐": "star", "🔷": "diamond",
   "🐶": "dog", "🐱": "cat", "🐰": "rabbit", "🐸": "frog", "🐦": "bird",
-  "🎈": "balloon", "🧩": "puzzle", "🪁": "kite",
+  "🎈": "balloon", "🧩": "puzzle",
 };
 
 export default function MemoryEngine({ game, onInteraction, onComplete }: Props) {
