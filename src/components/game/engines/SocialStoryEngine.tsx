@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo } from "react";
 import { GameConfig } from "@/data/games";
 import { useLanguage } from "@/context/LanguageContext";
 import { speak } from "@/lib/speech";
@@ -7,7 +7,7 @@ import RoundProgress from "../RoundProgress";
 import { useGameAudio } from "../useGameAudio";
 import { BurstLayer, useBursts } from "../Juice";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
-import { buildCompletionMetrics, masteryForSupport, withTrace, type GameCompletionMetrics } from "../gameCompletion";
+import { withTrace, type GameCompletionMetrics } from "../gameCompletion";
 
 interface Props {
   game: GameConfig;
@@ -22,7 +22,9 @@ interface StoryScenario {
   choices: {
     text: string;
     emoji: string;
-    correct: boolean;
+    safe?: boolean;
+    /** Legacy custom content compatibility; new stories should use safe. */
+    correct?: boolean;
     feedback: string;
   }[];
 }
@@ -70,9 +72,9 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     situation: "Blob wants to play with the red fire truck, but Sam is already holding it. What should Blob do?",
     emoji: "🚒",
     choices: [
-      { text: "Ask politely: 'Can I have a turn when you're done?'", emoji: "🗣️", correct: true, feedback: "Great job! Asking politely is a kind and successful choice." },
+      { text: "Ask politely: 'Can I have a turn when you're done?'", emoji: "🗣️", safe: true, feedback: "Great job! Asking politely is a kind and successful choice." },
       { text: "Show a turn card or point to the truck", emoji: "👉", correct: true, feedback: "A picture or a point can show what you want too." },
-      { text: "Grab the toy away", emoji: "✋", correct: false, feedback: "Taking a toy can hurt someone. Let's find another way to ask or take a turn." },
+      { text: "Grab the toy away", emoji: "✋", safe: false, feedback: "Taking a toy can hurt someone. Let's find another way to ask or take a turn." },
       { text: "Find another fun toy to play with together", emoji: "🧸", correct: true, feedback: "Wonderful teamwork! Playing together is super fun." }
     ]
   },
@@ -111,76 +113,61 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const recorder = useMemo(() => createSessionRecorder(game.id), [game.id]);
-  const attemptsRef = useRef(0);
-  const acceptedRef = useRef(0);
-  const errorsRef = useRef(0);
+  const [canContinue, setCanContinue] = useState(false);
   const { playCelebrationSound, playTapSound } = useGameAudio();
-  const { bursts, fireBurst } = useBursts();
+  const { bursts } = useBursts();
 
   const currentScenario = scenarios[currentIndex];
 
-  const handleSelect = (index: number, choice: typeof currentScenario.choices[0], event: React.MouseEvent<HTMLButtonElement>) => {
+  const handleSelect = (index: number, choice: typeof currentScenario.choices[0]) => {
     if (selectedChoice !== null) return;
     onInteraction();
     setSelectedChoice(index);
     const feedback = socialText(choice.feedback, lang);
     setMessage(feedback);
     speak(feedback);
-    attemptsRef.current += 1;
-    if (choice.correct) acceptedRef.current += 1;
-    else errorsRef.current += 1;
+    const safe = choice.safe ?? choice.correct ?? true;
     recorder.event("social_story_choice", "A story response was selected", {
       scenario: currentScenario.title,
       choice: choice.text,
-      accepted: choice.correct,
+      safe,
       choiceIndex: index,
       choiceCount: currentScenario.choices.length,
     });
-    recorder.trial({
-      stimulus: currentScenario.title,
-      correct: choice.correct,
-      positionIndex: index,
-      choiceCount: currentScenario.choices.length,
-      prompted: false,
-      promptLevel: "independent",
-      options: currentScenario.choices.map((option) => option.text),
-    });
-
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = Math.round((rect.left + rect.width / 2 / window.innerWidth) * 100);
-    const y = Math.round((rect.top / window.innerHeight) * 100);
-
-    if (choice.correct) {
+    if (safe) {
       playTapSound();
-      fireBurst(x, y, "⭐");
-      window.setTimeout(() => {
-        if (currentIndex + 1 < scenarios.length) {
-          setCurrentIndex((prev) => prev + 1);
-          setSelectedChoice(null);
-          setMessage(null);
-        } else {
-          playCelebrationSound();
-          const metrics = buildCompletionMetrics({
-            trials: attemptsRef.current,
-            correctTrials: acceptedRef.current,
-            errors: errorsRef.current,
-            masteryThreshold: masteryForSupport("moderate"),
-            attemptsBySkill: { "social-problem-solving": attemptsRef.current },
-            observations: [
-              `Completed ${scenarios.length} everyday story scenarios.`,
-              `Selected ${acceptedRef.current} accepted responses across ${attemptsRef.current} attempts.`,
-              "Accepted choices included different ways to participate; speech was not required.",
-            ],
-          });
-          onComplete(100, undefined, withTrace(recorder, metrics));
-        }
-      }, 1400);
-    } else {
-      window.setTimeout(() => {
-        setSelectedChoice(null);
-        setMessage(null);
-      }, 1600);
+      setCanContinue(true);
     }
+  };
+
+  const continueStory = () => {
+    if (!canContinue) return;
+    onInteraction();
+    recorder.event("social_story_scene_continued", "The child chose to continue the story", {
+      scenario: currentScenario.title,
+      choice: currentScenario.choices[selectedChoice ?? -1]?.text,
+    });
+    if (currentIndex + 1 < scenarios.length) {
+      setCurrentIndex((prev) => prev + 1);
+      setSelectedChoice(null);
+      setMessage(null);
+      setCanContinue(false);
+      return;
+    }
+    playCelebrationSound();
+    const metrics = withTrace(recorder, {
+      completedSuccessfully: true,
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
+      observations: [
+        `Explored ${scenarios.length} everyday story scenes.`,
+        "The record contains selected story responses and scene navigation only; it does not score social ability, compliance, or real-world behavior.",
+        "Different safe ways to participate were offered, including communication, waiting, asking for help, and choosing another activity.",
+      ],
+    });
+    onComplete(0, undefined, metrics);
   };
 
   return (
@@ -202,20 +189,34 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
       </div>
 
       {message && (
-        <div className="mb-5 rounded-2xl bg-secondary/20 border border-secondary p-4 text-center text-sm font-bold text-foreground animate-bounce-gentle">
+        <div className="mb-5 rounded-2xl bg-secondary/20 border border-secondary p-4 text-center text-sm font-bold text-foreground" role="status" aria-live="polite">
           {message}
+        </div>
+      )}
+
+      {selectedChoice !== null && (
+        <div className="mb-5 flex justify-center">
+          {canContinue ? (
+            <button type="button" className="touch-target rounded-2xl bg-primary px-6 py-3 font-bold text-primary-foreground" onClick={continueStory}>
+              {lang === "sq" ? "Vazhdo tregimin" : "Continue story"}
+            </button>
+          ) : (
+            <button type="button" className="touch-target rounded-2xl border border-border bg-card px-6 py-3 font-bold text-foreground" onClick={() => { setSelectedChoice(null); setMessage(null); }}>
+              {lang === "sq" ? "Provo një ide tjetër" : "Try another idea"}
+            </button>
+          )}
         </div>
       )}
 
       <div className="space-y-3">
         {currentScenario.choices.map((choice, idx) => {
           const isSelected = selectedChoice === idx;
-          const isCorrect = choice.correct;
+          const isSafe = choice.safe ?? choice.correct ?? true;
 
           let btnStyle = "border-border bg-card hover:border-primary hover:bg-primary/5";
           if (selectedChoice !== null) {
             if (isSelected) {
-              btnStyle = isCorrect ? "border-emerald-500 bg-emerald-50 text-emerald-950 font-bold" : "border-amber-400 bg-amber-50 text-amber-950 font-bold";
+              btnStyle = isSafe ? "border-emerald-500 bg-emerald-50 text-emerald-950 font-bold" : "border-amber-400 bg-amber-50 text-amber-950 font-bold";
             } else {
               btnStyle = "border-border bg-card opacity-50";
             }
@@ -224,7 +225,7 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
           return (
             <button
               key={idx}
-              onClick={(e) => handleSelect(idx, choice, e)}
+              onClick={() => handleSelect(idx, choice)}
               disabled={selectedChoice !== null}
               className={`w-full touch-target flex items-center gap-4 rounded-3xl border-2 p-5 text-left transition-all shadow-sm ${btnStyle}`}
             >
