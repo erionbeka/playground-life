@@ -21,7 +21,7 @@ export default tseslint.config(
     rules: {
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "warn",
-      "react-refresh/only-export-components": ["warn", { allowConstantExport: true, allowExportNames: ["getBuildTemplate", "getBuildPieceOptions", "useApp", "useLanguage", "hasEngineComponent"] }],
+      "react-refresh/only-export-components": ["warn", { allowConstantExport: true, allowExportNames: ["getBuildTemplate", "getBuildPieceOptions", "useApp", "useLanguage", "hasEngineComponent", "ENGINE_COMPONENTS", "GENERIC_ENGINE_FALLBACK"] }],
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
