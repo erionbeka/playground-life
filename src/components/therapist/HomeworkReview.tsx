@@ -356,6 +356,11 @@ export default function HomeworkReview() {
             <div className="rounded-xl bg-muted p-4">
               <h3 className="mb-3 font-display font-semibold text-foreground">{t("Needs Attention", "Kërkon vëmendje")}</h3>
               <div className="space-y-3">
+                {needsAttentionAssignments.length === 0 ? (
+                  <p className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">
+                    {t("Nothing needs attention right now.", "Asgjë nuk kërkon vëmendje për momentin.")}
+                  </p>
+                ) : null}
                 {needsAttentionAssignments.slice(0, 5).map((assignment) => {
                   const child = getChild(assignment.childId);
                   const review = assignment.monthlyPlan ? analyzeMonthlyPlanWeekOutcome(assignment) : null;
@@ -461,6 +466,11 @@ export default function HomeworkReview() {
         <div className="rounded-xl bg-muted p-4">
           <h3 className="mb-3 font-display font-semibold text-foreground">{t("Approval Workflow", "Procesi i miratimit")}</h3>
           <div className="space-y-3">
+            {pendingApprovalAssignments.length === 0 ? (
+              <p className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">
+                {t("No assignments are waiting for approval.", "Nuk ka caktime që presin miratim.")}
+              </p>
+            ) : null}
             {pendingApprovalAssignments.slice(0, 5).map((assignment) => (
               <div key={assignment.id} className="rounded-xl border border-border bg-card p-3">
                 <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
