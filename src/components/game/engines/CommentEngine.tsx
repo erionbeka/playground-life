@@ -97,7 +97,7 @@ export default function CommentEngine({ game, onInteraction, onComplete }: Props
     rec.mark();
     rec.event("comment_scene", activeScene.label);
     speak(sq ? `Shiko. ${activeScene.label}. Çfarë mendon?` : `Look. ${activeScene.label}. What do you think?`);
-  }, [activeScene, rec]);
+  }, [activeScene, rec, sq]);
 
   const finish = () => {
     if (completedRef.current) return;
