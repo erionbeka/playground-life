@@ -5,6 +5,7 @@ import { shuffleItems } from "@/lib/shuffle";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
 import { buildCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
+import { SORT_ITEM_MAP } from "./sortingData";
 
 interface Props {
   game: GameConfig;
@@ -16,47 +17,6 @@ interface SortItem {
   emoji: string;
   categoryIndex: number;
 }
-
-export const SORT_ITEM_MAP: Record<string, string[]> = {
-  farm: ["🐄", "🐑", "🐓", "🚜"],
-  city: ["🏙️", "🚕", "🚦", "🏢"],
-  hot: ["☀️", "🔥", "♨️", "🌶️"],
-  cold: ["🧊", "❄️", "🥶", "⛄"],
-  big: ["🐘", "🚌", "🏠", "🌳"],
-  small: ["🐭", "🍓", "🔑", "🪙"],
-  living: ["🌳", "🐶", "🦋", "🌻"],
-  "non-living": ["🚗", "🪑", "⚽", "📘"],
-  day: ["☀️", "🕶️", "🌤️", "🌼"],
-  night: ["🌙", "⭐", "🛌", "🦉"],
-  healthy: ["🍎", "🥕", "🥦", "💧"],
-  unhealthy: ["🍩", "🍟", "🍬", "🥤"],
-  land: ["🐘", "🚗", "🌳", "🏠"],
-  water: ["🐠", "⛵", "🐳", "🪸"],
-  loud: ["🥁", "📣", "🚨", "🦁"],
-  quiet: ["🤫", "📚", "🌙", "🕊️"],
-  soft: ["🧸", "☁️", "🧣", "🐇"],
-  hard: ["🪨", "🔨", "🧱", "🥥"],
-  fast: ["🚀", "🏎️", "🐆", "⚡"],
-  slow: ["🐢", "🐌", "🕰️", "🚶"],
-  indoor: ["🛋️", "🛏️", "📺", "🪴"],
-  outdoor: ["🌳", "🛝", "⚽", "🌤️"],
-  happy: ["😊", "😄", "🥳", "😁"],
-  sad: ["😢", "😭", "😞", "😔"],
-  sink: ["🪨", "🔑", "🧱", "🥄"],
-  float: ["🛟", "🪵", "🎈", "🧽"],
-  wild: ["🦁", "🐘", "🦊", "🐻"],
-  domestic: ["🐶", "🐱", "🐔", "🐹"],
-  fruits: ["🍎", "🍌", "🍓", "🍇"],
-  vegetables: ["🥕", "🥦", "🌽", "🍅"],
-  wet: ["💧", "🌊", "☔", "🫧"],
-  dry: ["☀️", "🏜️", "🍂", "🧦"],
-  toys: ["🧸", "🪁", "🎲", "🪀"],
-  toyset: ["🧸", "🪁", "🎲", "🪀"],
-  toyset: ["🧸", "🪁", "🎲", "🪀"],
-  tools: ["🔨", "🪛", "🪚", "🧰"],
-  sky: ["☁️", "🌈", "⭐", "🌤️"],
-  sweets: ["🍬", "🍭", "🍫", "🍪"],
-};
 
 const CATEGORY_TRANSLATIONS: Record<string, string> = {
   farm: "Fermë", city: "Qytet", hot: "Të nxehta", cold: "Të ftohta",
