@@ -49,3 +49,10 @@ export function getNeedsAttentionAssignments<T extends QueueAssignment>(
     )
     .sort((a, b) => priority(a) - priority(b) || newestFirst(a, b));
 }
+
+
+export function getPendingResultReviewCount(assignments: readonly QueueAssignment[]): number {
+  return assignments.reduce((count, assignment) => count + assignment.results.filter((result) =>
+    reviewableResultStatuses.has(result.reviewStatus || "legacy_unreviewed")
+  ).length, 0);
+}
