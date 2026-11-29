@@ -380,7 +380,6 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
           {celebrationVisible && child ? (
             <CelebrationOverlay
               childName={child.name}
-              childAvatar={child.avatar}
               message={celebrationConfig.message}
               themes={celebrationConfig.themes}
               saveStatus={resultQueued ? "queued" : "saved"}
