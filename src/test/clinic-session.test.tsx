@@ -16,6 +16,7 @@ const { mockCreateAssignments, clinicChildren, clinicCatalog } = vi.hoisted(() =
     emoji: "🤝",
     supportsMultiplayer: true,
     category: "social",
+    skills: ["cooperation", "social interaction"],
     estimatedMinutes: 10,
     difficulty: "easy",
   }],
@@ -34,6 +35,7 @@ vi.mock("@/context/LanguageContext", () => ({
 
 vi.mock("@/lib/customCatalog", () => ({
   useCatalog: () => clinicCatalog,
+  getCatalogGameById: (gameId: string) => clinicCatalog.find((game) => game.id === gameId),
 }));
 
 describe("ClinicSession assignment flow", () => {
