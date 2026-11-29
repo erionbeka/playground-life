@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { GameConfig } from "@/data/games";
 import { useLanguage } from "@/context/LanguageContext";
 import { speak } from "@/lib/speech";
@@ -6,11 +6,13 @@ import LearningLabel from "../LearningLabel";
 import RoundProgress from "../RoundProgress";
 import { useGameAudio } from "../useGameAudio";
 import { BurstLayer, useBursts } from "../Juice";
+import { createSessionRecorder } from "@/lib/gameAnalytics";
+import { buildCompletionMetrics, masteryForSupport, withTrace, type GameCompletionMetrics } from "../gameCompletion";
 
 interface Props {
   game: GameConfig;
   onInteraction: () => void;
-  onComplete: (score: number, socialScore?: number) => void;
+  onComplete: (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => void;
 }
 
 interface StoryScenario {
@@ -31,7 +33,7 @@ const SQ_SOCIAL_COPY: Record<string, string> = {
   "Ask politely: 'Can I have a turn when you're done?'": "Pyet me mirësjellje: “A mund ta kem radhën kur të përfundosh?”",
   "Great job! Asking politely is a kind and successful choice.": "Shumë mirë! Të kërkosh me mirësjellje është zgjedhje e mirë.",
   "Grab the toy away": "Ia merr lodrën nga dora",
-  "That might upset Sam. Let's try asking with words instead.": "Kjo mund ta mërzisë Sam-in. Provojmë t’ia kërkojmë me fjalë.",
+  "Taking a toy can hurt someone. Let's find another way to ask or take a turn.": "Marrja e lodrës nga dora mund ta lëndojë dikë. Të gjejmë një mënyrë tjetër për të kërkuar ose për të pritur radhën.",
   "Find another fun toy to play with together": "Gjeni një lodër tjetër argëtuese për të luajtur së bashku",
   "Wonderful teamwork! Playing together is super fun.": "Bashkëpunim i mrekullueshëm! Të luash së bashku është shumë argëtuese.",
   "Waiting Patiently": "Pritja me durim",
@@ -39,7 +41,7 @@ const SQ_SOCIAL_COPY: Record<string, string> = {
   "Count slowly and wait for the turn": "Numëro ngadalë dhe prit radhën",
   "Awesome patience! Taking turns keeps games safe and fun.": "Sa durim i mirë! Kur presim radhën, loja mbetet e sigurt dhe argëtuese.",
   "Push ahead in line": "Shtyhet përpara në radhë",
-  "Everyone gets a turn if we wait patiently in line.": "Secili e ka radhën e vet kur presim me durim.",
+  "Pushing can hurt. Let's find a safe way to wait or join.": "Shtyrja mund të lëndojë. Të gjejmë një mënyrë të sigurt për të pritur ose për t’u bashkuar.",
   "Cheer for friends going down the slide": "Inkurajoji shokët që rrëshqasin",
   "So kind! Cheering for friends makes everyone happy.": "Sa gjest i mirë! Kur i inkurajojmë shokët, të gjithë ndihen mirë.",
   "Handling Changes": "Përballimi i ndryshimeve",
@@ -47,9 +49,12 @@ const SQ_SOCIAL_COPY: Record<string, string> = {
   "Take a deep breath and help clean up": "Merr frymë thellë dhe ndihmo në mbledhje",
   "Fantastic self-control! Outside play awaits us.": "Shumë mirë që u përmbajte! Loja jashtë po na pret.",
   "Throw the blocks on the floor": "I hedh kubat në dysheme",
-  "Throwing toys isn't safe. Let's take a calm breath together.": "Nuk është e sigurt t’i hedhim lodrat. Të marrim frymë qetë së bashku.",
+  "Throwing blocks can hurt someone. We can ask for help, a pause, or another plan.": "Hedhja e kubave mund ta lëndojë dikë. Mund të kërkojmë ndihmë, pushim ose një plan tjetër.",
   "Ask: 'Can we build this again tomorrow?'": "Pyet: “A mund ta ndërtojmë përsëri nesër?”",
   "Great problem-solving! Planning ahead makes transitions easy.": "Zgjidhje shumë e mirë! Kur planifikojmë paraprakisht, kalimi në aktivitetin tjetër bëhet më i lehtë.",
+  "A picture or a point can show what you want too.": "Edhe një figurë ose tregimi me gisht mund të tregojë çfarë dëshiron.",
+  "A card, a question, or waiting can help you know what comes next.": "Një kartë, një pyetje ose pritja mund të të ndihmojë të kuptosh çfarë vjen më pas.",
+  "Asking for more time is another way to make a plan.": "Të kërkosh edhe pak kohë është një mënyrë tjetër për të bërë plan.",
   "Blob's Social Adventure": "Aventura shoqërore e Blob-it"
 };
 function socialText(value: string, lang: "en" | "sq"): string {
@@ -63,7 +68,8 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     emoji: "🚒",
     choices: [
       { text: "Ask politely: 'Can I have a turn when you're done?'", emoji: "🗣️", correct: true, feedback: "Great job! Asking politely is a kind and successful choice." },
-      { text: "Grab the toy away", emoji: "✋", correct: false, feedback: "That might upset Sam. Let's try asking with words instead." },
+      { text: "Show a turn card or point to the truck", emoji: "👉", correct: true, feedback: "A picture or a point can show what you want too." },
+      { text: "Grab the toy away", emoji: "✋", correct: false, feedback: "Taking a toy can hurt someone. Let's find another way to ask or take a turn." },
       { text: "Find another fun toy to play with together", emoji: "🧸", correct: true, feedback: "Wonderful teamwork! Playing together is super fun." }
     ]
   },
@@ -74,7 +80,8 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     choices: [
       { text: "Count slowly and wait for the turn", emoji: "⏳", correct: true, feedback: "Awesome patience! Taking turns keeps games safe and fun." },
       { text: "Push ahead in line", emoji: "🏃", correct: false, feedback: "Everyone gets a turn if we wait patiently in line." },
-      { text: "Cheer for friends going down the slide", emoji: "🙌", correct: true, feedback: "So kind! Cheering for friends makes everyone happy." }
+      { text: "Cheer for friends going down the slide", emoji: "🙌", correct: true, feedback: "So kind! Cheering for friends makes everyone happy." },
+      { text: "Show a waiting card or ask how many turns are left", emoji: "🕒", correct: true, feedback: "A card, a question, or waiting can help you know what comes next." }
     ]
   },
   {
@@ -83,8 +90,9 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     emoji: "🧱",
     choices: [
       { text: "Take a deep breath and help clean up", emoji: "🌬️", correct: true, feedback: "Fantastic self-control! Outside play awaits us." },
-      { text: "Throw the blocks on the floor", emoji: "💥", correct: false, feedback: "Throwing toys isn't safe. Let's take a calm breath together." },
-      { text: "Ask: 'Can we build this again tomorrow?'", emoji: "📅", correct: true, feedback: "Great problem-solving! Planning ahead makes transitions easy." }
+      { text: "Throw the blocks on the floor", emoji: "💥", correct: false, feedback: "Throwing blocks can hurt someone. We can ask for help, a pause, or another plan." },
+      { text: "Ask: 'Can we build this again tomorrow?'", emoji: "📅", correct: true, feedback: "Great problem-solving! Planning ahead makes transitions easy." },
+      { text: "Ask for one more minute or show a 'later' card", emoji: "⏸️", correct: true, feedback: "Asking for more time is another way to make a plan." }
     ]
   }
 ];
@@ -99,7 +107,10 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [scoreAcc, setScoreAcc] = useState(100);
+  const recorder = useMemo(() => createSessionRecorder(game.id), [game.id]);
+  const attemptsRef = useRef(0);
+  const acceptedRef = useRef(0);
+  const errorsRef = useRef(0);
   const { playCelebrationSound, playTapSound } = useGameAudio();
   const { bursts, fireBurst } = useBursts();
 
@@ -126,7 +137,19 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
           setMessage(null);
         } else {
           playCelebrationSound();
-          onComplete(scoreAcc);
+          const metrics = buildCompletionMetrics({
+            trials: attemptsRef.current,
+            correctTrials: acceptedRef.current,
+            errors: errorsRef.current,
+            masteryThreshold: masteryForSupport("moderate"),
+            attemptsBySkill: { "social-problem-solving": attemptsRef.current },
+            observations: [
+              `Completed ${scenarios.length} everyday story scenarios.`,
+              `Selected ${acceptedRef.current} accepted responses across ${attemptsRef.current} attempts.`,
+              "Accepted choices included different ways to participate; speech was not required.",
+            ],
+          });
+          onComplete(100, undefined, withTrace(recorder, metrics));
         }
       }, 1400);
     } else {
@@ -152,7 +175,7 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
         <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">{socialText("Blob's Social Adventure", lang)}</p>
         <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">{socialText(currentScenario.title, lang)}</h2>
         <p className="mt-3 text-base font-semibold text-foreground/90 bg-muted/60 p-4 rounded-2xl border border-border/60">
-          {currentScenario.situation}
+          {socialText(currentScenario.situation, lang)}
         </p>
       </div>
 
@@ -170,7 +193,7 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
           let btnStyle = "border-border bg-card hover:border-primary hover:bg-primary/5";
           if (selectedChoice !== null) {
             if (isSelected) {
-              btnStyle = isCorrect ? "border-emerald-500 bg-emerald-50 text-emerald-950 font-bold" : "border-rose-400 bg-rose-50 text-rose-950 font-bold animate-pulse";
+              btnStyle = isCorrect ? "border-emerald-500 bg-emerald-50 text-emerald-950 font-bold" : "border-amber-400 bg-amber-50 text-amber-950 font-bold";
             } else {
               btnStyle = "border-border bg-card opacity-50";
             }
