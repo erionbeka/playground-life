@@ -569,7 +569,10 @@ describe("regressions", () => {
       config: { theme: "penguins", max: 6 },
     };
     renderGame(game);
-    expect(screen.getAllByTestId("counting-item").every((item) => item.textContent === "🐧")).toBe(true);
+    expect(screen.getByRole("group", { name: "0 of 2 penguins" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add one penguin" }));
+    expect(screen.getAllByTestId("counting-item")).toHaveLength(1);
+    expect(screen.getByTestId("counting-item").textContent).toBe("🐧");
   });
   it("keeps swing play as a child-led visual routine rather than claiming an action was performed", () => {
     const game: GameConfig = {
