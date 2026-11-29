@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import GamePlayer from "@/components/game/GamePlayer";
 import { ApiAppProvider } from "@/context/ApiAppProvider";
@@ -84,13 +84,19 @@ afterEach(() => {
 });
 
 describe("session plan before launch", () => {
-  it("keeps the launch screen child-facing and leaves clinical guidance out of it", async () => {
+  it("shows practical family guidance without exposing clinical success markers", async () => {
     await renderGamePlayer();
 
     expect(screen.getByText("Start")).toBeTruthy();
     expect(screen.getByText(/Pop the bubbles as they float by/i)).toBeTruthy();
     expect(screen.getByText(/You can stop or take a break whenever you want/i)).toBeTruthy();
-    expect(screen.queryByText(/Your plan|support level|what success looks like|caregiver|success markers/i)).toBeNull();
+
+    const plan = screen.getByRole("region", { name: "Your plan" });
+    expect(within(plan).getByText("Build confidence")).toBeInTheDocument();
+    expect(within(plan).getByText("Practice with support")).toBeInTheDocument();
+    expect(within(plan).getByText(/Play alongside your child/i)).toBeInTheDocument();
+    expect(within(plan).queryByText(/success markers|what success looks like|caregiver/i)).toBeNull();
+
     expect(screen.getByRole("button", { name: /opt.?out/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^back$/i })).toBeInTheDocument();
   });
