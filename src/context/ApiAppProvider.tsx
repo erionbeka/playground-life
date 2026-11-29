@@ -238,7 +238,7 @@ export function mapAssignment(row: Record<string, unknown>): HomeworkAssignment 
     therapistApproval: (row.therapist_approval as HomeworkAssignment["therapistApproval"]) || "pending",
     approvedAt: row.approved_at ? String(row.approved_at) : undefined,
     approvedBy: row.approved_by ? String(row.approved_by) : undefined,
-    monthlyPlan: row.monthly_plan as HomeworkAssignment["monthlyPlan"],
+    monthlyPlan: (row.monthly_plan ?? row.monthlyPlan) as HomeworkAssignment["monthlyPlan"],
   };
 }
 
