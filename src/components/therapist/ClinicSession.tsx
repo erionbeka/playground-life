@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { categoryMeta, GameCategory, Difficulty } from "@/data/games";
@@ -24,12 +24,20 @@ export default function ClinicSession() {
   const [saving, setSaving] = useState(false);
   const [assignError, setAssignError] = useState("");
 
-  const multiplayerGames = catalog.filter((g) => g.supportsMultiplayer);
-  const availableGames = mode === "multiplayer" ? multiplayerGames : catalog;
+  // Keep this derived list stable: the selection-cleanup effect below depends on
+  // it, and a fresh filtered array on every render would repeatedly update state.
+  const multiplayerGames = useMemo(() => catalog.filter((g) => g.supportsMultiplayer), [catalog]);
+  const availableGames = useMemo(
+    () => mode === "multiplayer" ? multiplayerGames : catalog,
+    [catalog, mode, multiplayerGames],
+  );
   const filteredGames = filterCategory === "all" ? availableGames : availableGames.filter((g) => g.category === filterCategory);
 
   useEffect(() => {
-    setSelectedGames((prev) => prev.filter((id) => availableGames.some((g) => g.id === id)));
+    setSelectedGames((prev) => {
+      const next = prev.filter((id) => availableGames.some((g) => g.id === id));
+      return next.length === prev.length ? prev : next;
+    });
   }, [availableGames]);
 
   const toggleChild = (id: string) => {
