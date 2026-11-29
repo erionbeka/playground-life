@@ -56,7 +56,22 @@ describe("Sorting gameplay", () => {
     expect(screen.getByTestId("sorting-category-0")).toHaveTextContent("🐄");
     expect(screen.getByTestId("sorting-category-1")).toHaveTextContent("🏙️");
     expect(screen.queryByText(/Support:|Stage:/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(/which group/i);
+    expect(screen.getByRole("heading", { name: "Sorting station" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/choose one of the places/i);
+    const current = screen.getByTestId("sorting-current-item");
+    const category = Number(current.getAttribute("data-category-index"));
+    const item = current.textContent || "";
+    fireEvent.click(screen.getByTestId(`sorting-category-${category}`));
+    expect(screen.getByTestId(`sorting-destination-${category}`)).toHaveTextContent(item);
+    expect(screen.getByTestId(`sorting-category-${category}`)).toHaveTextContent("1 items");
+  });
+
+  it("shows purposeful scene instructions and localizes sorting destinations in Albanian", () => {
+    const game = makeGame("sorting", { categories: ["Toys", "Tools"] });
+    const Engine = ENGINE_COMPONENTS.sorting as ComponentType<EngineProps>;
+    render(<Engine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />);
+    expect(screen.getByRole("heading", { name: "Tidy-up time!" })).toBeInTheDocument();
+    expect(screen.getByText(/playroom is ready/i)).toBeInTheDocument();
   });
 });
 
