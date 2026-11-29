@@ -276,7 +276,8 @@ describe("reviewed game-result evidence", () => {
 
   it("keeps AAC participation in completion without using it as scored performance", () => {
     const requestGame = allGames.find((game) => game.engine === "choice-request");
-    const scoredGame = allGames.find((game) => game.engine !== "choice-request");
+    const participationOnlyEngines = new Set(["choice-request", "social", "sandbox", "slide", "bench"]);
+    const scoredGame = allGames.find((game) => !participationOnlyEngines.has(game.engine));
     if (!requestGame || !scoredGame) throw new Error("Expected built-in AAC and scored games");
 
     const assignment = assignmentWithResults([
