@@ -47,7 +47,7 @@
 
 ## Batch 2 — vertical-slice pilots
 
-The first pilot targets are Building, Counting, and Sorting, with Social Story remaining a follow-up branch/consequence redesign. Confirm this choice against the completed config audit before implementation. Each pilot must include:
+The first pilot targets are Building, Counting, and Sorting, with Social Story remaining a follow-up branch/consequence redesign. Building has a spatial-placement slice; Counting now has a three-scene picnic-preparation loop with EN/SQ copy and per-scene evidence. Sorting remains next. Confirm this choice against the completed config audit before implementation. Each pilot must include:
 - an improved play loop with meaningful world-state changes;
 - original, varied content and clear child-facing instructions;
 - adaptive challenge/support that changes the task;

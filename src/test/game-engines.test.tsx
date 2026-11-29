@@ -176,9 +176,15 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       break;
     }
     case "counting": {
-      const itemCount = screen.getAllByTestId("counting-item").length;
-      fireEvent.click(screen.getByRole("button", { name: `Count ${itemCount}` }));
-      await advance(600);
+      let safety = 0;
+      while (!onComplete.mock.calls.length && safety < 5) {
+        const itemCount = screen.getAllByTestId("counting-item").length;
+        const button = screen.queryByRole("button", { name: `Count ${itemCount}` }) || screen.queryByRole("button", { name: String(itemCount) });
+        if (!button) break;
+        fireEvent.click(button);
+        await advance(50);
+        safety += 1;
+      }
       break;
     }
     case "memory": {

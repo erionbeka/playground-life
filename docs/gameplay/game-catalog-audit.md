@@ -98,9 +98,9 @@ PR #61 adds session recording, structured metrics, Albanian alternatives, and fe
 
 **Source:** `CountingEngine.tsx`
 
-The engine records trials and audio-prompt behavior, but the core task is one static set followed by one number choice. The objects have no purpose beyond being counted, and visible interface copy needs localization review.
+The engine now runs a three-scene picnic-preparation loop: count the items needed for each step, then see the picnic progress. It supports EN/SQ child-facing copy, replayable audio instructions, support-level quantity ranges, and records each scene's selected quantity, retries, and prompt request. It remains a structured quantity-choice activity, not a free-form one-to-one counting assessment; interpret its trace as in-game choices only.
 
-**Required direction:** build short scenes such as preparing a table, filling a basket, or feeding animals. Each counted object should change the scene; preserve one-to-one correspondence, replayable instructions, and trace attribution.
+**Required direction:** Continue deepening the picnic scenes so accepted quantities visibly change the basket/table contents, add one-to-one object selection where appropriate, and verify AAC/switch/dwell/caregiver access in runtime. Keep evidence limited to in-game choices and retries.
 
 ### P1 — Sorting needs destinations and consequences
 
