@@ -6,6 +6,7 @@ import TraceInspector from "./TraceInspector";
 import SessionObservations from "./SessionObservations";
 import type { HomeworkAssignment, GameResult } from "@/context/AppContext";
 import { getCatalogGameById, useCatalog } from "@/lib/customCatalog";
+import { isScoredGameResult } from "@/lib/personalization";
 
 interface Props {
   assignment: Omit<HomeworkAssignment, "childName"> & { childName?: string };
@@ -21,6 +22,7 @@ export default function ReviewBook({ assignment, initialPage, onClose }: Props) 
   const [page, setPage] = useState(Math.min(initialPage, Math.max(results.length - 1, 0)));
   const result: GameResult | undefined = results[page];
   const game = result ? getCatalogGameById(result.gameId) : undefined;
+  const scored = result ? isScoredGameResult(result) : false;
 
   const go = (delta: number) => setPage((p) => Math.max(0, Math.min(results.length - 1, p + delta)));
 
@@ -71,27 +73,44 @@ export default function ReviewBook({ assignment, initialPage, onClose }: Props) 
                 </div>
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-bold ${
-                    result.completedSuccessfully === false ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700"
+                    !scored ? "bg-slate-100 text-slate-700" : result.completedSuccessfully === false ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700"
                   }`}
                 >
-                  Score {result.score}
+                  {scored ? `Score ${result.score}` : (lang === "sq" ? "Pjesëmarrje · pa pikë" : "Participation · not scored")}
                 </span>
               </div>
 
-              <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
-                {[
-                  [lang === "sq" ? "Saktësia" : "Accuracy", `${result.accuracy ?? result.score}%`],
-                  [lang === "sq" ? "Provat" : "Trials", `${result.trials ?? result.interactions}`],
-                  [lang === "sq" ? "Gabimet" : "Errors", `${result.errors ?? 0}`],
-                  [lang === "sq" ? "Pavarësia" : "Independence", `${result.independenceRate ?? result.accuracy ?? "-"}%`],
-                  [lang === "sq" ? "Ndihmat" : "Prompts", `${result.promptsNeeded ?? 0}`],
-                ].map(([label, value]) => (
-                  <div key={label} className="rounded-xl border border-amber-900/10 bg-white/70 px-2 py-2 text-center">
-                    <p className="text-sm font-extrabold text-slate-900">{value}</p>
-                    <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-                  </div>
-                ))}
-              </div>
+              {scored ? (
+                <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                  {[
+                    [lang === "sq" ? "Saktësia" : "Accuracy", `${result.accuracy ?? result.score}%`],
+                    [lang === "sq" ? "Provat" : "Trials", `${result.trials ?? result.interactions}`],
+                    [lang === "sq" ? "Gabimet" : "Errors", `${result.errors ?? 0}`],
+                    [lang === "sq" ? "Pavarësia" : "Independence", `${result.independenceRate ?? result.accuracy ?? "-"}%`],
+                    [lang === "sq" ? "Ndihmat" : "Prompts", `${result.promptsNeeded ?? 0}`],
+                  ].map(([label, value]) => (
+                    <div key={label} className="rounded-xl border border-amber-900/10 bg-white/70 px-2 py-2 text-center">
+                      <p className="text-sm font-extrabold text-slate-900">{value}</p>
+                      <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="mb-4 rounded-xl border border-slate-200 bg-white/70 p-3">
+                  <p className="text-sm font-semibold text-slate-800">
+                    {lang === "sq" ? "Aktivitet eksplorues" : "Exploratory activity"}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                    {lang === "sq"
+                      ? "Regjistrohen zgjedhjet dhe pjesëmarrja. Ky aktivitet nuk vlerëson saktësinë ose zotërimin e aftësive."
+                      : "Choices and participation are recorded. This activity does not assess correctness or skill mastery."}
+                  </p>
+                  <p className="mt-2 text-xs text-slate-600">
+                    {lang === "sq" ? "Ndërveprime" : "Interactions"}: {result.interactions}
+                    {result.trace ? ` · ${lang === "sq" ? "Ngjarje të regjistruara" : "Recorded events"}: ${result.trace.events.length}` : ""}
+                  </p>
+                </div>
+              )}
 
               {result.trace ? (
                 <div className="rounded-2xl border border-amber-900/10 bg-white/60 p-1">
