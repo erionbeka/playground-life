@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import GamePlayer from "@/components/game/GamePlayer";
 import { ApiAppProvider } from "@/context/ApiAppProvider";
@@ -84,25 +84,21 @@ afterEach(() => {
 });
 
 describe("session plan before launch", () => {
-  it("renders a 'Your plan' card with required information on start screen", async () => {
+  it("shows practical family guidance without exposing clinical success markers", async () => {
     await renderGamePlayer();
 
-    // Start screen should be visible (not started)
     expect(screen.getByText("Start")).toBeTruthy();
-
-    // Plan card should exist with required sections
-    expect(screen.getByText(/Your plan/i)).toBeTruthy();
-
-    // Four required strings
     expect(screen.getByText(/Pop the bubbles as they float by/i)).toBeTruthy();
-    expect(screen.getByText(/approximate length|estimated time|about \d+ minute/i)).toBeTruthy();
-    expect(screen.getByText(/supports enabled|support level|co-play|guided practice/i)).toBeTruthy();
-    expect(screen.getByText(/what success looks like|success looks like|success marker/i)).toBeTruthy();
+    expect(screen.getByText(/You can stop or take a break whenever you want/i)).toBeTruthy();
 
-    // Additional elements
-    expect(screen.getByText(/how to pause|how to stop|pause.*stop/i)).toBeTruthy();
-    expect(screen.getAllByText(/caregiver|co-play|grown.up/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/opt.?out|leave without|exit without/i)).toBeTruthy();
+    const plan = screen.getByRole("region", { name: "Your plan" });
+    expect(within(plan).getByText("Build confidence")).toBeInTheDocument();
+    expect(within(plan).getByText("Practice with support")).toBeInTheDocument();
+    expect(within(plan).getByText(/Play alongside your child/i)).toBeInTheDocument();
+    expect(within(plan).queryByText(/success markers|what success looks like|caregiver/i)).toBeNull();
+
+    expect(screen.getByRole("button", { name: /opt.?out/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^back$/i })).toBeInTheDocument();
   });
 
   it("has an opt-out button that exits without logging completion", async () => {
@@ -142,7 +138,7 @@ describe("session plan before launch", () => {
     await advance(300);
 
     // Game engine should be rendering (Magic Bubbles shows bubble buttons)
-    expect(screen.getByText(/^Catch 10 bubbles$/i)).toBeTruthy();
+    expect(screen.getByText(/^catch 10 bubbles$/i)).toBeTruthy();
     expect(screen.queryByText("Start")).not.toBeInTheDocument();
   });
 });

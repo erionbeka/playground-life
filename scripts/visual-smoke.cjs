@@ -266,7 +266,7 @@ async function runDesktop(page) {
   await page.screenshot({ path: path.join(outDir, "therapist-detailed-review.png"), fullPage: true });
   const reviewChecks = {
     quickReview: await page.getByText(/Therapist Activity & Review/i).first().isVisible(),
-    detailedReview: await page.getByText(/Pending Approvals/i).first().isVisible(),
+    detailedReview: await page.getByText(/Game Results Awaiting Review/i).first().isVisible(),
     accuracy: await page.getByText(/Therapist Review Snapshot/i).first().isVisible(),
     skillEvidence: await page.getByText(/Configured skill profile/i).first().isVisible(),
   };
@@ -394,6 +394,8 @@ function assertChecks(result) {
   if (!result.familyQA.assignedGame) failures.push("Parent dashboard assigned game is missing");
   if (!result.familyQA.gameIntro) failures.push("Family game introduction is missing");
   if (!result.familyQA.planSummary) failures.push("Family game plan summary is missing");
+  if (!result.familyQA.planObjective) failures.push("Family game plan objective is missing");
+  if (!result.familyQA.familyGuidance) failures.push("Family-facing plan guidance is missing");
   if (!result.familyQA.engineVisible) failures.push("Assigned game engine did not start");
   if (!result.familyQA.exitButton) failures.push("Active game Exit control is missing");
 
@@ -426,6 +428,17 @@ async function runFamilyQA(page) {
         therapistApproval: "approved",
         approvedAt: new Date().toISOString(),
         approvedBy: "therapist-1",
+        monthlyPlan: {
+          weekNumber: 1,
+          objective: "Practice taking turns and making social choices.",
+          rationale: "A short shared-play routine with flexible communication options.",
+          progressionDecision: "hold",
+          supportLevel: "moderate",
+          sessionLengthMinutes: 10,
+          adultSupport: "guided practice",
+          familyGuidance: ["Follow the child's lead and offer a pause whenever needed."],
+          successMarkers: ["The child explores one or more ways to participate."],
+        },
       }],
     };
     localStorage.setItem(KEY, JSON.stringify(data));
@@ -447,7 +460,9 @@ async function runFamilyQA(page) {
 
   await page.getByRole("button", { name: /Start today's session/i }).click();
   const gameIntro = await page.getByRole("heading", { name: /Bench Buddies/i }).isVisible();
-  const planSummary = await page.getByText("Your plan", { exact: true }).isVisible();
+  const planSummary = await page.getByRole("region", { name: "Your plan" }).isVisible();
+  const planObjective = await page.getByText("Practice taking turns and making social choices.", { exact: true }).isVisible();
+  const familyGuidance = await page.getByText(/Follow the child's lead and offer a pause whenever needed/i).isVisible();
   await page.screenshot({ path: path.join(outDir, "family-game-intro.png"), fullPage: true });
 
   await page.getByRole("button", { name: /^Start$/i }).click();
@@ -463,6 +478,8 @@ async function runFamilyQA(page) {
     assignedGame,
     gameIntro,
     planSummary,
+    planObjective,
+    familyGuidance,
     engineVisible,
     exitButton,
   };

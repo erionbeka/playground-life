@@ -152,7 +152,7 @@ export function startTierForDomains(childId: string, domains: SkillDomain[]): St
 }
 
 export function startTierForGame(childId: string, gameId: string): StartTier {
-  let domains: SkillDomain[] = [];
+  let domains: SkillDomain[];
   try {
     domains = getGameSkillDomains(gameId) as SkillDomain[];
   } catch {

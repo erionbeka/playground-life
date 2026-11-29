@@ -3,9 +3,8 @@ import { useCallback, useMemo, useState } from "react";
 import { ClinicalRatings, SkillDomain, useApp } from "@/context/AppContext";
 import { getCatalogGameById, useCatalog } from "@/lib/customCatalog";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, LineChart, Line, Legend } from "recharts";
-import { analyzeMonthlyPlanWeekOutcome, getAcceptedGameResults } from "@/lib/personalization";
+import { analyzeMonthlyPlanWeekOutcome, getAcceptedGameResults, isScoredGameResult } from "@/lib/personalization";
 import ReviewBook from "./ReviewBook";
-import { getNeedsAttentionAssignments, getPendingApprovalAssignments } from "@/lib/therapistQueues";
 import { sumKnownValues } from "@/lib/knownMetrics";
 
 const domainLabels: Record<SkillDomain, string> = {
@@ -40,8 +39,6 @@ export default function HomeworkReview() {
   const [reviewRationales, setReviewRationales] = useState<Record<string, string>>({});
   const [reviewingResultId, setReviewingResultId] = useState<string | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
-  const [approvingAssignmentId, setApprovingAssignmentId] = useState<string | null>(null);
-  const [approvalError, setApprovalError] = useState<string | null>(null);
 
   const getChild = useCallback((id: string) => children.find((entry) => entry.id === id), [children]);
   const selectedChildren = useMemo(
@@ -60,20 +57,12 @@ export default function HomeworkReview() {
   );
 
   const allResults = useMemo(() => filteredAssignments.flatMap(getAcceptedGameResults), [filteredAssignments]);
-  const pendingApprovalAssignments = useMemo(
-    () => getPendingApprovalAssignments(filteredAssignments),
-    [filteredAssignments]
-  );
   const pendingResults = useMemo(
     () => filteredAssignments.flatMap((assignment) =>
       assignment.results
         .filter((result) => ["pending", "legacy_unreviewed", "correction_requested"].includes(result.reviewStatus || "legacy_unreviewed"))
         .map((result) => ({ assignment, result }))
     ),
-    [filteredAssignments]
-  );
-  const needsAttentionAssignments = useMemo(
-    () => getNeedsAttentionAssignments(filteredAssignments),
     [filteredAssignments]
   );
   // Keep session history available in Quick Review as well as Detailed Review.
@@ -89,7 +78,7 @@ export default function HomeworkReview() {
       .slice(0, 12),
     [filteredAssignments]
   );
-  const scoredResults = allResults.filter((result) => getCatalogGameById(result.gameId)?.engine !== "choice-request");
+  const scoredResults = allResults.filter(isScoredGameResult);
   const avgScore = scoredResults.length > 0 ? Math.round(scoredResults.reduce((sum, result) => sum + result.score, 0) / scoredResults.length) : 0;
   const avgAttention = allResults.filter((result) => result.attentionSpan != null).length > 0
     ? Math.round(allResults.filter((result) => result.attentionSpan != null).reduce((sum, result) => sum + (result.attentionSpan || 0), 0) / allResults.filter((result) => result.attentionSpan != null).length)
@@ -116,7 +105,7 @@ export default function HomeworkReview() {
     () =>
       selectedChildren.map((child) => {
         const childResults = filteredAssignments.filter((assignment) => assignment.childId === child.id).flatMap(getAcceptedGameResults);
-        const childScoredResults = childResults.filter((result) => getCatalogGameById(result.gameId)?.engine !== "choice-request");
+        const childScoredResults = childResults.filter(isScoredGameResult);
         const childAvg = childScoredResults.length > 0 ? Math.round(childScoredResults.reduce((sum, result) => sum + result.score, 0) / childScoredResults.length) : 0;
         return { name: child.name, avgScore: childAvg, totalGames: childResults.length };
       }),
@@ -231,19 +220,6 @@ export default function HomeworkReview() {
     ).slice(0, 24),
     [filteredAssignments]
   );
-
-  const handleApproval = async (assignmentId: string, approval: "approved" | "adjusted", difficulty?: (typeof assignments)[number]["difficulty"]) => {
-    if (approvingAssignmentId) return;
-    setApprovingAssignmentId(assignmentId);
-    setApprovalError(null);
-    try {
-      await approveAssignment(assignmentId, approval, difficulty);
-    } catch (error) {
-      setApprovalError(error instanceof Error ? error.message : t("Could not save the approval.", "Miratimi nuk u ruajt."));
-    } finally {
-      setApprovingAssignmentId(null);
-    }
-  };
 
   const handleResultReview = async (
     assignmentId: string,
@@ -377,10 +353,7 @@ export default function HomeworkReview() {
             <div className="rounded-xl bg-muted p-4">
               <h3 className="mb-3 font-display font-semibold text-foreground">{t("Needs Attention", "Kërkon vëmendje")}</h3>
               <div className="space-y-3">
-                {needsAttentionAssignments.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">{t("Nothing currently needs attention.", "Asgjë nuk kërkon vëmendje për momentin.")}</p>
-                ) : null}
-                {needsAttentionAssignments.slice(0, 5).map((assignment) => {
+                {filteredAssignments.slice(0, 5).map((assignment) => {
                   const child = getChild(assignment.childId);
                   const review = assignment.monthlyPlan ? analyzeMonthlyPlanWeekOutcome(assignment) : null;
                   return (
@@ -406,7 +379,7 @@ export default function HomeworkReview() {
             <div className="rounded-xl bg-muted p-4">
               <h3 className="mb-3 font-display font-semibold text-foreground">{t("Quick Snapshot", "Përmbledhje e shpejtë")}</h3>
               <div className="space-y-3 text-sm text-muted-foreground">
-                <p>{pendingApprovalAssignments.length} assignments still need therapist review.</p>
+                <p>{filteredAssignments.filter((assignment) => assignment.therapistApproval === "pending").length} assignments still need therapist review.</p>
                 <p>{goalProgressData.filter((goal) => goal.status === "achieved").length} of {goalProgressData.length} visible goals are achieved.</p>
                 <p>{skillDomainData.slice(0, 3).map((entry) => `${entry.domain} ${entry.value}%`).join(" · ")}</p>
                 <p>{monthlyPlanReviews.filter(({ review }) => review?.recommendation === "step-back").length} monthly-plan weeks are signaling a step back.</p>
@@ -483,29 +456,25 @@ export default function HomeworkReview() {
       </section>
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
         <div className="rounded-xl bg-muted p-4">
-          <h3 className="mb-1 font-display font-semibold text-foreground">{t("Pending Approvals", "Miratimet në pritje")} · {pendingApprovalAssignments.length}</h3>
-          {approvalError ? <p role="alert" className="mb-3 text-sm text-destructive">{approvalError}</p> : null}
-          <div className="max-h-[520px] space-y-3 overflow-y-auto pr-1">
-            {pendingApprovalAssignments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("No assignments are waiting for approval.", "Nuk ka caktime në pritje të miratimit.")}</p>
-            ) : null}
-            {pendingApprovalAssignments.map((assignment) => (
+          <h3 className="mb-3 font-display font-semibold text-foreground">{t("Approval Workflow", "Procesi i miratimit")}</h3>
+          <div className="space-y-3">
+            {filteredAssignments.slice(0, 5).map((assignment) => (
               <div key={assignment.id} className="rounded-xl border border-border bg-card p-3">
                 <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="text-sm font-semibold text-foreground">{getChild(assignment.childId)?.name} · {assignment.type}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {assignment.difficulty} · {assignment.skillFocus.map((domain) => domain.replace("-", " ")).join(", ")}
+                      {assignment.therapistApproval} · {assignment.difficulty} · {assignment.skillFocus.map((domain) => domain.replace("-", " ")).join(", ")}
                     </p>
                   </div>
-                  <div className="flex gap-2">
-                    <button type="button" disabled={approvingAssignmentId !== null} onClick={() => void handleApproval(assignment.id, "approved")} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50">
-                      {approvingAssignmentId === assignment.id ? t("Saving…", "Duke ruajtur…") : t("Approve", "Mirato")}
-                    </button>
-                    <button type="button" disabled={approvingAssignmentId !== null} onClick={() => void handleApproval(assignment.id, "adjusted", assignment.difficulty === "hard" ? "medium" : "hard")} className="rounded-lg bg-muted px-3 py-1.5 text-xs font-semibold text-foreground disabled:opacity-50">
-                      {t("Adjust", "Përshtat")}
-                    </button>
-                  </div>
+                  {assignment.therapistApproval === "pending" ? (
+                    <div className="flex gap-2">
+                      <button onClick={() => approveAssignment(assignment.id, "approved")} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">{t("Approve", "Mirato")}</button>
+                      <button onClick={() => approveAssignment(assignment.id, "adjusted", assignment.difficulty === "hard" ? "medium" : "hard")} className="rounded-lg bg-muted px-3 py-1.5 text-xs font-semibold text-foreground">{t("Adjust", "Përshtat")}</button>
+                    </div>
+                  ) : (
+                    <span className="text-xs font-semibold text-primary">{assignment.approvedBy || "therapist"}</span>
+                  )}
                 </div>
               </div>
             ))}
@@ -515,7 +484,7 @@ export default function HomeworkReview() {
         <div className="rounded-xl bg-muted p-4">
           <h3 className="mb-3 font-display font-semibold text-foreground">{t("Therapist Review Snapshot", "Përmbledhje e shqyrtimit nga terapisti")}</h3>
           <div className="space-y-3 text-sm text-muted-foreground">
-            <p>{pendingApprovalAssignments.length} assignments still need therapist review before progression.</p>
+            <p>{filteredAssignments.filter((assignment) => assignment.therapistApproval === "pending").length} assignments still need therapist review before progression.</p>
             <p>{goalProgressData.filter((goal) => goal.status === "achieved").length} of {goalProgressData.length} visible goals are currently achieved.</p>
             <p>{skillDomainData.slice(0, 3).map((entry) => `${entry.domain} ${entry.value}%`).join(" · ")}</p>
           </div>

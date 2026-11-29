@@ -238,7 +238,7 @@ export function mapAssignment(row: Record<string, unknown>): HomeworkAssignment 
     therapistApproval: (row.therapist_approval as HomeworkAssignment["therapistApproval"]) || "pending",
     approvedAt: row.approved_at ? String(row.approved_at) : undefined,
     approvedBy: row.approved_by ? String(row.approved_by) : undefined,
-    monthlyPlan: row.monthly_plan as HomeworkAssignment["monthlyPlan"],
+    monthlyPlan: (row.monthly_plan ?? row.monthlyPlan) as HomeworkAssignment["monthlyPlan"],
   };
 }
 
@@ -1020,7 +1020,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       } catch (error) {
         if (!(error instanceof ApiError) || error.code !== "network") throw error;
         if (!session?.userId) {
-          throw new Error("Cannot queue a game result without an authenticated user.");
+          throw new Error("Cannot queue a game result without an authenticated user.", { cause: error });
         }
 
         let queue: unknown;
@@ -1031,7 +1031,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
         }
 
         if (!Array.isArray(queue)) {
-          throw new Error("The pending game-result queue has an invalid format; the result was not safely queued.");
+          throw new Error("The pending game-result queue has an invalid format; the result was not safely queued.", { cause: error });
         }
 
         queue.push({

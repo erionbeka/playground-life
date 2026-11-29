@@ -1,6 +1,6 @@
 import { AuditEntry, Child, GameResult, HomeworkAssignment } from "@/context/AppContext";
 import { getCatalogGameById } from "@/lib/customCatalog";
-import { analyzeMonthlyPlanWeekOutcome } from "@/lib/personalization";
+import { analyzeMonthlyPlanWeekOutcome, isScoredGameResult } from "@/lib/personalization";
 import jsPDF from "jspdf";
 
 interface ReportData {
@@ -63,7 +63,7 @@ export function generateReport(data: ReportData) {
   [
     `Total assignments: ${data.assignments.length}`,
     `Therapist-accepted results: ${data.allResults.length}`,
-    `Average activity score: ${data.allResults.some((result) => getCatalogGameById(result.gameId)?.engine !== "choice-request") ? `${data.metrics.avgScore}/100` : "Not available — no scored results"}`,
+    `Average activity score: ${data.allResults.some(isScoredGameResult) ? `${data.metrics.avgScore}/100` : "Not available — no scored results"}`,
     `Total play time: ${data.metrics.totalPlayTime} minutes`,
   ].forEach((item) => {
     addText(`- ${item}`, 20, y);
@@ -77,7 +77,7 @@ export function generateReport(data: ReportData) {
 
   const metricRows: [string, string, string][] = [
     ["Metric", "Recorded value", "Context"],
-    ["Activity score", data.allResults.some((result) => getCatalogGameById(result.gameId)?.engine !== "choice-request") ? `${data.metrics.avgScore}/100` : "Not available", "Exploratory AAC request choices are excluded; activity scores are not developmental measures"],
+    ["Activity score", data.allResults.some(isScoredGameResult) ? `${data.metrics.avgScore}/100` : "Not available", "Exploratory AAC request choices are excluded; activity scores are not developmental measures"],
   ];
 
   if (data.metrics.totalFrustration != null) {
@@ -194,7 +194,7 @@ export function generateReport(data: ReportData) {
         ? "accepted"
         : (result.reviewStatus || "legacy_unreviewed").replace(/_/g, " ");
       const detailLine = [
-        getCatalogGameById(result.gameId)?.engine === "choice-request"
+        !isScoredGameResult(result)
           ? `${game?.name || result.gameId}: Exploratory participation — not scored (${reviewLabel})`
           : `${game?.name || result.gameId}: Score ${result.score} (${reviewLabel})`,
         `${result.interactions} interactions`,

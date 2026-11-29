@@ -58,8 +58,11 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
     case "bench": {
       let safety = 0;
       while (!onComplete.mock.calls.length && safety < 12) {
-        const buttons = screen.getAllByRole("button");
-        fireEvent.click(buttons[buttons.length - 1]);
+        const choice = container.querySelector('[data-testid="play-choice-option"]') as HTMLButtonElement | null;
+        if (!choice) break;
+        fireEvent.click(choice);
+        const continueButton = screen.queryByRole("button", { name: /continue play|finish play idea/i });
+        if (continueButton) fireEvent.click(continueButton);
         safety += 1;
       }
       break;
@@ -147,8 +150,11 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
     case "social": {
       let safety = 0;
       while (!onComplete.mock.calls.length && safety < 8) {
-        fireEvent.click(screen.getAllByRole("button")[0]);
-        await advance(1600);
+        const choice = container.querySelector('[data-testid="social-choice-option"]') as HTMLButtonElement | null;
+        if (!choice) break;
+        fireEvent.click(choice);
+        const continueButton = screen.queryByRole("button", { name: /continue story|finish our story/i });
+        if (continueButton) fireEvent.click(continueButton);
         safety += 1;
       }
       break;
@@ -496,7 +502,14 @@ describe("game engine smoke coverage", () => {
       await playGame(game, onComplete, container);
       expect(onComplete).toHaveBeenCalled();
       if (game.engine === "social") {
-        expect(onComplete.mock.calls[0][1]).toEqual(expect.any(Number));
+        expect(onComplete.mock.calls[0][0]).toBe(0);
+        expect(onComplete.mock.calls[0][1]).toBeUndefined();
+        expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+          trials: 0,
+          correctTrials: 0,
+          errors: 0,
+          accuracy: 0,
+        }));
       } else {
         expect(onComplete.mock.calls[0][1]).toBeUndefined();
       }
@@ -564,7 +577,7 @@ describe("regressions", () => {
     renderGame(game);
     expect(screen.getAllByTestId("counting-item").every((item) => item.textContent === "🐧")).toBe(true);
   });
-  it("animates the swing visual after each prompted action", () => {
+  it("keeps swing play as a child-led visual routine rather than claiming an action was performed", () => {
     const game: GameConfig = {
       id: "playground-swing-animation",
       name: "Swing Together",
@@ -581,12 +594,13 @@ describe("regressions", () => {
     };
     renderGame(game);
 
-    expect(screen.getByTestId("playground-action-animation")).toHaveAttribute("data-action-count", "0");
-    fireEvent.click(screen.getByRole("button", { name: "Act out: Sit safely on the swing" }));
-    expect(screen.getByTestId("playground-action-animation")).toHaveAttribute("data-action-count", "1");
+    expect(screen.getByText("Sit safely on the swing")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByTestId("play-choice-option")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Continue play" }));
+    expect(screen.getByText("Count a slow push")).toBeInTheDocument();
   });
 
-  it("animates the see-saw visual after each prompted action", () => {
+  it("keeps see-saw play as a child-led visual routine rather than claiming an action was performed", () => {
     const game: GameConfig = {
       id: "playground-seesaw-animation",
       name: "See-Saw Balance",
@@ -603,9 +617,10 @@ describe("regressions", () => {
     };
     renderGame(game);
 
-    expect(screen.getByTestId("playground-action-animation")).toHaveAttribute("data-action-count", "0");
-    fireEvent.click(screen.getByRole("button", { name: "Act out: Find the balance point" }));
-    expect(screen.getByTestId("playground-action-animation")).toHaveAttribute("data-action-count", "1");
+    expect(screen.getByText("Find the balance point")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByTestId("play-choice-option")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Continue play" }));
+    expect(screen.getByText("Press down gently")).toBeInTheDocument();
   });
   it("offers real picture choices for Pick Your Favorite", () => {
     const game: GameConfig = {
@@ -669,8 +684,8 @@ describe("regressions", () => {
     renderGame(game);
 
     expect(screen.getByRole("button", { name: /Wave and say hi/ })).toHaveTextContent("👋");
-    expect(screen.getByRole("button", { name: /Ask if they would like a hug/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Walk over and hug" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /hug|eye contact/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /Let them start the hello/i })).toBeInTheDocument();
   });
 
   it("offers a neutral or declining comment choice instead of only positive comments", () => {

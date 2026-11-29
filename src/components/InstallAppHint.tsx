@@ -56,7 +56,7 @@ export default function InstallAppHint({ lang = "en" }: { lang?: "en" | "sq" }) 
     try {
       dismissed = localStorage.getItem(DISMISS_KEY) === "1";
     } catch {
-      dismissed = false;
+      // Storage can be unavailable in private browsing; default to not dismissed.
     }
     if (dismissed || isStandalone()) return;
 

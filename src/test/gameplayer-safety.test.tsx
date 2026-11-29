@@ -66,6 +66,31 @@ describe("game player safety", () => {
     vi.restoreAllMocks();
   });
 
+  it("measures from Start and excludes a breathing break from active play duration", async () => {
+    const game = findMagicGame();
+    const onComplete = vi.fn();
+    const saveSpy = vi.spyOn(fakeApi, "recordGameResult");
+    render(
+      <ApiAppProvider>
+        <GamePlayer gameId={game.id} assignment={assignmentFor(game.id)} onComplete={onComplete} />
+      </ApiAppProvider>,
+    );
+
+    await advance(10_000);
+    fireEvent.click(screen.getByText("Start"));
+    await advance(3_000);
+    fireEvent.click(screen.getByRole("button", { name: "Take a calming breath break" }));
+    await advance(5_000);
+    fireEvent.click(screen.getByText("I'm ready to go back"));
+    await advance(0);
+    await finishMagicGame();
+
+    expect(saveSpy).toHaveBeenCalledTimes(1);
+    const payload = saveSpy.mock.calls[0][1];
+    expect(payload.durationSeconds).toBeGreaterThanOrEqual(3);
+    expect(payload.durationSeconds).toBeLessThan(5);
+  });
+
   it("celebration waits for the child to press Continue instead of auto-advancing", async () => {
     const game = findMagicGame();
     const onComplete = vi.fn();

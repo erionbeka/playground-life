@@ -67,6 +67,13 @@ function readScenes(game: GameConfig): CommentScene[] {
   return authored.length > 0 ? authored : FALLBACK_SCENES;
 }
 
+const FALLBACK_TRANSLATIONS: Record<string, string> = {
+  Pizza: "Picë", Puppy: "Këlysh", Balloon: "Tullumbace",
+  yummy: "E shijshme", "What is on it?": "Çfarë ka sipër?", "not for me": "Nuk është për mua", "I like it": "Më pëlqen", wow: "Uau",
+  cute: "I lezetshëm", "What is the dog doing?": "Çfarë po bën qeni?", look: "Shiko",
+  pretty: "E bukur", "Where is it going?": "Ku po shkon?", up: "Lart",
+};
+
 export default function CommentEngine({ game, onInteraction, onComplete }: Props) {
   const { lang } = useLanguage();
   const sq = lang === "sq";
@@ -81,23 +88,25 @@ export default function CommentEngine({ game, onInteraction, onComplete }: Props
   const completedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const authoredScenes = Array.isArray(game.config.scenes) && game.config.scenes.length > 0;
-  const fallbackTranslations: Record<string, string> = {
-    Pizza: "Picë", Puppy: "Këlysh", Balloon: "Tullumbace",
-    yummy: "E shijshme", "What is on it?": "Çfarë ka sipër?", "not for me": "Nuk është për mua", "I like it": "Më pëlqen", wow: "Uau",
-    cute: "I lezetshëm", "What is the dog doing?": "Çfarë po bën qeni?", look: "Shiko",
-    pretty: "E bukur", "Where is it going?": "Ku po shkon?", up: "Lart",
-  };
   const sourceScene = scenes[roundIndex];
-  const activeScene = sourceScene && sq && !authoredScenes
-    ? { ...sourceScene, label: fallbackTranslations[sourceScene.label] || sourceScene.label, comments: sourceScene.comments.map((comment) => ({ ...comment, label: fallbackTranslations[comment.label] || comment.label })) }
-    : sourceScene;
+  const activeScene = useMemo(() => {
+    if (!sourceScene || !sq || authoredScenes) return sourceScene;
+    return {
+      ...sourceScene,
+      label: FALLBACK_TRANSLATIONS[sourceScene.label] || sourceScene.label,
+      comments: sourceScene.comments.map((comment) => ({
+        ...comment,
+        label: FALLBACK_TRANSLATIONS[comment.label] || comment.label,
+      })),
+    };
+  }, [authoredScenes, sourceScene, sq]);
 
   useEffect(() => {
     if (!activeScene || completedRef.current) return;
     rec.mark();
     rec.event("comment_scene", activeScene.label);
     speak(sq ? `Shiko. ${activeScene.label}. Çfarë mendon?` : `Look. ${activeScene.label}. What do you think?`);
-  }, [activeScene, rec]);
+  }, [activeScene, rec, sq]);
 
   const finish = () => {
     if (completedRef.current) return;

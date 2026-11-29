@@ -43,6 +43,8 @@ interface Situation {
   decoys: string[];
 }
 
+const sqStories: Record<string, string> = { "You get a shiny new toy!": "Merr një lodër të re e me shkëlqim!", "Your ice cream falls on the ground.": "Akullorja të bie në tokë.", "A balloon pops loudly out of nowhere.": "Një balonë pëlcet papritur me zhurmë.", "Someone knocks over your tower on purpose.": "Dikush ta rrëzon kullën me qëllim.", "Your friend shares their snack with you.": "Shoku ose shoqja ta ndan ushqimin me ty.", "Your favourite balloon flies away.": "Balona jote e preferuar fluturon larg.", "Thunder booms very close to the window.": "Dëgjohet një bubullimë e fortë afër dritares.", "You are wrapped in a warm blanket.": "Je mbështjellë me një batanije të ngrohtë.", "The lights go out suddenly.": "Dritat fiken papritur.", "A big dog barks right next to you.": "Një qen i madh leh pranë teje.", "You wait your turn patiently and then it is your turn!": "Pret me durim dhe pastaj vjen radha jote!", "Someone grabs your snack without asking.": "Dikush ta merr ushqimin pa të pyetur." };
+
 const SITUATION_BANK: Situation[] = [
   { text: "You get a shiny new toy!", cue: "🎁", answer: "happy", decoys: ["sad", "surprised"] },
   { text: "Your ice cream falls on the ground.", cue: "🍦", answer: "sad", decoys: ["angry", "calm"] },
@@ -61,7 +63,6 @@ const SITUATION_BANK: Situation[] = [
 export default function SituationFeelingsEngine({ game, onInteraction, onComplete }: Props) {
   const { lang } = useLanguage();
   const sqFeelings: Record<string, string> = { happy: "I/e lumtur", sad: "I/e mërzitur", angry: "I/e zemëruar", surprised: "I/e befasuar", scared: "I/e frikësuar", calm: "I/e qetë" };
-  const sqStories: Record<string, string> = { "You get a shiny new toy!": "Merr një lodër të re e me shkëlqim!", "Your ice cream falls on the ground.": "Akullorja të bie në tokë.", "A balloon pops loudly out of nowhere.": "Një balonë pëlcet papritur me zhurmë.", "Someone knocks over your tower on purpose.": "Dikush ta rrëzon kullën me qëllim.", "Your friend shares their snack with you.": "Shoku ose shoqja ta ndan ushqimin me ty.", "Your favourite balloon flies away.": "Balona jote e preferuar fluturon larg.", "Thunder booms very close to the window.": "Dëgjohet një bubullimë e fortë afër dritares.", "You are wrapped in a warm blanket.": "Je mbështjellë me një batanije të ngrohtë.", "The lights go out suddenly.": "Dritat fiken papritur.", "A big dog barks right next to you.": "Një qen i madh leh pranë teje.", "You wait your turn patiently and then it is your turn!": "Pret me durim dhe pastaj vjen radha jote!", "Someone grabs your snack without asking.": "Dikush ta merr ushqimin pa të pyetur." };
   const feelingText = (key: string) => lang === "sq" ? (sqFeelings[key] || key) : FEELINGS[key]?.label || key;
   const storyText = (value: string) => lang === "sq" ? (sqStories[value] || value) : value;
   const { difficulty, supportLevel } = getAdaptiveGameConfig(game);
@@ -109,7 +110,7 @@ export default function SituationFeelingsEngine({ game, onInteraction, onComplet
   useEffect(() => {
     if (!round) return;
     setWrongPicks([]);
-    speak(lang === "sq" ? `${sqStories[round.text] || round.text} Si do të ndiheshe?` : `${round.text} How would you feel?`);
+    speak(lang === "sq" ? `${SQ_STORIES[round.text] || round.text} Si do të ndiheshe?` : `${round.text} How would you feel?`);
     rec.mark();
   }, [rec, round, lang]);
 
