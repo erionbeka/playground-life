@@ -81,11 +81,11 @@ function UnsupportedGameEngine({ game, engineKey, lang }: { game: GameConfig; en
       className="mx-auto max-w-xl rounded-2xl border border-border bg-muted/40 p-6 text-center"
     >
       <h2 className="mb-2 text-lg font-semibold text-foreground">
-        {lang === "sq" ? "Kjo loje nuk eshte ende e disponueshme" : "This game is temporarily unavailable"}
+        {lang === "sq" ? "Kjo lojë nuk është ende e disponueshme" : "This game is temporarily unavailable"}
       </h2>
       <p className="text-sm text-muted-foreground">
         {lang === "sq"
-          ? "Nuk mund ta hapim kete aktivitet ne kete moment. Zgjidh nje loje tjeter ose kerko ndihme nga terapisti."
+          ? "Nuk mund ta hapim këtë aktivitet për momentin. Zgjidh një lojë tjetër ose kërko ndihmë nga terapisti."
           : "We can’t open this activity right now. Choose another game or ask your therapist for help."}
       </p>
       <p className="mt-3 text-xs text-muted-foreground">
