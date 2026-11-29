@@ -177,12 +177,11 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
     }
     case "counting": {
       let safety = 0;
-      while (!onComplete.mock.calls.length && safety < 5) {
-        const itemCount = screen.getAllByTestId("counting-item").length;
-        const button = screen.queryByRole("button", { name: `Count ${itemCount}` }) || screen.queryByRole("button", { name: String(itemCount) });
-        if (!button) break;
-        fireEvent.click(button);
-        await advance(50);
+      while (!onComplete.mock.calls.length && safety < 30) {
+        const add = screen.queryByRole("button", { name: /Add one/i });
+        if (add && !add.hasAttribute("disabled")) fireEvent.click(add);
+        const next = screen.queryByRole("button", { name: /Continue to next part|Finish picnic/i });
+        if (next) fireEvent.click(next);
         safety += 1;
       }
       break;
@@ -533,53 +532,25 @@ describe("game engine smoke coverage", () => {
 });
 
 describe("regressions", () => {
-  it("shows real countable pictures and records a retry across the picnic scenes", async () => {
-    const game: GameConfig = {
-      id: "counting-apples-retry",
-      name: "Count Apples",
-      emoji: "🍎",
-      category: "counting",
-      engine: "counting",
-      description: "",
-      skills: ["counting"],
-      difficulty: "easy",
-      estimatedMinutes: 1,
-      supportsShared: false,
-      supportsMultiplayer: false,
-      config: { theme: "apples", max: 5 },
-    };
-    const onComplete = vi.fn();
-    vi.mocked(speak).mockClear();
-    renderGame(game, onComplete);
-
-    expect(screen.getAllByTestId("counting-item")).toHaveLength(2);
-    expect(screen.getAllByTestId("counting-item").every((item) => item.textContent === "🍎")).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Hear counting instructions" }));
-    expect(speak).toHaveBeenCalledWith("Count the apples for our picnic.");
-
-    fireEvent.click(screen.getByRole("button", { name: "Count 3" }));
-    expect(onComplete).not.toHaveBeenCalled();
-    expect(screen.getByText(/Let's count them once more/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Count 2" }));
-    expect(screen.getAllByTestId("counting-item")).toHaveLength(3);
-    fireEvent.click(screen.getByRole("button", { name: "Count 3" }));
-    expect(screen.getAllByTestId("counting-item")).toHaveLength(4);
-    fireEvent.click(screen.getByRole("button", { name: "Count 4" }));
-
+  it("supports one-at-a-time picnic placement, undo, and honest participation evidence", () => {
+    const game: GameConfig = { id:"counting-apples-placement",name:"Count Apples",emoji:"🍎",category:"counting",engine:"counting",description:"",skills:["counting"],difficulty:"easy",estimatedMinutes:1,supportsShared:false,supportsMultiplayer:false,config:{theme:"apples",max:5} };
+    const onComplete=vi.fn(); vi.mocked(speak).mockClear(); renderGame(game,onComplete);
+    expect(screen.getByRole("group",{name:"0 of 2 apples"})).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button",{name:"Hear counting instructions"}));
+    expect(speak).toHaveBeenCalledWith("Add 2 apples for our picnic.");
+    fireEvent.click(screen.getByRole("button",{name:"Add one apple"}));
+    fireEvent.click(screen.getByRole("button",{name:"Undo last apple"}));
+    expect(screen.queryAllByTestId("counting-item")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button",{name:"Add one apple"}));
+    fireEvent.click(screen.getByRole("button",{name:"Add one apple"}));
+    fireEvent.click(screen.getByRole("button",{name:"Continue to next part"}));
+    for(const [count,next] of [[3,"Continue to next part"],[4,"Finish picnic"]] as const){
+      for(let i=0;i<count;i++)fireEvent.click(screen.getByRole("button",{name:"Add one apple"}));
+      fireEvent.click(screen.getByRole("button",{name:next}));
+    }
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete.mock.calls[0][1]).toBeUndefined();
-    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
-      trials: 4,
-      correctTrials: 3,
-      errors: 1,
-      accuracy: 75,
-      trace: expect.objectContaining({
-        trials: expect.arrayContaining([
-          expect.objectContaining({ correct: false, prompted: true }),
-          expect.objectContaining({ correct: true }),
-        ]),
-      }),
-    }));
+    expect(onComplete.mock.calls[0][0]).toBe(0);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({trials:0,correctTrials:0,errors:0,accuracy:0,trace:expect.objectContaining({events:expect.arrayContaining([expect.objectContaining({type:"counting_picnic_item_added"}),expect.objectContaining({type:"counting_picnic_item_removed"}),expect.objectContaining({type:"counting_picnic_scene_continued"})])})}));
   });
 
   it("uses a real picture symbol for themed counting sets beyond the original twelve", () => {
