@@ -249,16 +249,15 @@ export default function ParentDashboard() {
           <button onClick={() => { void signOut(); resetFamilySession(); }} className="touch-target text-sm text-muted-foreground hover:text-foreground">
             {copy.back}
           </button>
-          <span className="text-2xl">{child?.avatar}</span>
           <div>
             <h1 className="font-display text-xl font-bold text-foreground">{child?.name} · {copy.activities}</h1>
             {signedInFamilyMember ? (
               <p className="text-xs text-muted-foreground">
-                {copy.signedInAs} {signedInFamilyMember.avatar} {signedInFamilyMember.name}
+                {copy.signedInAs} {signedInFamilyMember.name}
               </p>
             ) : child?.familyMembers && child.familyMembers.length > 0 ? (
               <p className="text-xs text-muted-foreground">
-                {copy.family}: {child.familyMembers.map((familyMember) => `${familyMember.avatar} ${familyMember.name}`).join(" - ")}
+                {copy.family}: {child.familyMembers.map((familyMember) => familyMember.name).join(" - ")}
               </p>
             ) : null}
           </div>
@@ -403,7 +402,7 @@ export default function ParentDashboard() {
                         ) : null}
                         {assignedFamilyMember ? (
                           <p className="mt-1 text-xs font-semibold text-primary">
-                            Assigned to: {assignedFamilyMember.avatar} {assignedFamilyMember.name}
+                            Assigned to: {assignedFamilyMember.name}
                           </p>
                         ) : null}
                       </div>
