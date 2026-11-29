@@ -25,7 +25,7 @@ describe("interactive playground adventure", () => {
         />,
       );
 
-      expect(screen.getByText(/Scene 1 of \\d/i)).toBeInTheDocument();
+      expect(screen.getByText(/Scene 1 of \d/i)).toBeInTheDocument();
       expect(screen.getAllByTestId("play-choice-option").length).toBeGreaterThanOrEqual(3);
       expect(screen.queryByRole("button", { name: "Continue play" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /act out:/i })).not.toBeInTheDocument();
