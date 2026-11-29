@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getNeedsAttentionAssignments, getPendingApprovalAssignments } from "@/lib/therapistQueues";
+import { getNeedsAttentionAssignments, getPendingApprovalAssignments, getPendingResultReviewCount } from "@/lib/therapistQueues";
 
 function assignment(
   id: string,
@@ -53,5 +53,26 @@ describe("therapist review queues", () => {
     ];
 
     expect(getNeedsAttentionAssignments(assignments)).toEqual([]);
+  });
+});
+
+
+describe("pending result review count", () => {
+  it("counts pending, legacy, and correction-requested results but excludes accepted and rejected results", () => {
+    const assignments = [
+      assignment("one", {
+        results: [
+          { reviewStatus: "pending" },
+          { reviewStatus: "legacy_unreviewed" },
+          { reviewStatus: "correction_requested" },
+          { reviewStatus: "accepted" },
+          { reviewStatus: "rejected" },
+          {},
+        ],
+      }),
+      assignment("two", { results: [{ reviewStatus: "pending" }] }),
+    ];
+
+    expect(getPendingResultReviewCount(assignments)).toBe(5);
   });
 });
