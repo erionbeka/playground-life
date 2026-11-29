@@ -65,7 +65,6 @@ export default function SocialEngine({ game, onInteraction, onComplete }: Props)
       correctTrials: 0,
       errors: 0,
       accuracy: 0,
-      attemptsBySkill: { socialExploration: chosenStrategies.length },
       observations: [
         `Exploratory social-learning activity: ${chosenStrategies.length} strategy choices were explored for the theme "${theme}".`,
         `Recorded strategies: ${chosenStrategies.join(", ")}.`,
