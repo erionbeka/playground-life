@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import BuildingEngine from "@/components/game/engines/BuildingEngine";
 import CountingEngine from "@/components/game/engines/CountingEngine";
-import { getBuildTemplate } from "@/components/game/engines/buildingUtils";
+import { getBuildGridDimensions, getBuildLayout, getBuildTemplate } from "@/components/game/engines/buildingUtils";
 import MatchingEngine from "@/components/game/engines/MatchingEngine";
 import { GameConfig } from "@/data/games";
 
@@ -50,6 +50,37 @@ describe("Building spatial construction", () => {
     fireEvent.click(screen.getByRole("button", { name: "Select Roof peak" }));
     fireEvent.click(screen.getByTestId("building-slot-0"));
     expect(screen.getByTestId("building-slot-0")).toHaveTextContent("🏠");
+  });
+
+  it("allows the child to undo the most recent placement", () => {
+    render(<BuildingEngine game={{ ...base, config: { template: ["/\\", "[]", "/\\"], pieceOptions: ["/\\", "[]", "o"] } }} onInteraction={vi.fn()} onComplete={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Select Roof peak" }));
+    fireEvent.click(screen.getByTestId("building-slot-0"));
+    expect(screen.getByTestId("building-slot-0")).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo last placement" }));
+    expect(screen.getByTestId("building-slot-0")).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("building-slot-0")).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Select Roof peak" }));
+    fireEvent.click(screen.getByTestId("building-slot-0"));
+    expect(screen.getByTestId("building-slot-0")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("renders layouts longer than six pieces with the helper's four-column geometry", () => {
+    const template = ["/\\", "[]", "o", "||", "Y", "*", "^", "="];
+    const game = { ...base, config: { template, pieceOptions: template } };
+    const { getByTestId } = render(<BuildingEngine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />);
+
+    expect(getByTestId("building-board").style.gridTemplateColumns).toBe("repeat(4, minmax(0, 1fr))");
+    for (let index = 0; index < template.length; index += 1) {
+      expect(getByTestId(`building-slot-${index}`)).toBeInTheDocument();
+    }
+  });
+
+  it("derives board dimensions from the actual layout coordinates", () => {
+    expect(getBuildGridDimensions(getBuildLayout(8))).toEqual({ rows: 2, columns: 4 });
   });
 
   it("completes only after every spatial target has a matching placement", () => {
