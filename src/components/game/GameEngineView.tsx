@@ -68,7 +68,6 @@ export const ENGINE_COMPONENTS: Record<GameEngine, ComponentType<GameEngineProps
   "social-story": SocialStoryEngine,
 };
 
-// eslint-disable-next-line react-refresh/only-export-components -- Intentional shared utility export; keep the existing module API stable.
 export const GENERIC_ENGINE_FALLBACK = GenericEngine;
 
 export function hasEngineComponent(engine: GameEngine): boolean {
