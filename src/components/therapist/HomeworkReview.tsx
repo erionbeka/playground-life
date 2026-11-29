@@ -6,6 +6,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 import { analyzeMonthlyPlanWeekOutcome, getAcceptedGameResults, isScoredGameResult } from "@/lib/personalization";
 import ReviewBook from "./ReviewBook";
 import { sumKnownValues } from "@/lib/knownMetrics";
+import { getNeedsAttentionAssignments, getPendingApprovalAssignments } from "@/lib/therapistQueues";
 
 const domainLabels: Record<SkillDomain, string> = {
   social: "Social",
@@ -57,6 +58,8 @@ export default function HomeworkReview() {
   );
 
   const allResults = useMemo(() => filteredAssignments.flatMap(getAcceptedGameResults), [filteredAssignments]);
+  const needsAttentionAssignments = useMemo(() => getNeedsAttentionAssignments(filteredAssignments), [filteredAssignments]);
+  const pendingApprovalAssignments = useMemo(() => getPendingApprovalAssignments(filteredAssignments), [filteredAssignments]);
   const pendingResults = useMemo(
     () => filteredAssignments.flatMap((assignment) =>
       assignment.results
@@ -353,7 +356,7 @@ export default function HomeworkReview() {
             <div className="rounded-xl bg-muted p-4">
               <h3 className="mb-3 font-display font-semibold text-foreground">{t("Needs Attention", "Kërkon vëmendje")}</h3>
               <div className="space-y-3">
-                {filteredAssignments.slice(0, 5).map((assignment) => {
+                {needsAttentionAssignments.slice(0, 5).map((assignment) => {
                   const child = getChild(assignment.childId);
                   const review = assignment.monthlyPlan ? analyzeMonthlyPlanWeekOutcome(assignment) : null;
                   return (
@@ -458,7 +461,7 @@ export default function HomeworkReview() {
         <div className="rounded-xl bg-muted p-4">
           <h3 className="mb-3 font-display font-semibold text-foreground">{t("Approval Workflow", "Procesi i miratimit")}</h3>
           <div className="space-y-3">
-            {filteredAssignments.slice(0, 5).map((assignment) => (
+            {pendingApprovalAssignments.slice(0, 5).map((assignment) => (
               <div key={assignment.id} className="rounded-xl border border-border bg-card p-3">
                 <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
