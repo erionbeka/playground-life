@@ -18,7 +18,7 @@
     "db:restore:test": "tsx server/backupRestoreDrill.ts restore-test",
     "db:drill": "tsx server/backupRestoreDrill.ts drill",
     "mail:worker": "tsx server/mail-worker.ts",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings=0",
     "preview": "vite preview",
     "typecheck:server": "tsc -p tsconfig.server.json",
     "test": "vitest run",
