@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import BuildingEngine from "@/components/game/engines/BuildingEngine";
+import CountingEngine from "@/components/game/engines/CountingEngine";
 import { getBuildTemplate } from "@/components/game/engines/buildingUtils";
 import MatchingEngine from "@/components/game/engines/MatchingEngine";
 import { GameConfig } from "@/data/games";
@@ -98,5 +99,50 @@ describe("Matching reduced-board integrity", () => {
     });
 
     expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Counting picnic scenes", () => {
+  it("moves through three purposeful quantities and records each accepted scene", () => {
+    const onComplete = vi.fn();
+    const game: GameConfig = {
+      ...base,
+      id: "picnic-counting",
+      name: "Count the picnic",
+      category: "counting",
+      engine: "counting",
+      config: { theme: "apples", max: 5 },
+    };
+    render(<CountingEngine game={game} onInteraction={vi.fn()} onComplete={onComplete} />);
+
+    expect(screen.getAllByTestId("counting-item")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Count 2" }));
+    expect(screen.getAllByTestId("counting-item")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "Count 3" }));
+    expect(screen.getAllByTestId("counting-item")).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "Count 4" }));
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 3,
+      correctTrials: 3,
+      errors: 0,
+      trace: expect.objectContaining({ events: expect.any(Array) }),
+    }));
+  });
+
+  it("renders Albanian instructions and item labels when the game locale is sq", () => {
+    const game: GameConfig = {
+      ...base,
+      id: "picnic-counting-sq",
+      name: "Përgatit piknikun",
+      category: "counting",
+      engine: "counting",
+      config: { theme: "apples", max: 5, locale: "sq" },
+    };
+    render(<CountingEngine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />);
+    expect(screen.getByText(/Përgatitim një piknik/i)).toBeInTheDocument();
+    expect(screen.getByText(/Sa mollë duhen/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dëgjo udhëzimin" })).toBeInTheDocument();
   });
 });

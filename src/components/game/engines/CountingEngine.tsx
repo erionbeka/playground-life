@@ -40,7 +40,6 @@ export default function CountingEngine({game,onInteraction,onComplete}:Props) {
   },[difficulty,maxCount,supportLevel]);
   const [roundIndex,setRoundIndex]=useState(0);
   const [feedback,setFeedback]=useState("");
-  const [errors,setErrors]=useState(0);
   const errorsRef=useRef(0);
   const completedRef=useRef(false);
   const promptedRef=useRef(false);
@@ -70,7 +69,6 @@ export default function CountingEngine({game,onInteraction,onComplete}:Props) {
     rec.trial({stimulus:`picnic count ${theme} round ${roundIndex+1}`,correct,choiceCount:options.length,prompted,promptLevel:prompted?"model":"independent",options});
     if(!correct){
       errorsRef.current+=1;
-      setErrors(errorsRef.current);
       setFeedback(locale==="sq"?"Le t'i numërojmë edhe një herë. Mund të provosh përsëri.":"Let's count them once more. You can try another number.");
       return;
     }
@@ -101,7 +99,7 @@ export default function CountingEngine({game,onInteraction,onComplete}:Props) {
       <div className="mb-4 flex min-h-14 items-center justify-center gap-3 rounded-xl bg-card p-3" aria-label={locale==="sq"?"Pikniku po mbushet":"Picnic progress"}>
         <span className="text-3xl" aria-hidden="true">🧺</span>
         <span className="text-xs text-muted-foreground">{roundIndex}/{rounds.length} {locale==="sq"?"hapa gati":"steps ready"}</span>
-        {SCENES.slice(0,roundIndex).map(scene=><span key={scene.en} aria-label={scene[locale]} title={scene[locale]}>✓</span>)}
+        {SCENES.slice(0,roundIndex).map((scene,index)=><span key={scene.en} aria-label={scene[locale]} title={scene[locale]} className="flex flex-wrap items-center gap-0.5">{Array.from({length:rounds[index]},(_,itemIndex)=><span key={itemIndex} aria-hidden="true">{emoji}</span>)}</span>)}
       </div>
       <button type="button" onClick={hearPrompt} aria-label={locale==="sq"?"Dëgjo udhëzimin":"Hear counting instructions"} className="touch-target mb-4 rounded-full border-2 border-primary/40 bg-primary/5 px-4 py-2 text-sm font-bold text-primary">🔊 {locale==="sq"?"Dëgjo udhëzimin":"Hear instructions"}</button>
       <p className="mb-3 text-sm text-muted-foreground">{locale==="sq"?`Sa ${itemName.sq} duhen?`:`How many ${itemName.en} do we need?`}</p>
