@@ -141,7 +141,7 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
     setErrors(0);
     setResolving(false);
     completedRef.current = false;
-  }, [pairGroups, pairList, emojis, pairs, seed, cardsVisible, variant]);
+  }, [pairGroups, pairList, emojis, pairs, seed, cardsVisible, variant, rec]);
 
   const handleTap = (index: number) => {
     if (resolving || selected.length >= 2) return;
