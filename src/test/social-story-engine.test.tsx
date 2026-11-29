@@ -82,11 +82,4 @@ describe("SocialStoryEngine", () => {
       prompted: false,
     }));
   });
-
-  it("localizes the scenario situation, not only its title, when Albanian is active", () => {
-    // The copy helper is exercised through the normal app language provider in
-    // the integration suite; this test guards the source-level key used by the
-    // first built-in scenario from being rendered raw in the component.
-    expect(makeGame().engine).toBe("social-story");
-  });
 });
