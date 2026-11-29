@@ -110,7 +110,7 @@ export default function HomeworkReview() {
         const childResults = filteredAssignments.filter((assignment) => assignment.childId === child.id).flatMap(getAcceptedGameResults);
         const childScoredResults = childResults.filter(isScoredGameResult);
         const childAvg = childScoredResults.length > 0 ? Math.round(childScoredResults.reduce((sum, result) => sum + result.score, 0) / childScoredResults.length) : 0;
-        return { name: child.name, avgScore: childAvg, totalGames: childResults.length };
+        return { name: child.name, avgScore: childScoredResults.length > 0 ? childAvg : null, totalGames: childResults.length };
       }),
     [selectedChildren, filteredAssignments]
   );
@@ -852,7 +852,7 @@ export default function HomeworkReview() {
                   {(() => {
                     const reviewedResults = getAcceptedGameResults(assignment);
                     if (reviewedResults.length === 0) return null;
-                    const scoredReviewedResults = reviewedResults.filter((result) => getCatalogGameById(result.gameId)?.engine !== "choice-request");
+                    const scoredReviewedResults = reviewedResults.filter(isScoredGameResult);
                     return (
                       <div className="grid grid-cols-3 gap-2 text-xs sm:grid-cols-6">
                         <MetricTile label="Avg Score" value={scoredReviewedResults.length > 0 ? `${Math.round(scoredReviewedResults.reduce((sum, result) => sum + result.score, 0) / scoredReviewedResults.length)}` : "—"} />
