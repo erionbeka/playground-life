@@ -314,6 +314,7 @@ async function runDesktop(page) {
   const recognitionChecks = { mounted: await recognitionRoot.isVisible(), engine: await recognitionRoot.getAttribute("data-game-engine") };
 
   await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.body.innerText.trim().length > 0);
   await page.screenshot({ path: path.join(outDir, "home.png"), fullPage: true });
   const homeChecks = {
     loaded: await page.locator("body").innerText().then((text) => text.trim().length > 0),
