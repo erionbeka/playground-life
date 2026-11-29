@@ -180,6 +180,8 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
     playCelebrationSound();
   }, [celebrationVisible, playCelebrationSound]);
 
+  const gameEngine = game?.engine;
+
   const persistCompletion = useCallback(async () => {
     const pending = pendingCompletionRef.current;
     if (!pending) return;
@@ -194,7 +196,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
       if (outcome.status === "saved") {
         try {
           const current = await getChildRewards(assignment.childId);
-          const participationOnly = ["choice-request", "social", "sandbox", "slide", "bench"].includes(game.engine);
+          const participationOnly = ["choice-request", "social", "sandbox", "slide", "bench"].includes(gameEngine ?? "");
           const rewardScore = participationOnly ? 100 : pending.score;
           const { next } = applyResultToRewardState(
             current ?? { stars: 0, stickers: [], plays: 0 },
@@ -214,7 +216,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
       console.error("Failed to save game completion:", error);
       setCompletionError(true);
     }
-  }, [assignment.id, assignment.childId, completeGame, game?.engine, gameId, getChildRewards, saveChildRewards]);
+  }, [assignment.id, assignment.childId, completeGame, gameEngine, gameId, getChildRewards, saveChildRewards]);
 
   const handleGameComplete = useCallback(
     async (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => {
