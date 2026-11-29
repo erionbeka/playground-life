@@ -354,7 +354,7 @@ describe("personalization helpers", () => {
       dueDate: "2026-04-17",
       createdAt: "2026-04-08",
       status: "in-progress",
-      completedGames: ["game-001"],
+      completedGames: [scoredGames[0].id],
       results: [
         { assignmentId: "hw-month-2", gameId: scoredGames[0].id, completedAt: "2026-04-09", durationSeconds: 120, score: 52, interactions: 8, promptsNeeded: 5, emotionalRegulation: 3, frustrationEvents: 3 },
       ],
