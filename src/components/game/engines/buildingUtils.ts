@@ -43,3 +43,9 @@ export function getBuildLayout(length: number): Cell[] {
   return Array.from({ length }, (_, index) => ({ row: Math.floor(index / 4), column: index % 4 }));
 }
 
+export function getBuildGridDimensions(layout: Cell[]) {
+  return {
+    rows: Math.max(1, ...layout.map((cell) => cell.row + 1)),
+    columns: Math.max(1, ...layout.map((cell) => cell.column + 1)),
+  };
+}
