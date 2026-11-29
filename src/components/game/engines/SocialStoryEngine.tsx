@@ -34,7 +34,9 @@ const SQ_SOCIAL_COPY: Record<string, string> = {
   "Ask politely: 'Can I have a turn when you're done?'": "Pyet me mirësjellje: “A mund ta kem radhën kur të përfundosh?”",
   "You can ask with words, a gesture, or a picture.": "Mund të kërkosh me fjalë, me gjest ose me figurë.",
   "Grab the toy away": "Ia merr lodrën nga dora",
-  "Taking a toy can hurt someone. Let's find another way to ask or take a turn.": "Marrja e lodrës nga dora mund ta lëndojë dikë. Të gjejmë një mënyrë tjetër për të kërkuar ose për të pritur radhën.",
+  "Sam holds the truck close. Blob can pause, ask for a turn, or choose another toy.": "Sam e mban kamionin afër. Blob mund të ndalet, të kërkojë radhën ose të zgjedhë një lodër tjetër.",
+  "The friends pause and make room again. Blob can wait nearby, ask when a turn is coming, or choose another activity.": "Shokët ndalen dhe krijojnë përsëri hapësirë. Blob mund të presë afër, të pyesë kur i vjen radha ose të zgjedhë një aktivitet tjetër.",
+  "The blocks scatter across the floor. Blob can pause, check that everyone is okay, and ask for help or a break.": "Kubet shpërndahen në dysheme. Blob mund të ndalet, të sigurohet që të gjithë janë mirë dhe të kërkojë ndihmë ose pushim.",
   "Find another fun toy to play with together": "Gjeni një lodër tjetër argëtuese për të luajtur së bashku",
   "Wonderful teamwork! Playing together is super fun.": "Bashkëpunim i mrekullueshëm! Të luash së bashku është shumë argëtuese.",
   "Waiting Patiently": "Pritja me durim",
@@ -71,10 +73,10 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     situation: "Blob wants to play with the red fire truck, but Sam is already holding it. What should Blob do?",
     emoji: "🚒",
     choices: [
-      { text: "Ask politely: 'Can I have a turn when you're done?'", emoji: "🗣️", safe: true, feedback: "Great job! Asking politely is a kind and successful choice." },
-      { text: "Show a turn card or point to the truck", emoji: "👉", safe: true, feedback: "A picture or a point can show what you want too." },
-      { text: "Grab the toy away", emoji: "✋", safe: false, feedback: "Taking a toy can hurt someone. Let's find another way to ask or take a turn." },
-      { text: "Find another fun toy to play with together", emoji: "🧸", safe: true, feedback: "Wonderful teamwork! Playing together is super fun." }
+      { text: "Ask politely: 'Can I have a turn when you're done?'", emoji: "🗣️", safe: true, feedback: "Sam hears Blob's request. They agree on a turn after Sam finishes." },
+      { text: "Show a turn card or point to the truck", emoji: "👉", safe: true, feedback: "Blob points to the truck. Sam understands what Blob is asking for, and they plan a turn." },
+      { text: "Grab the toy away", emoji: "✋", safe: false, feedback: "Sam holds the truck close. Blob can pause, ask for a turn, or choose another toy." },
+      { text: "Find another fun toy to play with together", emoji: "🧸", safe: true, feedback: "Blob and Sam find another toy and start a game together." }
     ]
   },
   {
@@ -82,10 +84,10 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     situation: "Blob is standing in line for the slide, but there are two friends ahead. What should Blob do?",
     emoji: "🛝",
     choices: [
-      { text: "Count slowly and wait for the turn", emoji: "⏳", safe: true, feedback: "Awesome patience! Taking turns keeps games safe and fun." },
-      { text: "Push ahead in line", emoji: "🏃", safe: false, feedback: "Pushing can hurt. Let's find a safe way to wait or join." },
-      { text: "Cheer for friends going down the slide", emoji: "🙌", safe: true, feedback: "So kind! Cheering for friends makes everyone happy." },
-      { text: "Show a waiting card or ask how many turns are left", emoji: "🕒", safe: true, feedback: "A card, a question, or waiting can help you know what comes next." }
+      { text: "Count slowly and wait for the turn", emoji: "⏳", safe: true, feedback: "Blob waits nearby. The friends take their turns, and Blob gets a turn next." },
+      { text: "Push ahead in line", emoji: "🏃", safe: false, feedback: "The friends pause and make room again. Blob can wait nearby, ask when a turn is coming, or choose another activity." },
+      { text: "Cheer for friends going down the slide", emoji: "🙌", safe: true, feedback: "Blob cheers for a friend. When the slide is free, Blob can decide whether to take a turn." },
+      { text: "Show a waiting card or ask how many turns are left", emoji: "🕒", safe: true, feedback: "Blob shows the waiting card. A friend points out who is next in line." }
     ]
   },
   {
@@ -93,10 +95,10 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     situation: "It is time to clean up blocks and go outside, but Blob wants to keep building. What should Blob do?",
     emoji: "🧱",
     choices: [
-      { text: "Take a deep breath and help clean up", emoji: "🌬️", safe: true, feedback: "Fantastic self-control! Outside play awaits us." },
-      { text: "Throw the blocks on the floor", emoji: "💥", safe: false, feedback: "Throwing blocks can hurt someone. We can ask for help, a pause, or another plan." },
-      { text: "Ask: 'Can we build this again tomorrow?'", emoji: "📅", safe: true, feedback: "Great problem-solving! Planning ahead makes transitions easy." },
-      { text: "Ask for one more minute or show a 'later' card", emoji: "⏸️", safe: true, feedback: "Asking for more time is another way to make a plan." }
+      { text: "Take a deep breath and help clean up", emoji: "🌬️", safe: true, feedback: "Blob helps put the blocks away. The building can be saved to continue another time." },
+      { text: "Throw the blocks on the floor", emoji: "💥", safe: false, feedback: "The blocks scatter across the floor. Blob can pause, check that everyone is okay, and ask for help or a break." },
+      { text: "Ask: 'Can we build this again tomorrow?'", emoji: "📅", safe: true, feedback: "Blob and a grown-up make a plan to build again tomorrow." },
+      { text: "Ask for one more minute or show a 'later' card", emoji: "⏸️", safe: true, feedback: "Blob asks for one more minute. The grown-up agrees on one last building step." }
     ]
   }
 ];
@@ -124,18 +126,15 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
     const feedback = socialText(choice.feedback, lang);
     setMessage(feedback);
     speak(feedback);
-    const safe = choice.safe ?? choice.correct ?? true;
-    recorder.event("social_story_choice", "A story response was selected", {
+    recorder.event("social_story_choice", "A story branch was selected", {
       scenario: currentScenario.title,
       choice: choice.text,
-      safe,
+      consequence: choice.feedback,
       choiceIndex: index,
       choiceCount: currentScenario.choices.length,
     });
-    if (safe) {
-      playTapSound();
-      setCanContinue(true);
-    }
+    playTapSound();
+    setCanContinue(true);
   };
 
   const continueStory = () => {
@@ -162,7 +161,7 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
       observations: [
         `Explored ${scenarios.length} everyday story scenes.`,
         "The record contains selected story responses and scene navigation only; it does not score social ability, compliance, or real-world behavior.",
-        "Different safe ways to participate were offered, including communication, waiting, asking for help, and choosing another activity.",
+        "Multiple ways to respond were available, including communication, waiting, asking for help, choosing another activity, or pausing.",
       ],
     });
     onComplete(0, undefined, metrics);
@@ -177,7 +176,7 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
 
       <div className="mb-6 rounded-3xl bg-card border border-border p-6 text-center shadow-lg relative overflow-hidden">
         <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-primary/10 blur-2xl pointer-events-none"></div>
-        <span className="text-6xl mb-3 block">{currentScenario.emoji}</span>
+        <span className="text-6xl mb-3 block" aria-hidden="true">{selectedChoice === null ? currentScenario.emoji : currentScenario.choices[selectedChoice].emoji}</span>
         <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">{socialText("Blob's Social Adventure", lang)}</p>
         <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">{socialText(currentScenario.title, lang)}</h2>
         <p className="mt-3 text-base font-semibold text-foreground/90 bg-muted/60 p-4 rounded-2xl border border-border/60">
@@ -186,22 +185,17 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
       </div>
 
       {message && (
-        <div className="mb-5 rounded-2xl bg-secondary/20 border border-secondary p-4 text-center text-sm font-bold text-foreground" role="status" aria-live="polite">
-          {message}
+        <div className="mb-5 rounded-2xl bg-secondary/20 border border-secondary p-4 text-center text-sm text-foreground" role="status" aria-live="polite">
+          <p className="mb-1 text-xs font-black uppercase tracking-wide text-primary">{lang === "sq" ? "Çfarë ndodh më pas" : "What happens next"}</p>
+          <p className="font-semibold">{message}</p>
         </div>
       )}
 
       {selectedChoice !== null && (
         <div className="mb-5 flex justify-center">
-          {canContinue ? (
-            <button type="button" className="touch-target rounded-2xl bg-primary px-6 py-3 font-bold text-primary-foreground" onClick={continueStory}>
-              {lang === "sq" ? "Vazhdo tregimin" : "Continue story"}
-            </button>
-          ) : (
-            <button type="button" className="touch-target rounded-2xl border border-border bg-card px-6 py-3 font-bold text-foreground" onClick={() => { setSelectedChoice(null); setMessage(null); }}>
-              {lang === "sq" ? "Provo një ide tjetër" : "Try another idea"}
-            </button>
-          )}
+          <button type="button" className="touch-target rounded-2xl bg-primary px-6 py-3 font-bold text-primary-foreground" onClick={continueStory}>
+            {lang === "sq" ? "Vazhdo tregimin" : "Continue story"}
+          </button>
         </div>
       )}
 

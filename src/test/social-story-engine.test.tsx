@@ -46,17 +46,18 @@ describe("SocialStoryEngine", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /Grab the toy away/i }));
-    expect(screen.getByRole("status")).toHaveTextContent(/Taking a toy can hurt/i);
-    expect(screen.getByRole("button", { name: "Try another idea" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Try another idea" }));
-
-    fireEvent.click(screen.getByRole("button", { name: /Find another fun toy/i }));
-    expect(screen.getByRole("status")).toHaveTextContent(/teamwork/i);
+    expect(screen.getByRole("status")).toHaveTextContent(/Sam holds the truck close/i);
+    expect(screen.getByRole("status")).toHaveTextContent(/What happens next/i);
+    expect(screen.getByRole("button", { name: "Continue story" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
 
-    fireEvent.click(screen.getByRole("button", { name: /Show a waiting card/i }));
+    expect(screen.getByRole("heading", { name: "Waiting Patiently" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Push ahead in line/i }));
+    expect(screen.getByRole("status")).toHaveTextContent(/The friends pause and make room again/i);
     fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
+
     fireEvent.click(screen.getByRole("button", { name: /Ask for one more minute/i }));
+    expect(screen.getByRole("status")).toHaveTextContent(/one last building step/i);
     fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
 
     expect(onComplete).toHaveBeenCalledTimes(1);

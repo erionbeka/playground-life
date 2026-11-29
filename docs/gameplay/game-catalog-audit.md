@@ -87,10 +87,10 @@ The child selects the next expected piece from a tray and fills sequential slots
 **Source:** `SocialStoryEngine.tsx` (current PR #61 branch)
 
 PR #61 adds session recording, structured metrics, Albanian alternatives, and feedback that does not require speech. That improves the evidence path, but does not complete the activity redesign:
-- Choices still use a binary `correct` flag; the scene does not branch into a visible consequence or change the world.
-- Incorrect choices are temporarily disabled and the child is prompted to choose again. This can still turn a nuanced social situation into a single-answer quiz.
-- Completion calls `onComplete(100, ...)` even when the trace contains rejected choices, while the metrics accuracy is derived from accepted choices over all attempts. The separate score and evidence can therefore tell different stories.
-- The recorder's accepted/rejected label must not be interpreted as a measure of social competence or compliance.
+- PR #61's next slice replaces accepted/rejected gating with authored choice consequences. Every selected option advances to a visible "What happens next" panel; the branch records the selected response and consequence without correctness or safety scoring.
+- The first three scenarios now include distinct consequences for asking, pointing, choosing another activity, waiting, cheering, showing a card, requesting more time, throwing, pushing, or grabbing.
+- The story remains a short, linear sequence of situations with choice-specific consequences, not a fully interconnected narrative graph. Richer multi-scene branching and caregiver co-play remain future work.
+- The recorder describes the selected branch and scene navigation only. It must not be interpreted as a measure of social competence, compliance, or real-world behavior.
 
 **Required direction:** use authored response classes (for example, boundary, request, wait, help, opt out, unsafe) and branching consequences. Allow more than one safe/valid path. Keep the evidence descriptive: selected action, branch followed, supports offered, and whether the child chose to continue. Do not report social mastery from story choices.
 
