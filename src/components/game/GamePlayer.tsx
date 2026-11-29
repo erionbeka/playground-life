@@ -277,6 +277,20 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
           <div className="mb-4 text-7xl animate-bounce-gentle">{game.emoji}</div>
           <h1 className="mb-2 font-display text-3xl font-extrabold text-foreground">{game.name}</h1>
           <p className="mb-5 text-muted-foreground">{game.description}</p>
+          {assignment.monthlyPlan ? (
+            <section aria-label={copy.yourPlan} className="mb-6 rounded-2xl border border-border bg-card p-4 text-left shadow-sm">
+              <h2 className="mb-2 font-display text-base font-bold text-foreground">{copy.yourPlan}</h2>
+              <p className="text-sm font-semibold text-foreground">{assignment.monthlyPlan.objective}</p>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{assignment.monthlyPlan.rationale}</p>
+              <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
+                <span className="rounded-full bg-muted px-3 py-1">{copy.approxLength}: {assignment.monthlyPlan.sessionLengthMinutes} min</span>
+                <span className="rounded-full bg-muted px-3 py-1">{copy.supportLevel}: {assignment.monthlyPlan.supportLevel}</span>
+              </div>
+              {assignment.monthlyPlan.familyGuidance.length > 0 ? (
+                <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{assignment.monthlyPlan.familyGuidance[0]}</p>
+              ) : null}
+            </section>
+          ) : null}
           <p className="mb-7 text-sm text-muted-foreground">{copy.pauseNote}</p>
           <div className="flex flex-wrap justify-center gap-3">
             <button
