@@ -133,47 +133,7 @@ describe("Matching reduced-board integrity", () => {
   });
 });
 
-describe("Counting picnic scenes", () => {
-  it("moves through three purposeful quantities and records each accepted scene", () => {
-    const onComplete = vi.fn();
-    const game: GameConfig = {
-      ...base,
-      id: "picnic-counting",
-      name: "Count the picnic",
-      category: "counting",
-      engine: "counting",
-      config: { theme: "apples", max: 5 },
-    };
-    render(<CountingEngine game={game} onInteraction={vi.fn()} onComplete={onComplete} />);
-
-    expect(screen.getAllByTestId("counting-item")).toHaveLength(2);
-    fireEvent.click(screen.getByRole("button", { name: "Count 2" }));
-    expect(screen.getAllByTestId("counting-item")).toHaveLength(3);
-    fireEvent.click(screen.getByRole("button", { name: "Count 3" }));
-    expect(screen.getAllByTestId("counting-item")).toHaveLength(4);
-    fireEvent.click(screen.getByRole("button", { name: "Count 4" }));
-
-    expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
-      trials: 3,
-      correctTrials: 3,
-      errors: 0,
-      trace: expect.objectContaining({ events: expect.any(Array) }),
-    }));
-  });
-
-  it("renders Albanian instructions and item labels when the game locale is sq", () => {
-    const game: GameConfig = {
-      ...base,
-      id: "picnic-counting-sq",
-      name: "Përgatit piknikun",
-      category: "counting",
-      engine: "counting",
-      config: { theme: "apples", max: 5, locale: "sq" },
-    };
-    render(<CountingEngine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />);
-    expect(screen.getByText(/Përgatitim një piknik/i)).toBeInTheDocument();
-    expect(screen.getByText(/Sa mollë duhen/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Dëgjo udhëzimin" })).toBeInTheDocument();
-  });
+describe("Counting picnic manipulatives",()=>{
+ it("places items individually and waits for the child to continue each scene",()=>{const onComplete=vi.fn();const game:GameConfig={...base,id:"picnic-counting",name:"Count the picnic",category:"counting",engine:"counting",config:{theme:"apples",max:5}};render(<CountingEngine game={game} onInteraction={vi.fn()} onComplete={onComplete}/>);expect(screen.getByRole("group",{name:"0 of 2 apples"})).toBeInTheDocument();fireEvent.click(screen.getByRole("button",{name:"Add one apple"}));expect(screen.getAllByTestId("counting-item")).toHaveLength(1);fireEvent.click(screen.getByRole("button",{name:"Add one apple"}));expect(screen.getByRole("button",{name:"Continue to next part"})).toBeInTheDocument();expect(onComplete).not.toHaveBeenCalled();fireEvent.click(screen.getByRole("button",{name:"Continue to next part"}));expect(screen.getByText("Set out the picnic treats")).toBeInTheDocument();});
+ it("renders Albanian instructions and object controls",()=>{const game:GameConfig={...base,id:"picnic-counting-sq",name:"Përgatit piknikun",category:"counting",engine:"counting",config:{theme:"apples",max:5,locale:"sq"}};render(<CountingEngine game={game} onInteraction={vi.fn()} onComplete={vi.fn()}/>);expect(screen.getByText(/Përgatitim një piknik/i)).toBeInTheDocument();expect(screen.getByText(/Vendos 2 mollë/i)).toBeInTheDocument();expect(screen.getByRole("button",{name:"Shto një mollë"})).toBeInTheDocument();expect(screen.getByRole("button",{name:"Dëgjo udhëzimin"})).toBeInTheDocument();});
 });
