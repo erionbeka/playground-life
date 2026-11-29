@@ -58,8 +58,11 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
     case "bench": {
       let safety = 0;
       while (!onComplete.mock.calls.length && safety < 12) {
-        const buttons = screen.getAllByRole("button");
-        fireEvent.click(buttons[buttons.length - 1]);
+        const choice = container.querySelector('[data-testid="play-choice-option"]') as HTMLButtonElement | null;
+        if (!choice) break;
+        fireEvent.click(choice);
+        const continueButton = screen.queryByRole("button", { name: /continue play|finish play idea/i });
+        if (continueButton) fireEvent.click(continueButton);
         safety += 1;
       }
       break;
@@ -592,8 +595,8 @@ describe("regressions", () => {
     renderGame(game);
 
     expect(screen.getByText("Sit safely on the swing")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next step" })).toBeEnabled();
-    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+    fireEvent.click(screen.getAllByTestId("play-choice-option")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Continue play" }));
     expect(screen.getByText("Count a slow push")).toBeInTheDocument();
   });
 
@@ -615,8 +618,8 @@ describe("regressions", () => {
     renderGame(game);
 
     expect(screen.getByText("Find the balance point")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next step" })).toBeEnabled();
-    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+    fireEvent.click(screen.getAllByTestId("play-choice-option")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Continue play" }));
     expect(screen.getByText("Press down gently")).toBeInTheDocument();
   });
   it("offers real picture choices for Pick Your Favorite", () => {
