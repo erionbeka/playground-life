@@ -1,15 +1,16 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import { GameConfig } from "@/data/games";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
+import { createSessionRecorder } from "@/lib/gameAnalytics";
+import { buildCompletionMetrics, GameCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
 import LearningLabel from "../LearningLabel";
 import RoundProgress from "../RoundProgress";
-import { useGameAudio } from "../useGameAudio";
 
 interface Props {
   game: GameConfig;
   onInteraction: () => void;
-  onComplete: (score: number) => void;
+  onComplete: (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => void;
 }
 
 const buildPieces: Record<string, string[]> = {
@@ -29,23 +30,24 @@ const buildPieces: Record<string, string[]> = {
   default: ["[]", "/\\", "[]", "*"],
 };
 
-const pieceVisuals: Record<string, { emoji: string; label: string; bg: string }> = {
-  "[]": { emoji: "🧱", label: "Wall Block", bg: "bg-amber-100 text-amber-900 border-amber-300" },
-  "/\\": { emoji: "🏠", label: "Roof Peak", bg: "bg-rose-100 text-rose-900 border-rose-300" },
-  "||": { emoji: "🪵", label: "Support Pillar", bg: "bg-yellow-100 text-yellow-900 border-yellow-300" },
-  "o": { emoji: "⚪", label: "Round Stone", bg: "bg-slate-100 text-slate-900 border-slate-300" },
-  "Y": { emoji: "🌲", label: "Tree", bg: "bg-emerald-100 text-emerald-900 border-emerald-300" },
-  "*": { emoji: "⭐", label: "Star Topper", bg: "bg-yellow-200 text-yellow-900 border-yellow-400" },
-  "^": { emoji: "🏰", label: "Castle Spire", bg: "bg-purple-100 text-purple-900 border-purple-300" },
-  "=": { emoji: "🪟", label: "Window Pane", bg: "bg-sky-100 text-sky-900 border-sky-300" },
-  "<>": { emoji: "💎", label: "Gem", bg: "bg-cyan-100 text-cyan-900 border-cyan-300" },
-  "+": { emoji: "🚪", label: "Door", bg: "bg-orange-100 text-orange-900 border-orange-300" },
-  "A": { emoji: "📚", label: "Bookstack", bg: "bg-indigo-100 text-indigo-900 border-indigo-300" },
-  "~": { emoji: "🌊", label: "Wave", bg: "bg-blue-100 text-blue-900 border-blue-300" },
-  "><>": { emoji: "🐠", label: "Fish", bg: "bg-orange-200 text-orange-900 border-orange-400" },
-  "X": { emoji: "🎨", label: "Tile", bg: "bg-fuchsia-100 text-fuchsia-900 border-fuchsia-300" },
-  "T": { emoji: "🪴", label: "Plant", bg: "bg-emerald-200 text-emerald-900 border-emerald-400" },
-  "->": { emoji: "🚗", label: "Vehicle", bg: "bg-sky-200 text-sky-900 border-sky-400" },
+const pieceVisuals: Record<string, { emoji: string; label: string }> = {
+  "[]": { emoji: "🧱", label: "Wall block" },
+  "/\\": { emoji: "🏠", label: "Roof peak" },
+  "\\\/": { emoji: "🔻", label: "Angled block" },
+  "||": { emoji: "🪵", label: "Support pillar" },
+  o: { emoji: "⚪", label: "Round stone" },
+  Y: { emoji: "🌲", label: "Tree" },
+  "*": { emoji: "⭐", label: "Star topper" },
+  "^": { emoji: "🏰", label: "Castle spire" },
+  "=": { emoji: "🪟", label: "Window" },
+  "<>": { emoji: "💎", label: "Gem" },
+  "+": { emoji: "🚪", label: "Door" },
+  A: { emoji: "📚", label: "Books" },
+  "~": { emoji: "🌊", label: "Wave" },
+  "><>": { emoji: "🐠", label: "Fish" },
+  X: { emoji: "🎨", label: "Tile" },
+  T: { emoji: "🪴", label: "Plant" },
+  "->": { emoji: "🚗", label: "Vehicle" },
 };
 
 interface ShapeBuildConfig {
@@ -57,6 +59,8 @@ interface ShapeBuildConfig {
   supportLevel?: "high" | "moderate" | "light";
 }
 
+type Cell = { row: number; column: number };
+
 export function getBuildTemplate(config: ShapeBuildConfig) {
   return config.template || buildPieces[String(config.scene || "default")] || buildPieces.default;
 }
@@ -66,147 +70,219 @@ export function getBuildPieceOptions(config: ShapeBuildConfig, template: string[
   return config.pieceOptions || defaults.slice(0, Math.max(defaults.length, template.length + 2));
 }
 
+export function getBuildLayout(length: number): Cell[] {
+  if (length === 3) return [{ row: 0, column: 1 }, { row: 1, column: 0 }, { row: 1, column: 2 }];
+  if (length === 4) return [{ row: 0, column: 0 }, { row: 0, column: 2 }, { row: 2, column: 0 }, { row: 2, column: 2 }];
+  if (length === 5) return [{ row: 1, column: 1 }, { row: 0, column: 1 }, { row: 1, column: 2 }, { row: 2, column: 1 }, { row: 1, column: 0 }];
+  if (length === 6) return [{ row: 1, column: 0 }, { row: 1, column: 1 }, { row: 1, column: 2 }, { row: 0, column: 0 }, { row: 0, column: 2 }, { row: 2, column: 1 }];
+  return Array.from({ length }, (_, index) => ({ row: Math.floor(index / 4), column: index % 4 }));
+}
+
+function pieceFor(piece: string) {
+  return pieceVisuals[piece] || { emoji: "🧩", label: piece };
+}
+
 export default function BuildingEngine({ game, onInteraction, onComplete }: Props) {
   const { lang } = useLanguage();
   const sq = lang === "sq";
   const config = game.config as ShapeBuildConfig;
-  const { difficulty, supportLevel, readinessStage } = getAdaptiveGameConfig(game);
-  const template = useMemo(
-    () => getBuildTemplate(config),
-    [config]
-  );
+  const { supportLevel } = getAdaptiveGameConfig(game);
+  const template = useMemo(() => getBuildTemplate(config), [config]);
   const pieceOptions = useMemo(() => {
     const options = getBuildPieceOptions(config, template);
     if (supportLevel === "high") {
       return Array.from(new Set([...template.slice(0, Math.min(template.length, 2)), ...options])).slice(0, Math.max(4, template.length));
     }
-    if (supportLevel === "light") {
-      return Array.from(new Set([...options, "X", "T"]));
-    }
+    if (supportLevel === "light") return Array.from(new Set([...options, "X", "T"]));
     return options;
   }, [config, supportLevel, template]);
-
-  const objective = config.objective || `Build the ${game.name.toLowerCase()}`;
+  const layout = useMemo(() => getBuildLayout(template.length), [template.length]);
+  const [selectedPiece, setSelectedPiece] = useState<string | null>(null);
+  const [placed, setPlaced] = useState<Record<number, string>>({});
+  const [attempts, setAttempts] = useState(0);
+  const [mismatches, setMismatches] = useState(0);
+  const [feedback, setFeedback] = useState<"idle" | "selected" | "placed" | "try-again">("idle");
+  const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
+  const completedRef = useRef(false);
+  const objective = config.objective || (sq ? `Ndërto ${game.name.toLowerCase()}` : `Build ${game.name.toLowerCase()}`);
   const modelLabel = config.modelLabel || game.name;
-  const [placed, setPlaced] = useState<string[]>([]);
-  const [mistakes, setMistakes] = useState(0);
-  const [feedback, setFeedback] = useState<"idle" | "try-again" | "placed">("idle");
-  const { playCelebrationSound } = useGameAudio();
+  const revealModel = supportLevel === "high" || game.difficulty === "easy";
+  const completedCount = Object.keys(placed).length;
 
-  const pieceLabel = (label: string) => sq ? ({ "Wall Block": "Bllok muri", "Roof Peak": "Kulm çatie", "Support Pillar": "Shtyllë mbështetëse", "Round Stone": "Gur i rrumbullakët", Tree: "Pemë", "Star Topper": "Yll dekorues", "Castle Spire": "Kullë kështjelle", "Window Pane": "Dritare", Gem: "Gur i çmuar", Door: "Derë", Bookstack: "Grumbull librash", Wave: "Valë", Fish: "Peshk", Tile: "Pllakë", Plant: "Bimë", Vehicle: "Automjet" }[label] || label) : label;
-  const nextExpected = template[placed.length];
+  const pieceLabel = (piece: string) => {
+    const label = pieceFor(piece).label;
+    if (!sq) return label;
+    const translations: Record<string, string> = {
+      "Wall block": "Bllok muri", "Roof peak": "Kulm çatie", "Angled block": "Pjesë e pjerrët",
+      "Support pillar": "Shtyllë mbështetëse", "Round stone": "Gur i rrumbullakët", Tree: "Pemë",
+      "Star topper": "Yll dekorues", "Castle spire": "Kullë kështjelle", Window: "Dritare",
+      Gem: "Gur i çmuar", Door: "Derë", Books: "Libra", Wave: "Valë", Fish: "Peshk",
+      Tile: "Pllakë", Plant: "Bimë", Vehicle: "Automjet",
+    };
+    return translations[label] || label;
+  };
 
-  const handleSelectPiece = (piece: string) => {
+  const handlePlace = (slotIndex: number) => {
+    if (!selectedPiece || completedRef.current || placed[slotIndex] || slotIndex >= template.length) return;
     onInteraction();
-    if (piece === nextExpected) {
-      const nextPlaced = [...placed, piece];
-      if (nextPlaced.length >= template.length) {
-        playCelebrationSound();
-        const score = Math.max(difficulty === "hard" ? 50 : 60, 100 - mistakes * (difficulty === "hard" ? 14 : 12));
-        onComplete(score);
-        return;
-      }
-      setPlaced(nextPlaced);
-      setFeedback("placed");
+    const nextAttempts = attempts + 1;
+    setAttempts(nextAttempts);
+    const expected = template[slotIndex];
+    const isMatch = selectedPiece === expected;
+    rec.event("building_piece_placement_attempt", "A building piece was offered to a board position.", {
+      slotIndex, row: layout[slotIndex].row, column: layout[slotIndex].column,
+      selectedPiece, expectedPiece: expected, matched: isMatch,
+    });
+    rec.trial({
+      stimulus: `building:slot-${slotIndex + 1}`,
+      correct: isMatch,
+      positionIndex: slotIndex,
+      choiceCount: pieceOptions.length,
+      prompted: false,
+      options: pieceOptions,
+    });
+
+    if (!isMatch) {
+      setMismatches((value) => value + 1);
+      setFeedback("try-again");
       return;
     }
 
-    setMistakes((current) => current + 1);
-    setFeedback("try-again");
+    const nextPlaced = { ...placed, [slotIndex]: selectedPiece };
+    setPlaced(nextPlaced);
+    setSelectedPiece(null);
+    setFeedback("placed");
+    rec.event("building_piece_placed", "A piece was placed in its matching board position.", {
+      slotIndex, row: layout[slotIndex].row, column: layout[slotIndex].column, piece: selectedPiece,
+    });
+
+    if (Object.keys(nextPlaced).length === template.length) {
+      completedRef.current = true;
+      const totalTrials = nextAttempts;
+      const metrics = buildCompletionMetrics({
+        trials: totalTrials,
+        correctTrials: template.length,
+        errors: nextAttempts - template.length,
+        masteryThreshold: masteryForSupport(supportLevel),
+        attemptsBySkill: { spatialConstruction: totalTrials, visualMotor: template.length },
+        observations: [
+          `Placed ${template.length} pieces into the authored ${modelLabel} layout.`,
+          mismatches > 0 || !isMatch
+            ? `Made ${mismatches + (isMatch ? 0 : 1)} placement mismatch(es) before completing the build.`
+            : "Placed every piece in the target position without a recorded mismatch.",
+          "The trace records selected piece, target position, and whether the placement matched; it does not infer independent skill or mastery.",
+        ],
+      });
+      onComplete(100, undefined, withTrace(rec, metrics));
+    }
   };
 
+  const handlePieceSelect = (piece: string) => {
+    if (completedRef.current) return;
+    onInteraction();
+    setSelectedPiece((current) => current === piece ? null : piece);
+    setFeedback("selected");
+    rec.event("building_piece_selected", "A building piece was selected from the tray.", { piece });
+  };
+
+  const getSlotIndex = (row: number, column: number) => layout.findIndex((cell) => cell.row === row && cell.column === column);
+
   return (
-    <div className="mx-auto max-w-2xl px-2 sm:px-4 py-2">
-      <div className="mb-4 flex items-center justify-between">
+    <div className="mx-auto max-w-2xl px-2 py-2 sm:px-4" data-testid="building-engine">
+      <div className="mb-4 flex items-center justify-between gap-3">
         <LearningLabel game={game} />
-        <RoundProgress current={placed.length} total={template.length} />
+        <RoundProgress current={completedCount} total={template.length} />
       </div>
 
-      <div className="mb-5 rounded-3xl bg-card border border-border p-5 text-center shadow-md">
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">{sq ? "Ndërtim hapësinor dhe përputhje me modelin" : "Spatial Construction & Model Matching"}</p>
+      <div className="mb-5 rounded-3xl border border-border bg-card p-5 text-center shadow-sm">
+        <p className="text-xs font-black uppercase tracking-wider text-primary">
+          {sq ? "Ndërto duke vendosur pjesët" : "Build by placing pieces"}
+        </p>
         <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">{objective}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {sq ? `Hapi ${Math.min(placed.length + 1, template.length)} nga ${template.length} — Zgjedhe një pjesë për të vazhduar ndërtimin.` : `Step ${Math.min(placed.length + 1, template.length)} of ${template.length} — Choose a piece to continue building.`}
+        <p className="mt-2 text-sm text-muted-foreground">
+          {sq ? "Zgjedh një pjesë, pastaj vendose në vendin që dëshiron në tabelë." : "Choose a piece, then place it in the position you want on the board."}
         </p>
         <p role="status" aria-live="polite" className="mt-2 min-h-6 text-sm font-semibold text-primary">
-          {feedback === "try-again" ? (sq ? "Kjo pjesë nuk është e duhura ende. Provo një tjetër." : "Not that piece yet. You can try another one.") : feedback === "placed" ? (sq ? "Shumë mirë! Vazhdo ndërtimin." : "Nice placing! Keep building.") : (sq ? "Merre kohën tënde. Zgjedh kur të jesh gati." : "Take your time. You can choose when you are ready.")}
+          {feedback === "try-again"
+            ? (sq ? "Kjo pjesë nuk përputhet me atë vend. Provo një pjesë tjetër." : "That piece does not match this spot. Try a different piece.")
+            : feedback === "selected"
+              ? (sq ? "Pjesa u zgjodh. Tani zgjidh një vend në tabelë." : "Piece selected. Now choose a spot on the board.")
+              : feedback === "placed"
+                ? (sq ? "U vendos! Mund të vazhdosh ndërtimin." : "Placed! Keep building.")
+                : (sq ? "Merre kohën tënde. Mund ta ndryshosh zgjedhjen kur të duash." : "Take your time. You can change your selection whenever you like.")}
         </p>
       </div>
 
-      {/* Model Blueprint Preview */}
-      <div className="mb-6 rounded-3xl border-2 border-dashed border-primary/30 bg-primary/5 p-5 text-center">
-        <p className="text-xs font-bold uppercase tracking-wider text-primary mb-2">📋 {sq ? "Modeli për t’u ndërtuar:" : "Blueprint Target:"} {modelLabel}</p>
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          {template.map((piece, index) => {
-            const visual = pieceVisuals[piece] || { emoji: "🧱", label: piece, bg: "bg-amber-100 text-amber-900 border-amber-300" };
-            const revealBlueprint = supportLevel === "high" || difficulty === "easy";
-            return (
-              <div key={index} className="flex flex-col items-center">
-                <div className={`flex h-14 w-14 items-center justify-center rounded-2xl border-2 text-2xl shadow-sm ${visual.bg}`}>
-                  {revealBlueprint ? visual.emoji : "?"}
-                </div>
-                <span className="mt-1 text-[10px] font-bold text-muted-foreground">{sq ? `Pjesa ${index + 1}` : `Part ${index + 1}`}</span>
-              </div>
-            );
-          })}
+      <div className="mb-5 rounded-3xl border border-border bg-muted/40 p-4">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="text-sm font-bold text-foreground">{sq ? "Tabela e ndërtimit" : "Build board"}</p>
+          <p className="text-xs text-muted-foreground">{completedCount} / {template.length}</p>
         </div>
-      </div>
-
-      {/* Construction Progress Slots */}
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {template.map((piece, index) => {
-          const isFilled = index < placed.length;
-          const isCurrent = index === placed.length;
-          const visual = pieceVisuals[placed[index]] || pieceVisuals[piece] || { emoji: "🧱", label: piece, bg: "bg-amber-100 text-amber-900 border-amber-300" };
-
-          return (
-            <div
-              key={`${piece}-${index}`}
-              className={`rounded-3xl border-2 p-4 text-center transition-all ${
-                isFilled
-                  ? "border-emerald-500 bg-emerald-50 shadow-sm"
-                  : isCurrent
-                  ? "border-amber-400 bg-amber-50 animate-pulse shadow-md ring-4 ring-amber-200"
-                  : "border-border bg-card/60 text-muted-foreground opacity-60"
-              }`}
-            >
-              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-                {isFilled ? (sq ? "✓ Vendosur" : "✓ Placed") : isCurrent ? (sq ? "⭐ Ndërto këtu" : "⭐ Build Here") : (sq ? "E bllokuar" : "Locked")}
-              </p>
-              <div className="my-2 flex h-16 items-center justify-center text-4xl">
-                {isFilled || supportLevel === "high" || difficulty === "easy" ? visual.emoji : "❓"}
-              </div>
-              <p className="text-xs font-bold text-foreground">
-                {isFilled ? pieceLabel(visual.label) : isCurrent ? (sq ? "Hapi aktiv" : "Active Step") : (sq ? `Hapi ${index + 1}` : `Step ${index + 1}`)}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Interactive Piece Selection Tray */}
-      <div className="rounded-3xl border border-border bg-card p-5 shadow-lg">
-        <p className="mb-3 text-sm font-bold text-foreground">{sq ? "Preke pjesën e duhur të ndërtimit nga shiriti më poshtë:" : "Tap the correct building piece from your tray:"}</p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {pieceOptions.map((piece, index) => {
-            const visual = pieceVisuals[piece] || { emoji: "🧱", label: piece, bg: "bg-amber-100 text-amber-900 border-amber-300" };
+        <div className="mx-auto grid max-w-md grid-cols-3 gap-2" data-testid="building-board">
+          {Array.from({ length: Math.max(9, ...layout.map((cell) => cell.row * 3 + cell.column + 1)) }, (_, index) => {
+            const row = Math.floor(index / 3);
+            const column = index % 3;
+            const slotIndex = getSlotIndex(row, column);
+            const piece = slotIndex >= 0 ? placed[slotIndex] : undefined;
+            const expected = slotIndex >= 0 ? template[slotIndex] : undefined;
+            const visual = piece ? pieceFor(piece) : undefined;
             return (
               <button
-                key={`${piece}-${index}`}
-                onClick={() => handleSelectPiece(piece)}
-                aria-label={`piece ${piece}`}
-                className={`touch-target flex flex-col items-center justify-center rounded-3xl border-2 p-5 transition-all hover:scale-105 active:scale-95 shadow-sm ${visual.bg}`}
+                key={index}
+                type="button"
+                data-testid={slotIndex >= 0 ? `building-slot-${slotIndex}` : undefined}
+                aria-label={sq ? `Vendos në rreshtin ${row + 1}, kolonën ${column + 1}` : `Place at row ${row + 1}, column ${column + 1}`}
+                aria-pressed={Boolean(piece)}
+                disabled={slotIndex < 0 || Boolean(piece) || !selectedPiece}
+                onClick={() => handlePlace(slotIndex)}
+                className={`flex aspect-square min-h-16 items-center justify-center rounded-2xl border-2 text-3xl transition-colors touch-target ${
+                  piece ? "border-emerald-400 bg-emerald-50" : slotIndex >= 0 ? "border-dashed border-primary/50 bg-card hover:bg-primary/5 disabled:opacity-70" : "border-transparent bg-transparent"
+                }`}
               >
-                <span className="text-4xl mb-1">{visual.emoji}</span>
-                <span className="text-xs font-extrabold">{pieceLabel(visual.label)}</span>
+                {piece
+                  ? <span aria-label={pieceLabel(piece)}>{visual?.emoji}</span>
+                  : slotIndex >= 0
+                    ? <span className="text-sm font-semibold text-muted-foreground">{revealModel ? pieceFor(expected || "").emoji : "＋"}</span>
+                    : null}
               </button>
             );
           })}
         </div>
-        <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
-          <span>{sq ? "Gabime për t’u korrigjuar:" : "Mistakes to correct:"} {mistakes}</span>
-          <span className="font-semibold text-primary">{sq ? "Vendosja e pjesëve është aktive" : "Interactive block placement active"}</span>
+        <p className="mt-3 text-center text-xs text-muted-foreground">
+          {sq ? "Modeli është një udhëzues; terapisti mund të ofrojë ndihmë ose të ndërtojë bashkë me fëmijën." : "The model is a guide; a therapist can offer help or build alongside the child."}
+        </p>
+      </div>
+
+      <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="text-sm font-bold text-foreground">{sq ? "Pjesët e tua" : "Your pieces"}</p>
+          {selectedPiece ? <span className="text-xs font-semibold text-primary">{sq ? "E zgjedhur" : "Selected"}: {pieceLabel(selectedPiece)}</span> : null}
         </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {pieceOptions.map((piece, index) => {
+            const visual = pieceFor(piece);
+            const selected = selectedPiece === piece;
+            return (
+              <button
+                key={`${piece}-${index}`}
+                type="button"
+                data-testid={`building-piece-${index}`}
+                aria-label={sq ? `Zgjedh ${pieceLabel(piece)}` : `Select ${pieceLabel(piece)}`}
+                aria-pressed={selected}
+                onClick={() => handlePieceSelect(piece)}
+                className={`touch-target flex min-h-24 flex-col items-center justify-center rounded-2xl border-2 p-4 transition-colors ${
+                  selected ? "border-primary bg-primary/10 ring-2 ring-primary/20" : "border-border bg-muted/30 hover:border-primary/60"
+                }`}
+              >
+                <span aria-hidden="true" className="mb-1 text-4xl">{visual.emoji}</span>
+                <span className="text-xs font-bold text-foreground">{pieceLabel(piece)}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-4 text-xs text-muted-foreground">
+          {sq ? `Përpjekje për vendosje: ${attempts} · Mospërputhje: ${mismatches}` : `Placement attempts: ${attempts} · Mismatches: ${mismatches}`}
+        </p>
       </div>
     </div>
   );

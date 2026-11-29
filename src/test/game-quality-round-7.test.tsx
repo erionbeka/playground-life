@@ -26,29 +26,49 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("Building gameplay feedback", () => {
-  it("gives clear, accessible feedback after an incorrect piece and a correct placement", () => {
-    const game = { ...base, config: { scene: "house" } };
-    render(<BuildingEngine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />);
+describe("Building spatial construction", () => {
+  it("places a selected piece into a chosen board position and records the action", () => {
+    const onComplete = vi.fn();
+    render(<BuildingEngine game={{ ...base, config: { template: ["/\\", "[]", "/\\"], pieceOptions: ["/\\", "[]", "o"] } }} onInteraction={vi.fn()} onComplete={onComplete} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "piece /\\" }));
-    expect(screen.getByRole("status")).toHaveTextContent(/try another one/i);
-
-    fireEvent.click(screen.getByRole("button", { name: "piece []" }));
-    expect(screen.getByRole("status")).toHaveTextContent(/nice placing/i);
+    fireEvent.click(screen.getByRole("button", { name: "Select Roof peak" }));
+    fireEvent.click(screen.getByTestId("building-slot-0"));
+    expect(screen.getByTestId("building-slot-0")).toHaveTextContent("🏠");
+    expect(screen.getByRole("status")).toHaveTextContent(/placed/i);
+    expect(onComplete).not.toHaveBeenCalled();
   });
 
-  it("completes the full build sequence", () => {
-    const game = { ...base, config: { scene: "house" } };
+  it("does not fill a target slot with a mismatched piece and allows another try", () => {
+    render(<BuildingEngine game={{ ...base, config: { template: ["/\\", "[]", "/\\"], pieceOptions: ["/\\", "[]", "o"] } }} onInteraction={vi.fn()} onComplete={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Select Round stone" }));
+    fireEvent.click(screen.getByTestId("building-slot-0"));
+    expect(screen.getByTestId("building-slot-0")).not.toHaveTextContent("⚪");
+    expect(screen.getByRole("status")).toHaveTextContent(/does not match/i);
+    fireEvent.click(screen.getByRole("button", { name: "Select Roof peak" }));
+    fireEvent.click(screen.getByTestId("building-slot-0"));
+    expect(screen.getByTestId("building-slot-0")).toHaveTextContent("🏠");
+  });
+
+  it("completes only after every spatial target has a matching placement", () => {
+    const game = { ...base, config: { template: ["/\\", "[]", "/\\"], pieceOptions: ["/\\", "[]", "o"] } };
     const onComplete = vi.fn();
     render(<BuildingEngine game={game} onInteraction={vi.fn()} onComplete={onComplete} />);
 
-    for (const piece of getBuildTemplate(game.config)) {
-      fireEvent.click(screen.getByRole("button", { name: `piece ${piece}` }));
+    const placements = [
+      ["Select Roof peak", "building-slot-0"],
+      ["Select Wall block", "building-slot-1"],
+      ["Select Roof peak", "building-slot-2"],
+    ] as const;
+    for (const [piece, slot] of placements) {
+      fireEvent.click(screen.getByRole("button", { name: piece }));
+      fireEvent.click(screen.getByTestId(slot));
     }
-
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete.mock.calls[0][0]).toBeGreaterThan(0);
+    expect(onComplete.mock.calls[0][0]).toBe(100);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trace: expect.objectContaining({ events: expect.any(Array) }),
+    }));
   });
 });
 

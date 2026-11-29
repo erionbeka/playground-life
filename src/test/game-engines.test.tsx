@@ -1427,7 +1427,7 @@ describe("regressions", () => {
     );
   });
 
-  it("building shape games require the next correct piece", () => {
+  it("building shape games require selecting pieces and placing them in spatial positions", () => {
     const game: GameConfig = {
       id: "shape-build",
       name: "Build a Triangle",
@@ -1446,12 +1446,17 @@ describe("regressions", () => {
     const onComplete = vi.fn();
     renderGame(game, onComplete);
 
-    fireEvent.click(screen.getByRole("button", { name: "piece o" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Roof peak" }));
+    fireEvent.click(screen.getByTestId("building-slot-0"));
     expect(onComplete).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "piece /\\" }));
-    fireEvent.click(screen.getByRole("button", { name: "piece []" }));
-    fireEvent.click(screen.getByRole("button", { name: "piece /\\" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Wall block" }));
+    fireEvent.click(screen.getByTestId("building-slot-1"));
+    fireEvent.click(screen.getByRole("button", { name: "Select Roof peak" }));
+    fireEvent.click(screen.getByTestId("building-slot-2"));
 
-    expect(onComplete).toHaveBeenCalled();
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trace: expect.objectContaining({ events: expect.any(Array) }),
+    }));
   });
 });
