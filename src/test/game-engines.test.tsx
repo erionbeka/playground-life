@@ -533,7 +533,7 @@ describe("game engine smoke coverage", () => {
 });
 
 describe("regressions", () => {
-  it("shows real countable pictures and requires a correct retry before completion", async () => {
+  it("shows real countable pictures and records a retry across the picnic scenes", async () => {
     const game: GameConfig = {
       id: "counting-apples-retry",
       name: "Count Apples",
@@ -552,25 +552,33 @@ describe("regressions", () => {
     vi.mocked(speak).mockClear();
     renderGame(game, onComplete);
 
-    expect(screen.getAllByTestId("counting-item")).toHaveLength(3);
+    expect(screen.getAllByTestId("counting-item")).toHaveLength(2);
     expect(screen.getAllByTestId("counting-item").every((item) => item.textContent === "🍎")).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Hear counting prompt" }));
-    expect(speak).toHaveBeenCalledWith("Count the apples on the screen.");
+    fireEvent.click(screen.getByRole("button", { name: "Hear counting instructions" }));
+    expect(speak).toHaveBeenCalledWith("Count the apples for our picnic.");
 
-    fireEvent.click(screen.getByRole("button", { name: "Count 2" }));
-    expect(onComplete).not.toHaveBeenCalled();
-    expect(screen.getByText(/Count the pictures again/)).toBeInTheDocument();
-    await advance(600);
     fireEvent.click(screen.getByRole("button", { name: "Count 3" }));
-    await advance(500);
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(screen.getByText(/Let's count them once more/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Count 2" }));
+    expect(screen.getAllByTestId("counting-item")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "Count 3" }));
+    expect(screen.getAllByTestId("counting-item")).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "Count 4" }));
+
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete.mock.calls[0][0]).toBe(50);
     expect(onComplete.mock.calls[0][1]).toBeUndefined();
     expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
-      trials: 2,
-      correctTrials: 1,
+      trials: 4,
+      correctTrials: 3,
       errors: 1,
-      accuracy: 50,
+      accuracy: 75,
+      trace: expect.objectContaining({
+        trials: expect.arrayContaining([
+          expect.objectContaining({ correct: false, prompted: true }),
+          expect.objectContaining({ correct: true }),
+        ]),
+      }),
     }));
   });
 

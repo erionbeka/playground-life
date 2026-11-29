@@ -67,17 +67,19 @@ describe("Counting gameplay evidence", () => {
     const Engine = ENGINE_COMPONENTS.counting as ComponentType<EngineProps>;
     render(<Engine game={game} onInteraction={vi.fn()} onComplete={onComplete} />);
 
-    expect(screen.getAllByTestId("counting-item")).toHaveLength(3);
-    expect(screen.getByRole("group", { name: "3 apples" })).toBeInTheDocument();
+    expect(screen.getAllByTestId("counting-item")).toHaveLength(2);
+    expect(screen.getByRole("group", { name: "2 apples" })).toBeInTheDocument();
     expect(screen.queryByText(/Support:|Stage:/i)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Hear counting prompt" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hear counting instructions" }));
+    fireEvent.click(screen.getByRole("button", { name: "Count 2" }));
     fireEvent.click(screen.getByRole("button", { name: "Count 3" }));
+    fireEvent.click(screen.getByRole("button", { name: "Count 4" }));
     await advance(500);
 
     expect(onComplete).toHaveBeenCalledTimes(1);
     const metrics = onComplete.mock.calls[0][2];
-    expect(metrics.trace.trials).toHaveLength(1);
+    expect(metrics.trace.trials).toHaveLength(3);
     expect(metrics.trace.trials[0]).toEqual(expect.objectContaining({
       correct: true,
       prompted: true,
@@ -92,7 +94,9 @@ describe("Counting gameplay evidence", () => {
     const Engine = ENGINE_COMPONENTS.counting as ComponentType<EngineProps>;
     render(<Engine game={game} onInteraction={vi.fn()} onComplete={onComplete} />);
 
+    fireEvent.click(screen.getByRole("button", { name: "Count 2" }));
     fireEvent.click(screen.getByRole("button", { name: "Count 3" }));
+    fireEvent.click(screen.getByRole("button", { name: "Count 4" }));
     await advance(500);
 
     expect(onComplete).toHaveBeenCalledTimes(1);
