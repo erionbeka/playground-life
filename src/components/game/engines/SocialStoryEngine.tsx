@@ -5,7 +5,6 @@ import { speak } from "@/lib/speech";
 import LearningLabel from "../LearningLabel";
 import RoundProgress from "../RoundProgress";
 import { useGameAudio } from "../useGameAudio";
-import { BurstLayer, useBursts } from "../Juice";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
 import { withTrace, type GameCompletionMetrics } from "../gameCompletion";
 
@@ -33,7 +32,7 @@ const SQ_SOCIAL_COPY: Record<string, string> = {
   "Sharing at Play": "Ndarja gjatë lojës",
   "Blob wants to play with the red fire truck, but Sam is already holding it. What should Blob do?": "Blob dëshiron të luajë me kamionin e kuq të zjarrfikësve, por Sam po e mban në dorë. Çfarë mund të bëjë Blob?",
   "Ask politely: 'Can I have a turn when you're done?'": "Pyet me mirësjellje: “A mund ta kem radhën kur të përfundosh?”",
-  "Great job! Asking politely is a kind and successful choice.": "Shumë mirë! Të kërkosh me mirësjellje është zgjedhje e mirë.",
+  "You can ask with words, a gesture, or a picture.": "Mund të kërkosh me fjalë, me gjest ose me figurë.",
   "Grab the toy away": "Ia merr lodrën nga dora",
   "Taking a toy can hurt someone. Let's find another way to ask or take a turn.": "Marrja e lodrës nga dora mund ta lëndojë dikë. Të gjejmë një mënyrë tjetër për të kërkuar ose për të pritur radhën.",
   "Find another fun toy to play with together": "Gjeni një lodër tjetër argëtuese për të luajtur së bashku",
@@ -73,9 +72,9 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     emoji: "🚒",
     choices: [
       { text: "Ask politely: 'Can I have a turn when you're done?'", emoji: "🗣️", safe: true, feedback: "Great job! Asking politely is a kind and successful choice." },
-      { text: "Show a turn card or point to the truck", emoji: "👉", correct: true, feedback: "A picture or a point can show what you want too." },
+      { text: "Show a turn card or point to the truck", emoji: "👉", safe: true, feedback: "A picture or a point can show what you want too." },
       { text: "Grab the toy away", emoji: "✋", safe: false, feedback: "Taking a toy can hurt someone. Let's find another way to ask or take a turn." },
-      { text: "Find another fun toy to play with together", emoji: "🧸", correct: true, feedback: "Wonderful teamwork! Playing together is super fun." }
+      { text: "Find another fun toy to play with together", emoji: "🧸", safe: true, feedback: "Wonderful teamwork! Playing together is super fun." }
     ]
   },
   {
@@ -83,10 +82,10 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     situation: "Blob is standing in line for the slide, but there are two friends ahead. What should Blob do?",
     emoji: "🛝",
     choices: [
-      { text: "Count slowly and wait for the turn", emoji: "⏳", correct: true, feedback: "Awesome patience! Taking turns keeps games safe and fun." },
-      { text: "Push ahead in line", emoji: "🏃", correct: false, feedback: "Pushing can hurt. Let's find a safe way to wait or join." },
-      { text: "Cheer for friends going down the slide", emoji: "🙌", correct: true, feedback: "So kind! Cheering for friends makes everyone happy." },
-      { text: "Show a waiting card or ask how many turns are left", emoji: "🕒", correct: true, feedback: "A card, a question, or waiting can help you know what comes next." }
+      { text: "Count slowly and wait for the turn", emoji: "⏳", safe: true, feedback: "Awesome patience! Taking turns keeps games safe and fun." },
+      { text: "Push ahead in line", emoji: "🏃", safe: false, feedback: "Pushing can hurt. Let's find a safe way to wait or join." },
+      { text: "Cheer for friends going down the slide", emoji: "🙌", safe: true, feedback: "So kind! Cheering for friends makes everyone happy." },
+      { text: "Show a waiting card or ask how many turns are left", emoji: "🕒", safe: true, feedback: "A card, a question, or waiting can help you know what comes next." }
     ]
   },
   {
@@ -94,10 +93,10 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     situation: "It is time to clean up blocks and go outside, but Blob wants to keep building. What should Blob do?",
     emoji: "🧱",
     choices: [
-      { text: "Take a deep breath and help clean up", emoji: "🌬️", correct: true, feedback: "Fantastic self-control! Outside play awaits us." },
-      { text: "Throw the blocks on the floor", emoji: "💥", correct: false, feedback: "Throwing blocks can hurt someone. We can ask for help, a pause, or another plan." },
-      { text: "Ask: 'Can we build this again tomorrow?'", emoji: "📅", correct: true, feedback: "Great problem-solving! Planning ahead makes transitions easy." },
-      { text: "Ask for one more minute or show a 'later' card", emoji: "⏸️", correct: true, feedback: "Asking for more time is another way to make a plan." }
+      { text: "Take a deep breath and help clean up", emoji: "🌬️", safe: true, feedback: "Fantastic self-control! Outside play awaits us." },
+      { text: "Throw the blocks on the floor", emoji: "💥", safe: false, feedback: "Throwing blocks can hurt someone. We can ask for help, a pause, or another plan." },
+      { text: "Ask: 'Can we build this again tomorrow?'", emoji: "📅", safe: true, feedback: "Great problem-solving! Planning ahead makes transitions easy." },
+      { text: "Ask for one more minute or show a 'later' card", emoji: "⏸️", safe: true, feedback: "Asking for more time is another way to make a plan." }
     ]
   }
 ];
@@ -115,7 +114,6 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
   const recorder = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const [canContinue, setCanContinue] = useState(false);
   const { playCelebrationSound, playTapSound } = useGameAudio();
-  const { bursts } = useBursts();
 
   const currentScenario = scenarios[currentIndex];
 
@@ -172,7 +170,6 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
 
   return (
     <div className="mx-auto max-w-xl px-4 py-3 relative">
-      <BurstLayer bursts={bursts} />
       <div className="mb-4 flex items-center justify-between">
         <LearningLabel game={game} />
         <RoundProgress current={currentIndex} total={scenarios.length} />
@@ -211,12 +208,10 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
       <div className="space-y-3">
         {currentScenario.choices.map((choice, idx) => {
           const isSelected = selectedChoice === idx;
-          const isSafe = choice.safe ?? choice.correct ?? true;
-
           let btnStyle = "border-border bg-card hover:border-primary hover:bg-primary/5";
           if (selectedChoice !== null) {
             if (isSelected) {
-              btnStyle = isSafe ? "border-emerald-500 bg-emerald-50 text-emerald-950 font-bold" : "border-amber-400 bg-amber-50 text-amber-950 font-bold";
+              btnStyle = "border-primary bg-primary/10 text-foreground font-bold";
             } else {
               btnStyle = "border-border bg-card opacity-50";
             }
