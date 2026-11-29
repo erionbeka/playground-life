@@ -13,8 +13,8 @@ function playgroundGame(engine: (typeof PLAYGROUND_ENGINES)[number]) {
 
 afterEach(cleanup);
 
-describe("guided playground activity", () => {
-  it("offers one child-led next step for each playground activity", () => {
+describe("interactive playground adventure", () => {
+  it("offers meaningful choices for every playground activity", () => {
     for (const engine of PLAYGROUND_ENGINES) {
       cleanup();
       render(
@@ -25,14 +25,14 @@ describe("guided playground activity", () => {
         />,
       );
 
-      expect(screen.getByText(/step 1 of \\d/i)).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Next step" })).toBeEnabled();
+      expect(screen.getByText(/Scene 1 of \\d/i)).toBeInTheDocument();
+      expect(screen.getAllByTestId("play-choice-option").length).toBeGreaterThanOrEqual(3);
+      expect(screen.queryByRole("button", { name: "Continue play" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /act out:/i })).not.toBeInTheDocument();
-      expect(screen.queryByText(/gentle retries|practiced \\d/i)).not.toBeInTheDocument();
     }
   });
 
-  it("records guided progression as participation, not verified performance", () => {
+  it("records exploration as participation, not proof of real-world performance", () => {
     const onComplete = vi.fn();
     const onInteraction = vi.fn();
     render(
@@ -43,9 +43,10 @@ describe("guided playground activity", () => {
       />,
     );
 
-    for (let step = 0; step < 4; step += 1) {
+    for (let scene = 0; scene < 4; scene += 1) {
+      fireEvent.click(screen.getAllByTestId("play-choice-option")[0]);
       fireEvent.click(screen.getByRole("button", {
-        name: step === 3 ? "Finish the game" : "Next step",
+        name: scene === 3 ? "Finish play idea" : "Continue play",
       }));
     }
 
@@ -54,15 +55,7 @@ describe("guided playground activity", () => {
     const [score, socialScore, metrics] = onComplete.mock.calls[0];
     expect(score).toBe(0);
     expect(socialScore).toBeUndefined();
-    expect(metrics).toMatchObject({
-      completedSuccessfully: true,
-      trials: 0,
-      correctTrials: 0,
-      errors: 0,
-      accuracy: 0,
-    });
-    expect(metrics.attemptsBySkill).toBeUndefined();
-    expect(metrics.observations.join(" ")).toMatch(/did not observe or verify/i);
-    expect(metrics.observations.join(" ")).toMatch(/not scored for motor performance/i);
+    expect(metrics).toMatchObject({ trials: 0, correctTrials: 0, errors: 0, accuracy: 0 });
+    expect(metrics.observations.join(" ")).toMatch(/selected ideas only/i);
   });
 });
