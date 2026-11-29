@@ -73,7 +73,7 @@ describe("Building spatial construction", () => {
     const game = { ...base, config: { template, pieceOptions: template } };
     const { getByTestId } = render(<BuildingEngine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />);
 
-    expect(getByTestId("building-board").style.gridTemplateColumns).toBe("repeat(4, minmax(0, 1fr))");
+    expect(getByTestId("building-board").style.gridTemplateColumns).toMatch(/^repeat\(4, minmax\(0(?:px)?, 1fr\)\)$/);
     for (let index = 0; index < template.length; index += 1) {
       expect(getByTestId(`building-slot-${index}`)).toBeInTheDocument();
     }
