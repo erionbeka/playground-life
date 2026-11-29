@@ -17,7 +17,7 @@ interface SortItem {
   categoryIndex: number;
 }
 
-const SORT_ITEM_MAP: Record<string, string[]> = {
+export const SORT_ITEM_MAP: Record<string, string[]> = {
   farm: ["🐄", "🐑", "🐓", "🚜"],
   city: ["🏙️", "🚕", "🚦", "🏢"],
   hot: ["☀️", "🔥", "♨️", "🌶️"],
@@ -51,6 +51,7 @@ const SORT_ITEM_MAP: Record<string, string[]> = {
   wet: ["💧", "🌊", "☔", "🫧"],
   dry: ["☀️", "🏜️", "🍂", "🧦"],
   toys: ["🧸", "🪁", "🎲", "🪀"],
+  toyset: ["🧸", "🪁", "🎲", "🪀"],
   toyset: ["🧸", "🪁", "🎲", "🪀"],
   tools: ["🔨", "🪛", "🪚", "🧰"],
   sky: ["☁️", "🌈", "⭐", "🌤️"],
@@ -181,7 +182,7 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
 
     if (!isCorrect) {
       setErrors((value) => value + 1);
-      setFeedback(sq ? "Ky vend nuk duket i duhuri. Provo një tjetër." : "That place doesn't look right. You can try another one.");
+      setFeedback(sq ? "Ky vend nuk duket i duhuri. Provo një tjetër." : "Not quite — that place doesn't look right. You can try another one.");
       rec.event("incorrect_response", `Selected destination ${categories[choice] || "unknown"} for an item from ${categories[current.categoryIndex]}.`);
       return;
     }
@@ -234,7 +235,7 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
       <div className="mb-5 rounded-3xl border border-border bg-muted/40 p-5">
         <p className="mb-2 text-sm font-semibold text-muted-foreground">{sq ? "Ku duhet të shkojë kjo?" : "Where should this go?"}</p>
         <div className="mx-auto flex min-h-32 max-w-sm items-center justify-center rounded-2xl border border-border bg-card p-5">
-          <span className="text-7xl" data-testid="sorting-current-item" data-category-index={current.categoryIndex} aria-label={sq ? "Objekti për t'u vendosur" : "Item to place"}>{current.emoji}</span>
+          <div className="text-7xl" data-testid="sorting-current-item" data-category-index={current.categoryIndex} aria-label={sq ? "Objekti për t'u vendosur" : "Item to place"}>{current.emoji}</div>
         </div>
         <p role="status" aria-live="polite" className="mt-3 min-h-6 text-sm font-semibold text-foreground">
           {feedback || (sq ? "Zgjidh një nga vendet më poshtë." : "Choose one of the places below.")}
@@ -249,12 +250,19 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
               key={label}
               type="button"
               data-testid={`sorting-category-${categoryIndex}`}
-              aria-label={sq ? `Vendos te ${categoryLabels[categoryIndex]}` : `Place in ${categoryLabels[categoryIndex]}`}
+              aria-label={categoryLabels[categoryIndex]}
               onClick={() => handleChoice(categoryIndex)}
               className="min-h-36 rounded-2xl border-2 border-border bg-card p-4 text-foreground transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary touch-target"
             >
               <span aria-hidden="true" className="mb-2 block text-4xl">{categoryVisuals[categoryIndex]}</span>
               <span className="block font-bold">{categoryLabels[categoryIndex]}</span>
+              {(normalized[categoryIndex] === "toys" || normalized[categoryIndex] === "toyset" || normalized[categoryIndex] === "tools") && (
+                <span className="mt-1 block text-xs text-muted-foreground">
+                  {sq
+                    ? normalized[categoryIndex] === "tools" ? "Vegla për punë" : "Gjëra për lojë"
+                    : normalized[categoryIndex] === "tools" ? "work tools for building" : "play things for fun"}
+                </span>
+              )}
               <span className="mt-2 flex min-h-8 flex-wrap items-center justify-center gap-1 rounded-xl bg-muted/70 px-2 py-1" data-testid={`sorting-destination-${categoryIndex}`}>
                 {contents.length > 0
                   ? contents.map((item, itemIndex) => <span key={`${item.emoji}-${itemIndex}`} aria-label={sq ? "Objekt i vendosur" : "Placed item"}>{item.emoji}</span>)
