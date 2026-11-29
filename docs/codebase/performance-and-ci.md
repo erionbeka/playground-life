@@ -102,9 +102,9 @@ This is the verified baseline for future comparisons. The original cancelled run
 
 The visual smoke stage currently takes about 72 seconds. Inspection of `scripts/visual-smoke.cjs` found repeated browser navigations using `waitUntil: "networkidle"`, plus fixed waits after therapist login and game start.
 
-These waits may be conservative for this mocked, local-only smoke environment. Candidate optimization is to replace them with explicit readiness conditions (for example, waiting for the login form, therapist dashboard, or active game root). Such a change must preserve all current desktop, mobile, family, review, and engine assertions and must fail if the expected UI never becomes ready.
+These waits were conservative for this mocked, local-only smoke environment. The current performance branch replaces them with explicit readiness conditions: login form, therapist dashboard, active game root, session navigation, and non-empty home content. Navigation now waits for DOM content rather than global network idleness, while each workflow waits for the UI element it actually needs. Fixed 1.2s and 0.8s sleeps were removed.
 
-Do not remove screenshots, game-engine coverage, family workflow checks, or clinical review checks to make this stage faster. Do not replace assertions with arbitrary short sleeps. Any wait-strategy change needs a successful repeated CI run and a comparison of visual smoke duration.
+This is an optimization candidate, not yet a measured improvement. It preserves the existing desktop, mobile, family, review, screenshot, and engine assertions; the successful workflow run must confirm that all expected UI states still appear. If any readiness condition is unreliable, fix the condition rather than restoring arbitrary sleeps or weakening the assertion.
 
 ## 5. Repository hygiene finding
 
@@ -144,3 +144,4 @@ A faster run is not an improvement if it skips required checks, hides failures, 
 | Date | Change |
 |---|---|
 | 2026-11-29 | Recorded successful run #534 timing baseline, Vitest phase timings, visual smoke investigation targets, corrected PR #57 validation, and tracked npm-cache cleanup candidate. |
+| 2026-11-29 | On `perf/visual-smoke-readiness`, replaced network-idle navigation and fixed sleeps with explicit UI readiness waits; CI validation and timing comparison pending. |
