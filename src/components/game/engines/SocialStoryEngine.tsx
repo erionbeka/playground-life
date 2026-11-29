@@ -120,8 +120,28 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
     if (selectedChoice !== null) return;
     onInteraction();
     setSelectedChoice(index);
-    setMessage(choice.feedback);
-    speak(choice.feedback);
+    const feedback = socialText(choice.feedback, lang);
+    setMessage(feedback);
+    speak(feedback);
+    attemptsRef.current += 1;
+    if (choice.correct) acceptedRef.current += 1;
+    else errorsRef.current += 1;
+    recorder.event("social_story_choice", "A story response was selected", {
+      scenario: currentScenario.title,
+      choice: choice.text,
+      accepted: choice.correct,
+      choiceIndex: index,
+      choiceCount: currentScenario.choices.length,
+    });
+    recorder.trial({
+      stimulus: currentScenario.title,
+      correct: choice.correct,
+      positionIndex: index,
+      choiceCount: currentScenario.choices.length,
+      prompted: false,
+      promptLevel: "independent",
+      options: currentScenario.choices.map((option) => option.text),
+    });
 
     const rect = event.currentTarget.getBoundingClientRect();
     const x = Math.round((rect.left + rect.width / 2 / window.innerWidth) * 100);
@@ -153,7 +173,6 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
         }
       }, 1400);
     } else {
-      setScoreAcc((prev) => Math.max(40, prev - 15));
       window.setTimeout(() => {
         setSelectedChoice(null);
         setMessage(null);
