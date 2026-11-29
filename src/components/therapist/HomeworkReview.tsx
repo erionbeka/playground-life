@@ -735,7 +735,7 @@ export default function HomeworkReview() {
                     </span>
                   </div>
                   <p className="mt-2 text-xs text-foreground">
-                    {getCatalogGameById(result.gameId)?.engine === "choice-request" ? "Exploratory participation · not scored" : `Task score ${result.score}/100`} · {result.interactions} interactions · {Math.round(result.durationSeconds / 60)}m
+                    {isScoredGameResult(result) ? `Task score ${result.score}/100` : "Exploratory participation · not scored"} · {result.interactions} interactions · {Math.round(result.durationSeconds / 60)}m
                     {result.attentionSpan != null ? ` · Attention ${result.attentionSpan}/10` : ""}
                     {result.promptsNeeded != null ? ` · ${result.promptsNeeded} prompts` : ""}
                     {result.emotionalRegulation != null ? ` · Regulation ${result.emotionalRegulation}/10` : ""}
