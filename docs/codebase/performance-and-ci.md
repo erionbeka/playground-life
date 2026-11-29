@@ -54,7 +54,11 @@ At commit `4d4ada909f193d3e2aed201e1455679226dc6a9e`:
 
 This retains the intended behaviour when changing between solo and multiplayer modes while avoiding no-op state updates. The existing clinic-session UI tests render the default multiplayer mode and exercise selection and save behaviour.
 
-**Validation status at documentation time:** the corrected commit triggered a fresh Production Readiness workflow. The run must complete successfully before the fix is considered verified. Do not treat the earlier cancelled run or a still-running job as a pass.
+**Validation status after the first component fix:** workflow run [46306870772](https://github.com/erionbeka/playground-life/actions/runs/46306870772) completed the Vitest suite in **96.21 seconds**. It discovered 111 test files and ran 941 tests: 939 passed and 2 failed in the new clinic-session test file. This confirms the suite no longer stalled for 24 minutes, but it does not yet validate the feature.
+
+The two failures had one shared cause: the test replaced the entire `@/lib/customCatalog` module with a mock exposing only `useCatalog`, while `src/lib/skills.ts` also imports `getCatalogGameById`. The resulting missing-export exception occurred before `createAssignments` could be called. The fixture/mock was then corrected in PR #57 commit `23ca3c579ae27c33f4af47d4763096f8f921cf4e` by adding the missing lookup export and the fixture's `skills` data. A fresh run for that commit is required.
+
+Do not treat the earlier cancelled run or a still-running job as a pass.
 
 ## 3. Repository hygiene finding
 
