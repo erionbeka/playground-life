@@ -186,8 +186,7 @@ function getRecentCategories(assignments: HomeworkAssignment[], childId: string,
 function getPreferredCategoriesFromNotes(child: Child): GameCategory[] {
   const matches = new Set<GameCategory>();
   const combinedProfileText = [
-    child.notes,
-    child.diagnosis || "",
+    // Free-text notes and diagnosis are deliberately excluded from preference inference.
     child.personalizationProfile.preferredStyle,
     child.personalizationProfile.communicationLevel,
     child.personalizationProfile.reinforcementType,
