@@ -52,6 +52,9 @@ const SQ_SOCIAL_COPY: Record<string, string> = {
   "Throwing blocks can hurt someone. We can ask for help, a pause, or another plan.": "Hedhja e kubave mund ta lëndojë dikë. Mund të kërkojmë ndihmë, pushim ose një plan tjetër.",
   "Ask: 'Can we build this again tomorrow?'": "Pyet: “A mund ta ndërtojmë përsëri nesër?”",
   "Great problem-solving! Planning ahead makes transitions easy.": "Zgjidhje shumë e mirë! Kur planifikojmë paraprakisht, kalimi në aktivitetin tjetër bëhet më i lehtë.",
+  "Show a turn card or point to the truck": "Trego kartën e radhës ose drejto gishtin te kamioni.",
+  "Show a waiting card or ask how many turns are left": "Trego kartën e pritjes ose pyet sa radhë kanë mbetur.",
+  "Ask for one more minute or show a 'later' card": "Kërko edhe një minutë ose trego kartën 'më vonë'.",
   "A picture or a point can show what you want too.": "Edhe një figurë ose tregimi me gisht mund të tregojë çfarë dëshiron.",
   "A card, a question, or waiting can help you know what comes next.": "Një kartë, një pyetje ose pritja mund të të ndihmojë të kuptosh çfarë vjen më pas.",
   "Asking for more time is another way to make a plan.": "Të kërkosh edhe pak kohë është një mënyrë tjetër për të bërë plan.",
@@ -79,7 +82,7 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     emoji: "🛝",
     choices: [
       { text: "Count slowly and wait for the turn", emoji: "⏳", correct: true, feedback: "Awesome patience! Taking turns keeps games safe and fun." },
-      { text: "Push ahead in line", emoji: "🏃", correct: false, feedback: "Everyone gets a turn if we wait patiently in line." },
+      { text: "Push ahead in line", emoji: "🏃", correct: false, feedback: "Pushing can hurt. Let's find a safe way to wait or join." },
       { text: "Cheer for friends going down the slide", emoji: "🙌", correct: true, feedback: "So kind! Cheering for friends makes everyone happy." },
       { text: "Show a waiting card or ask how many turns are left", emoji: "🕒", correct: true, feedback: "A card, a question, or waiting can help you know what comes next." }
     ]
