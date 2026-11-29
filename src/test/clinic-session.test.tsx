@@ -2,15 +2,14 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ClinicSession from "@/components/therapist/ClinicSession";
 
-const { mockCreateAssignments } = vi.hoisted(() => ({
+const { mockCreateAssignments, clinicChildren } = vi.hoisted(() => ({
   mockCreateAssignments: vi.fn(),
-}));
-
-const clinicChildren = Array.from({ length: 5 }, (_, index) => ({
-  id: `child-${index + 1}`,
-  name: `Child ${index + 1}`,
-  avatar: "🙂",
-  age: 6 + index,
+  clinicChildren: Array.from({ length: 5 }, (_, index) => ({
+    id: `child-${index + 1}`,
+    name: `Child ${index + 1}`,
+    avatar: "🙂",
+    age: 6 + index,
+  })),
 }));
 
 vi.mock("@/context/AppContext", () => ({
