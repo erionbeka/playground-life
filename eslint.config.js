@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 
 // Shared utility exports are explicitly annotated at their declaration when they intentionally share a module with React components.
 export default tseslint.config(
-  { ignores: ["dist/**", "android/**/build/**", "node_modules/**", "coverage/**"] },
+  { ignores: ["dist/**", "android/**/build/**", "node_modules/**", "coverage/**", "vendor/**"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
@@ -20,7 +20,7 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      "react-refresh/only-export-components": ["warn", { allowConstantExport: true, allowExportNames: ["getBuildTemplate", "getBuildPieceOptions", "useApp"] }],
+      "react-refresh/only-export-components": ["warn", { allowConstantExport: true, allowExportNames: ["getBuildTemplate", "getBuildPieceOptions", "useApp", "useLanguage"] }],
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
