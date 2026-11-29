@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { allGames, GameConfig } from "@/data/games";
 import { shuffleItems } from "@/lib/shuffle";
 import { ENGINE_COMPONENTS } from "@/components/game/GameEngineView";
-import { getBuildTemplate } from "@/components/game/engines/BuildingEngine";
+import { getBuildTemplate } from "@/components/game/engines/buildingUtils";
 import { TRACE_PATHS } from "@/components/game/engines/TracingEngine";
 import { speak } from "@/lib/speech";
 
