@@ -125,7 +125,8 @@ function installApiMocks(page) {
 
 async function loginAndPatch(page, gameId) {
   apiMockResetters.get(page)?.();
-  await page.goto(`${base}/family`, { waitUntil: "networkidle" });
+  await page.goto(`${base}/family`, { waitUntil: "domcontentloaded" });
+  await page.getByLabel(/phone number/i).waitFor({ state: "visible" });
   await page.evaluate((gameIds) => {
     const KEY = "playground-life.backend.v2";
     const raw = localStorage.getItem(KEY);
@@ -168,21 +169,24 @@ async function loginAndPatch(page, gameId) {
   }, Array.isArray(gameId) ? gameId : [gameId]);
 
   await clearIndexedDB(page);
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByLabel(/phone number/i).waitFor({ state: "visible" });
   await page.getByLabel(/phone number/i).fill("555-0101");
   await page.getByLabel(/^password$/i).fill("emma123");
   await page.getByRole("button", { name: "Sign In" }).click();
   await page.getByRole("button", { name: /Start today's session/i }).click();
   await page.getByRole("button", { name: /^Start$/i }).click();
-  await page.waitForTimeout(1200);
+  const activeGameId = Array.isArray(gameId) ? gameId[0] : gameId;
+  await page.locator(`[data-game-id="${activeGameId}"]`).waitFor({ state: "visible" });
 }
 
 async function loginTherapist(page) {
-  await page.goto(`${base}/therapist`, { waitUntil: "networkidle" });
+  await page.goto(`${base}/therapist`, { waitUntil: "domcontentloaded" });
+  await page.getByLabel(/clinic email/i).waitFor({ state: "visible" });
   await page.getByLabel(/clinic email/i).fill("therapist@playgroundlife.app");
   await page.getByLabel(/^password$/i).fill("therapist123");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await page.waitForTimeout(800);
+  await page.getByText(/Therapist Dashboard/i).first().waitFor({ state: "visible" });
 }
 
 async function seedNeedsReviewAttempt(page) {
@@ -259,7 +263,8 @@ async function runDesktop(page) {
   };
 
   await seedNeedsReviewAttempt(page);
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: /Sessions/i }).waitFor({ state: "visible" });
   await page.getByRole("button", { name: /Sessions/i }).click();
   await page.screenshot({ path: path.join(outDir, "therapist-needs-review.png"), fullPage: true });
   await page.getByRole("button", { name: /Detailed Review/i }).click();
@@ -308,7 +313,7 @@ async function runDesktop(page) {
   const recognitionRoot = page.locator('[data-game-id="game-105"]');
   const recognitionChecks = { mounted: await recognitionRoot.isVisible(), engine: await recognitionRoot.getAttribute("data-game-engine") };
 
-  await page.goto(base, { waitUntil: "networkidle" });
+  await page.goto(base, { waitUntil: "domcontentloaded" });
   await page.screenshot({ path: path.join(outDir, "home.png"), fullPage: true });
   const homeChecks = {
     loaded: await page.locator("body").innerText().then((text) => text.trim().length > 0),
@@ -406,7 +411,8 @@ function assertChecks(result) {
 
 async function runFamilyQA(page) {
   apiMockResetters.get(page)?.();
-  await page.goto(`${base}/family`, { waitUntil: "networkidle" });
+  await page.goto(`${base}/family`, { waitUntil: "domcontentloaded" });
+  await page.getByLabel(/phone number/i).waitFor({ state: "visible" });
   await page.evaluate(() => {
     const KEY = "playground-life.backend.v2";
     const data = {
@@ -446,7 +452,8 @@ async function runFamilyQA(page) {
   });
 
   await clearIndexedDB(page);
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByLabel(/phone number/i).waitFor({ state: "visible" });
   await page.getByLabel(/phone number/i).fill("555-0101");
   await page.getByLabel(/^password$/i).fill("emma123");
   await page.getByRole("button", { name: "Sign In" }).click();
