@@ -6,7 +6,7 @@ import { createSessionRecorder } from "@/lib/gameAnalytics";
 import { buildCompletionMetrics, GameCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
 import LearningLabel from "../LearningLabel";
 import RoundProgress from "../RoundProgress";
-import { getBuildLayout, getBuildPieceOptions, getBuildTemplate } from "./buildingUtils";
+import { getBuildGridDimensions, getBuildLayout, getBuildPieceOptions, getBuildTemplate } from "./buildingUtils";
 
 interface Props {
   game: GameConfig;
@@ -53,8 +53,10 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
     return options;
   }, [config, supportLevel, template]);
   const layout = useMemo(() => getBuildLayout(template.length), [template.length]);
+  const gridDimensions = useMemo(() => getBuildGridDimensions(layout), [layout]);
   const [selectedPiece, setSelectedPiece] = useState<string | null>(null);
   const [placed, setPlaced] = useState<Record<number, string>>({});
+  const [placementOrder, setPlacementOrder] = useState<number[]>([]);
   const [attempts, setAttempts] = useState(0);
   const [mismatches, setMismatches] = useState(0);
   const [feedback, setFeedback] = useState<"idle" | "selected" | "placed" | "try-again">("idle");
@@ -106,6 +108,7 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
 
     const nextPlaced = { ...placed, [slotIndex]: selectedPiece };
     setPlaced(nextPlaced);
+    setPlacementOrder((current) => [...current, slotIndex]);
     setSelectedPiece(null);
     setFeedback("placed");
     rec.event("building_piece_placed", "A piece was placed in its matching board position.", {
@@ -141,6 +144,26 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
     rec.event("building_piece_selected", "A building piece was selected from the tray.", { piece });
   };
 
+  const handleUndoPlacement = () => {
+    if (completedRef.current || placementOrder.length === 0) return;
+    onInteraction();
+    const slotIndex = placementOrder[placementOrder.length - 1];
+    const piece = placed[slotIndex];
+    setPlaced((current) => {
+      const next = { ...current };
+      delete next[slotIndex];
+      return next;
+    });
+    setPlacementOrder((current) => current.slice(0, -1));
+    setFeedback("idle");
+    rec.event("building_piece_placement_undone", "The most recent placed piece was removed from the board.", {
+      slotIndex,
+      piece,
+      row: layout[slotIndex].row,
+      column: layout[slotIndex].column,
+    });
+  };
+
   const getSlotIndex = (row: number, column: number) => layout.findIndex((cell) => cell.row === row && cell.column === column);
 
   return (
@@ -174,10 +197,10 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
           <p className="text-sm font-bold text-foreground">{sq ? "Tabela e ndërtimit" : "Build board"}</p>
           <p className="text-xs text-muted-foreground">{completedCount} / {template.length}</p>
         </div>
-        <div className="mx-auto grid max-w-md grid-cols-3 gap-2" data-testid="building-board">
-          {Array.from({ length: Math.max(9, ...layout.map((cell) => cell.row * 3 + cell.column + 1)) }, (_, index) => {
-            const row = Math.floor(index / 3);
-            const column = index % 3;
+        <div className="mx-auto grid max-w-md gap-2" data-testid="building-board" style={{ gridTemplateColumns: `repeat(${gridDimensions.columns}, minmax(0, 1fr))` }}>
+          {Array.from({ length: gridDimensions.rows * gridDimensions.columns }, (_, index) => {
+            const row = Math.floor(index / gridDimensions.columns);
+            const column = index % gridDimensions.columns;
             const slotIndex = getSlotIndex(row, column);
             const piece = slotIndex >= 0 ? placed[slotIndex] : undefined;
             const expected = slotIndex >= 0 ? template[slotIndex] : undefined;
@@ -204,6 +227,17 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
             );
           })}
         </div>
+        {placementOrder.length > 0 && !completedRef.current ? (
+          <div className="mt-3 flex justify-center">
+            <button
+              type="button"
+              onClick={handleUndoPlacement}
+              className="touch-target rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted"
+            >
+              {sq ? "Hiqe pjesën e fundit" : "Undo last placement"}
+            </button>
+          </div>
+        ) : null}
         <p className="mt-3 text-center text-xs text-muted-foreground">
           {sq ? "Modeli është një udhëzues; terapisti mund të ofrojë ndihmë ose të ndërtojë bashkë me fëmijën." : "The model is a guide; a therapist can offer help or build alongside the child."}
         </p>
