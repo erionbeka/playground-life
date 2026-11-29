@@ -11,28 +11,35 @@ function playgroundGame() {
 
 afterEach(cleanup);
 
-describe("guided playground activity", () => {
-  it("lets the child advance a guided prompt without repeated taps or decoy penalties", () => {
+describe("interactive playground adventure", () => {
+  it("lets the child choose an idea, reconsider, and control the pace", () => {
     const onComplete = vi.fn();
     render(<PlaygroundEngine game={playgroundGame()} onInteraction={vi.fn()} onComplete={onComplete} />);
 
-    expect(screen.getByRole("button", { name: "Next step" })).toBeEnabled();
-    expect(screen.queryByText(/act it out|gentle retries|practiced/i)).toBeNull();
+    expect(screen.getByText("Sit beside a friend")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByTestId("play-choice-option")[0]);
+    expect(screen.getByRole("button", { name: "Explore another idea" })).toBeInTheDocument();
+    expect(onComplete).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+    fireEvent.click(screen.getByRole("button", { name: "Explore another idea" }));
+    fireEvent.click(screen.getAllByTestId("play-choice-option")[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Continue play" }));
 
-    expect(screen.getByText("Step 2 of 4")).toBeInTheDocument();
+    expect(screen.getByText("Scene 2 of 4")).toBeInTheDocument();
+    expect(screen.getByText("Say hello kindly")).toBeInTheDocument();
     expect(onComplete).not.toHaveBeenCalled();
   });
 
-  it("records guided progression as participation, not verified motor or social performance", () => {
+  it("records selected ideas as participation, not verified motor or social performance", () => {
     const onComplete = vi.fn();
     const onInteraction = vi.fn();
     render(<PlaygroundEngine game={playgroundGame()} onInteraction={onInteraction} onComplete={onComplete} />);
 
     for (let step = 0; step < 4; step += 1) {
-      const label = step === 3 ? "Finish the game" : "Next step";
-      fireEvent.click(screen.getByRole("button", { name: label }));
+      fireEvent.click(screen.getAllByTestId("play-choice-option")[0]);
+      fireEvent.click(screen.getByRole("button", {
+        name: step === 3 ? "Finish play idea" : "Continue play",
+      }));
     }
 
     expect(onComplete).toHaveBeenCalledTimes(1);
@@ -47,7 +54,6 @@ describe("guided playground activity", () => {
       errors: 0,
       accuracy: 0,
     });
-    expect(metrics.attemptsBySkill).toBeUndefined();
     expect(metrics.observations.join(" ")).toMatch(/did not observe or verify/i);
     expect(metrics.observations.join(" ")).toMatch(/not scored for motor performance/i);
   });
