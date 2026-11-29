@@ -9,9 +9,13 @@ import BlobBackground from "@/components/BlobBackground";
 // These tests cover reduced-motion decisions, not Framer Motion's animation
 // lifecycle. Render motion elements as their underlying DOM tags so animations
 // cannot schedule asynchronous React updates during the assertions.
-vi.mock("framer-motion", () => ({
-  motion: new Proxy({}, { get: (_target, tag: string) => tag }),
-}));
+vi.mock("framer-motion", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("framer-motion")>();
+  return {
+    ...actual,
+    motion: new Proxy({}, { get: (_target, tag: string) => tag }),
+  };
+});
 
 function mockMatchMedia(matches: boolean) {
   const listeners = new Set<(event: { matches: boolean }) => void>();
