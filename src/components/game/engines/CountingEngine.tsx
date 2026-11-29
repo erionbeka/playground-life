@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { GameConfig } from "@/data/games";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import { speak } from "@/lib/speech";
 import { GameCompletionMetrics, withTrace } from "../gameCompletion";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
+import { COUNT_EMOJI, COUNT_LABEL } from "./countingData";
 interface Props { game: GameConfig; onInteraction: () => void; onComplete: (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => void; }
-export const COUNT_EMOJI: Record<string,string> = { apples:"🍎",stars:"⭐",fish:"🐟",blocks:"🧱",fingers:"🖐️",coins:"🪙",birds:"🐦",flowers:"🌸",cars:"🚗",dots:"🔵",butterflies:"🦋",marbles:"🔵",penguins:"🐧",monkeys:"🐒",donuts:"🍩",cupcakes:"🧁",presents:"🎁",candles:"🕯️",bees:"🐝",starfish:"🌟",jellyfish:"🪼",default:"⭐" };
-export const COUNT_LABEL: Record<string,{en:string;sq:string}> = { apples:{en:"apple",sq:"mollë"},stars:{en:"star",sq:"yll"},fish:{en:"fish",sq:"peshk"},blocks:{en:"block",sq:"bllok"},fingers:{en:"finger",sq:"gisht"},coins:{en:"coin",sq:"monedhë"},birds:{en:"bird",sq:"zog"},flowers:{en:"flower",sq:"lule"},cars:{en:"car",sq:"makinë"},dots:{en:"dot",sq:"pikë"},butterflies:{en:"butterfly",sq:"flutur"},marbles:{en:"marble",sq:"rruazë"},penguins:{en:"penguin",sq:"pinguin"},monkeys:{en:"monkey",sq:"majmun"},donuts:{en:"donut",sq:"donut"},cupcakes:{en:"cupcake",sq:"kek"},presents:{en:"present",sq:"dhuratë"},candles:{en:"candle",sq:"qiri"},bees:{en:"bee",sq:"bletë"},starfish:{en:"starfish",sq:"yll deti"},jellyfish:{en:"jellyfish",sq:"meduzë"},default:{en:"item",sq:"send"} };
 const SCENES=[{en:"Fill the picnic basket",sq:"Mbush shportën e piknikut",icon:"🧺"},{en:"Set out the picnic treats",sq:"Përgatit ushqimet për piknik",icon:"🍓"},{en:"Pack a little snack box",sq:"Përgatit kutinë e ushqimeve",icon:"🍱"}];
 export default function CountingEngine({game,onInteraction,onComplete}:Props) {
  const {difficulty,supportLevel}=getAdaptiveGameConfig(game);
