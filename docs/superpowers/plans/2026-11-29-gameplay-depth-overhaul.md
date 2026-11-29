@@ -32,11 +32,14 @@
 
 ## Batch 1 — shared foundations (only those justified by Batch 0)
 
-- [ ] Replace silent GenericEngine fallback with an accessible unsupported-engine state and registry guard tests.
+**Progress:** registry safety slice implemented; remaining shared foundations are intentionally deferred until the catalog/config audit identifies repeated needs.
+
+- [x] Replace silent GenericEngine fallback with an accessible unsupported-engine state and registry guard tests.
 - [ ] Add typed, deterministic scene-state transition helpers only where multiple pilot engines need them.
 - [ ] Define composable feedback and progression primitives that preserve each mechanic's identity.
 - [ ] Normalize optional support ladders without changing child response-mode availability.
 - [ ] Define mechanic-specific evidence adapters; distinguish scored trials from open-ended participation.
+- [x] Add registry tests for active catalog coverage and unsupported-engine non-completion.
 - [ ] Add unit tests for state transitions, one-time completion, prompt attribution, and calm/reduced-motion behavior.
 - [ ] Keep existing engines working without migration.
 
