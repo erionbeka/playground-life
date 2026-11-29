@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ClinicSession from "@/components/therapist/ClinicSession";
 
-const { mockCreateAssignments, clinicChildren } = vi.hoisted(() => ({
+const { mockCreateAssignments, clinicChildren, clinicCatalog } = vi.hoisted(() => ({
   mockCreateAssignments: vi.fn(),
   clinicChildren: Array.from({ length: 5 }, (_, index) => ({
     id: `child-${index + 1}`,
@@ -10,6 +10,15 @@ const { mockCreateAssignments, clinicChildren } = vi.hoisted(() => ({
     avatar: "🙂",
     age: 6 + index,
   })),
+  clinicCatalog: [{
+    id: "game-001",
+    name: "Cooperative game",
+    emoji: "🤝",
+    supportsMultiplayer: true,
+    category: "social",
+    estimatedMinutes: 10,
+    difficulty: "easy",
+  }],
 }));
 
 vi.mock("@/context/AppContext", () => ({
@@ -24,15 +33,7 @@ vi.mock("@/context/LanguageContext", () => ({
 }));
 
 vi.mock("@/lib/customCatalog", () => ({
-  useCatalog: () => [{
-    id: "game-001",
-    name: "Cooperative game",
-    emoji: "🤝",
-    supportsMultiplayer: true,
-    category: "social",
-    estimatedMinutes: 10,
-    difficulty: "easy",
-  }],
+  useCatalog: () => clinicCatalog,
 }));
 
 describe("ClinicSession assignment flow", () => {
