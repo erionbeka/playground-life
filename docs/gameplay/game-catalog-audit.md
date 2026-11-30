@@ -229,3 +229,16 @@ The generic four-scene idea picker is replaced with a focused routine: choose a 
 The component includes English and Albanian child-facing copy and records the selected pace, pause/resume, rhythm choices, stop, and modeled turn choice. Completion remains participation-only (zero scored trials, errors, accuracy, and score). Evidence explicitly states that the app does not measure or observe physical swinging, balance, coordination, force, or playground safety; it does not score motor ability, rhythm accuracy, turn-taking, communication, or mastery.
 
 **Verification boundary:** source-level component tests cover the dedicated route, pace selection, rhythm option, pause/resume, stop, modeled turn choice, early finish, and unscored completion. They do not establish usability with children, physical transfer, clinical benefit, or full runtime input-mode compatibility. See-Saw Balance remains on the legacy generic flow and is still open.
+
+
+### See-Saw Balance — dedicated interactive lever-play simulation
+
+**Implementation:** `src/components/game/engines/SeeSawBalanceActivity.tsx`, routed by the `seesaw` theme in `PlaygroundEngine.tsx`. Design and verification criteria: `docs/gameplay/seesaw-balance-design.md`.
+
+The legacy four-scene choice picker has been replaced with an interactive lever model. The child selects a light or heavier character and places it at one of three distances from the pivot. The modeled friend has a fixed light character on the opposite side. The beam tilt is derived from the turning effect (weight × distance), and live text reports which side is lower or whether the arrangement is level. The child can move or change their character, accept or decline the modeled friend's suggested move, undo, reset, or finish at any time. The partner suggestion is optional and does not gate completion.
+
+English and Albanian child-facing copy is included. All actions use native buttons, the diagram has an accessible name, and the current balance state is also announced as text. Calm mode suppresses visual tilt; reduced-motion preferences disable the transition. Completion records the final simulated arrangement and action trace as unscored participation only.
+
+**Evidence boundary:** this is a simplified discrete lever model. It does not assess physical balance, strength, motor coordination, cooperation, communication, real playground safety, or transfer of learning. The modeled friend is deterministic, not a live peer. The activity is not a validated therapeutic intervention or clinical assessment.
+
+**Verification status:** component tests cover routing, lever direction, equal-torque arrangements for light/heavier characters, friend suggestion, undo, early finish, and unscored evidence. CI and manual therapist playthrough remain pending. The design document contains the manual EN/SQ, calm-mode, keyboard, switch, reduced-motion, and evidence-review checklist.
