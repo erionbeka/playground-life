@@ -36,6 +36,11 @@ describe("interactive playground adventure", () => {
         expect(screen.getByTestId("slide-ask-turn")).toBeInTheDocument();
         expect(screen.getByTestId("slide-wait-clear")).toBeInTheDocument();
         expect(screen.queryByTestId("play-choice-option")).not.toBeInTheDocument();
+      } else if (engine === "bench") {
+        expect(screen.getByTestId("bench-buddies-activity")).toBeInTheDocument();
+        expect(screen.getByTestId("bench-invite")).toBeInTheDocument();
+        expect(screen.getByTestId("bench-quiet")).toBeInTheDocument();
+        expect(screen.queryByTestId("play-choice-option")).not.toBeInTheDocument();
       } else {
         expect(screen.getByText(/Scene 1 of \d/i)).toBeInTheDocument();
         expect(screen.getAllByTestId("play-choice-option").length).toBeGreaterThanOrEqual(3);
@@ -115,7 +120,7 @@ describe("interactive playground adventure", () => {
     }
   });
 
-  it("records exploration as participation, not proof of real-world performance", () => {
+  it("records cooperative bench-play choices as unscored participation", () => {
     const onComplete = vi.fn();
     const onInteraction = vi.fn();
     render(
@@ -126,19 +131,17 @@ describe("interactive playground adventure", () => {
       />,
     );
 
-    for (let scene = 0; scene < 4; scene += 1) {
-      fireEvent.click(screen.getAllByTestId("play-choice-option")[0]);
-      fireEvent.click(screen.getByRole("button", {
-        name: scene === 3 ? "Finish play idea" : "Continue play",
-      }));
-    }
+    fireEvent.click(screen.getByTestId("bench-invite"));
+    fireEvent.click(screen.getByTestId("bench-suggest"));
+    fireEvent.click(screen.getByTestId("bench-add-idea"));
+    fireEvent.click(screen.getByTestId("bench-finish"));
 
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onInteraction).toHaveBeenCalledTimes(4);
     const [score, socialScore, metrics] = onComplete.mock.calls[0];
     expect(score).toBe(0);
     expect(socialScore).toBeUndefined();
     expect(metrics).toMatchObject({ trials: 0, correctTrials: 0, errors: 0, accuracy: 0 });
-    expect(metrics.observations.join(" ")).toMatch(/selected ideas only/i);
+    expect(metrics.observations.join(" ")).toMatch(/did not observe a real interaction/i);
+    expect(onInteraction).toHaveBeenCalledTimes(4);
   });
 });
