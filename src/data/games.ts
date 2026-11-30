@@ -276,17 +276,27 @@ function makeGames(): GameConfig[] {
   sortThemes.forEach((theme, index) => {
     games.push({
       id: gid(),
-      name: `Sort: ${theme}`,
+      name: index === 0 ? "Make Your Own Playroom Collections" : `Sort: ${theme}`,
       emoji: "📦",
       category: "sorting",
       engine: "sorting",
-      description: `Sort items into ${theme} categories`,
-      skills: ["categorization", "cognitive"],
+      description: index === 0
+        ? "Create your own playroom collections. Decide where each toy or tool belongs, and change your mind whenever you like."
+        : `Sort items into ${theme} categories`,
+      skills: ["categorization", "cognitive", "flexible play"],
       difficulty: index < 5 ? "easy" : index < 10 ? "medium" : "hard",
       estimatedMinutes: 5,
       supportsShared: true,
       supportsMultiplayer: true,
-      config: { categories: theme.split(" vs "), items: 8 },
+      config: index === 0
+        ? {
+            sortingMode: "open",
+            itemsByCategory: {
+              toys: ["🧸", "🪁", "🎲", "🪀"],
+              tools: ["🔨", "🪛", "🪚", "🧰"],
+            },
+          }
+        : { categories: theme.split(" vs "), items: 8 },
     });
   });
 
