@@ -24,81 +24,77 @@ interface Snapshot {
 const COPY = {
   en: {
     title: "See-Saw Balance",
-    intro: "Build a seesaw together. Place your character, move along the beam, and see what happens.",
+    intro: "Place your character on the seesaw, move along the beam, and see what happens.",
     child: "You",
     friend: "Friend",
-    empty: "Your side is ready. Choose a character weight, then place it on the beam.",
     chooseWeight: "Choose your character",
     light: "Light character",
     heavy: "Heavier character",
     place: "Where would you like to sit?",
-    near: "Near the middle",
-    middle: "In the middle",
-    far: "Far from the middle",
+    near: "Close to the pivot",
+    middle: "Halfway out",
+    far: "Near the end",
     move: "Move your character",
     closer: "Move closer",
     farther: "Move farther",
     friendPrompt: "Your friend has an idea. Would you like to try it?",
     friendIdea: "Your friend suggests moving to a different spot.",
+    friendNoMove: "Your friend is already in that spot. You can move your character instead.",
     tryIdea: "Try your friend's idea",
     keepIdea: "Keep it as it is",
     friendMoved: "Your friend moved their character.",
     balance: "The seesaw is level!",
     leftDown: "Your side is lower.",
     rightDown: "Your friend's side is lower.",
-    level: "Both sides are level.",
     notPlaced: "Place your character to start exploring.",
     undo: "Undo last move",
     reset: "Start this arrangement again",
     finish: "Finish playing",
-    finished: "You explored the seesaw together.",
     calm: "Calm mode keeps the seesaw still. The balance changes are shown without movement.",
     physics: "The seesaw responds to the weight and distance on each side. This is a simplified lever model.",
     noScore: "This activity records in-app choices only. It does not assess physical balance, strength, motor skills, cooperation, or real playground safety.",
     weightSmall: "light",
     weightLarge: "heavier",
-    distanceNear: "near the middle",
-    distanceMiddle: "in the middle",
-    distanceFar: "far from the middle",
+    distanceNear: "close to the pivot",
+    distanceMiddle: "halfway out",
+    distanceFar: "near the end",
   },
   sq: {
     title: "Luhatësja në ekuilibër",
-    intro: "Ndërtoni një luhatëse bashkë. Vendose personazhin, lëvize në dërrasë dhe shiko çfarë ndodh.",
+    intro: "Vendose personazhin në luhatëse, lëvize në dërrasë dhe shiko çfarë ndodh.",
     child: "Ti",
     friend: "Shoku",
-    empty: "Ana jote është gati. Zgjidh peshën e personazhit dhe vendose në dërrasë.",
     chooseWeight: "Zgjidh personazhin",
     light: "Personazh i lehtë",
     heavy: "Personazh më i rëndë",
     place: "Ku dëshiron të ulesh?",
-    near: "Afër mesit",
-    middle: "Në mes",
-    far: "Larg mesit",
+    near: "Afër boshtit",
+    middle: "Në gjysmë të dërrasës",
+    far: "Afër skajit",
     move: "Lëvize personazhin",
     closer: "Afroje nga mesi",
     farther: "Largoje nga mesi",
     friendPrompt: "Shoku yt ka një ide. Dëshiron ta provosh?",
     friendIdea: "Shoku sugjeron të lëvizë në një vend tjetër.",
+    friendNoMove: "Shoku është tashmë në atë vend. Mund ta lëvizësh personazhin tënd.",
     tryIdea: "Provo idenë e shokut",
     keepIdea: "Lëre siç është",
     friendMoved: "Shoku e lëvizi personazhin e vet.",
     balance: "Luhatësja është në nivel!",
     leftDown: "Ana jote është më poshtë.",
     rightDown: "Ana e shokut është më poshtë.",
-    level: "Të dyja anët janë në nivel.",
     notPlaced: "Vendose personazhin për të filluar lojën.",
     undo: "Kthe lëvizjen e fundit",
     reset: "Filloje këtë vendosje përsëri",
     finish: "Përfundo lojën",
-    finished: "Eksploruat luhatësen bashkë.",
     calm: "Modaliteti i qetë e mban luhatësen pa lëvizur. Ndryshimet e ekuilibrit shfaqen pa lëvizje.",
     physics: "Luhatësja reagon ndaj peshës dhe largësisë në secilën anë. Ky është një model i thjeshtuar i levës.",
     noScore: "Ky aktivitet regjistron vetëm zgjedhjet në aplikacion. Nuk vlerëson ekuilibrin fizik, forcën, aftësitë motorike, bashkëpunimin apo sigurinë në këndin real të lojërave.",
     weightSmall: "i lehtë",
     weightLarge: "më i rëndë",
-    distanceNear: "afër mesit",
-    distanceMiddle: "në mes",
-    distanceFar: "larg mesit",
+    distanceNear: "afër boshtit",
+    distanceMiddle: "në gjysmë të dërrasës",
+    distanceFar: "afër skajit",
   },
 } as const;
 
@@ -112,7 +108,7 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
   const [childWeight, setChildWeight] = useState<Weight>(1);
   const [friendDistance, setFriendDistance] = useState<Distance>(2);
   const [history, setHistory] = useState<Snapshot[]>([]);
-  const [friendMoved, setFriendMoved] = useState(false);
+  const friendMoved = friendDistance !== 2;
   const completedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
 
@@ -159,7 +155,6 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
     if (completedRef.current || childDistance === null) return;
     saveHistory();
     setFriendDistance(suggestedFriendDistance);
-    setFriendMoved(true);
     act("seesaw_friend_move_accepted", "The child accepted the modeled friend's suggested position change.", {
       from: friendDistance, to: suggestedFriendDistance,
     });
@@ -181,7 +176,6 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
     setChildDistance(null);
     setChildWeight(1);
     setFriendDistance(2);
-    setFriendMoved(false);
     act("seesaw_arrangement_reset", "The child reset the seesaw arrangement to explore again.");
   };
 
@@ -291,7 +285,7 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
             </div>
             <div className="mt-4 rounded-2xl bg-muted/50 p-3">
               <h3 className="text-center text-sm font-bold">{copy.friendPrompt}</h3>
-              <p className="mt-1 text-center text-xs text-muted-foreground">{copy.friendIdea}</p>
+              <p className="mt-1 text-center text-xs text-muted-foreground">{suggestedFriendDistance === friendDistance ? copy.friendNoMove : copy.friendIdea}</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button type="button" data-testid="seesaw-friend-accept" disabled={suggestedFriendDistance === friendDistance} onClick={acceptFriendIdea} className="touch-target rounded-xl bg-primary p-3 text-sm font-bold text-primary-foreground disabled:opacity-40">{copy.tryIdea}</button>
                 <button type="button" data-testid="seesaw-friend-decline" onClick={() => { act("seesaw_friend_idea_declined", "The child chose to keep the current arrangement."); }} className="touch-target rounded-xl border border-border p-3 text-sm font-semibold">{copy.keepIdea}</button>
