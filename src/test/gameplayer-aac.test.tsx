@@ -38,6 +38,7 @@ function assignmentFor(gameId: string): HomeworkAssignment {
 afterEach(() => {
   cleanup();
   resetFakeApi();
+  localStorage.removeItem("playground-life-language");
   vi.restoreAllMocks();
 });
 
