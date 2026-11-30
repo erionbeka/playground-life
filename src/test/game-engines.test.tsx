@@ -208,6 +208,13 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       await advance(31000);
       break;
     }
+    case "action-imitation": {
+      fireEvent.click(screen.getByTestId("action-imitation-choice-wave"));
+      fireEvent.click(screen.getByTestId("action-imitation-adult-model"));
+      fireEvent.click(screen.getByTestId("action-imitation-tried"));
+      fireEvent.click(screen.getByTestId("action-imitation-finish"));
+      break;
+    }
     case "social": {
       let safety = 0;
       while (!onComplete.mock.calls.length && safety < 8) {
