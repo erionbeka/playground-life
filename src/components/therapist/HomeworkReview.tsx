@@ -2,7 +2,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useCallback, useMemo, useState } from "react";
 import { ClinicalRatings, SkillDomain, useApp } from "@/context/AppContext";
 import { getCatalogGameById, useCatalog } from "@/lib/customCatalog";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, LineChart, Line, Legend } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line, Legend } from "recharts";
 import { analyzeMonthlyPlanWeekOutcome, getAcceptedGameResults, isScoredGameResult } from "@/lib/personalization";
 import ReviewBook from "./ReviewBook";
 import { sumKnownValues } from "@/lib/knownMetrics";
@@ -113,18 +113,6 @@ export default function HomeworkReview() {
         return { name: child.name, avgScore: childScoredResults.length > 0 ? childAvg : null, totalGames: childResults.length };
       }),
     [selectedChildren, filteredAssignments]
-  );
-
-  const radarData = useMemo(
-    () => [
-      { domain: "Task Score", value: scoredResults.length > 0 ? avgScore : null },
-      { domain: "Attention", value: avgAttention },
-      { domain: "Emotion Reg.", value: avgEmotionReg == null ? null : avgEmotionReg * 10 },
-      { domain: "Communication", value: avgComm == null ? null : avgComm * 5 },
-      { domain: "Independence", value: avgIndependence == null ? null : avgIndependence * 10 },
-      { domain: "Transition", value: avgTransitionEase == null ? null : avgTransitionEase * 10 },
-    ],
-    [avgAttention, avgComm, avgEmotionReg, avgIndependence, avgScore, avgTransitionEase, scoredResults.length]
   );
 
   const skillDomainData = useMemo(
@@ -504,13 +492,32 @@ export default function HomeworkReview() {
         </div>
       </div>
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {avgAttention != null ? <MetricCard label="Attention" value={`${avgAttention}/10`} /> : null}
-        {avgPrompts != null ? <MetricCard label="Prompts" value={avgPrompts} /> : null}
-        {avgEmotionReg != null ? <MetricCard label="Emotion Reg." value={`${avgEmotionReg}/10`} /> : null}
-        {avgComm != null ? <MetricCard label="Communication" value={`${avgComm}`} /> : null}
-        <MetricCard label="Frustration" value={totalFrustration == null ? "—" : String(totalFrustration)} />
-        {avgIndependence != null ? <MetricCard label="Independence" value={`${avgIndependence}/10`} /> : null}
+      <div className="mb-2">
+        <h3 className="mb-1 font-display font-semibold text-foreground">{t("Recorded app metrics", "Matjet e regjistruara në aplikacion")}</h3>
+        <p className="mb-3 text-xs text-muted-foreground">{t("Each measure keeps its own unit. Sample size is shown; compare only the same activity and recording method.", "Çdo matje ruan njësinë e vet. Tregohet numri i seancave; krahaso vetëm të njëjtin aktivitet dhe metodë regjistrimi.")}</p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
+          {avgAttention != null ? <MetricCard label={t("Attention · /10", "Vëmendje · /10")} value={`${avgAttention}/10`} note={`n=${allResults.filter((result) => result.attentionSpan != null).length}`} /> : null}
+          {avgPrompts != null ? <MetricCard label={t("Prompts · avg", "Ndihma · mes.")} value={avgPrompts} note={`n=${allResults.filter((result) => result.promptsNeeded != null).length}`} /> : null}
+          {avgEmotionReg != null ? <MetricCard label={t("Regulation · /10", "Rregullimi · /10")} value={`${avgEmotionReg}/10`} note={`n=${allResults.filter((result) => result.emotionalRegulation != null).length}`} /> : null}
+          {avgComm != null ? <MetricCard label={t("Communication attempts", "Përpjekje komunikimi")} value={`${avgComm}`} note={`n=${allResults.filter((result) => result.communicationAttempts != null).length}`} /> : null}
+          <MetricCard label={t("Frustration events", "Ngjarje frustrimi")} value={totalFrustration == null ? "—" : String(totalFrustration)} note={`n=${allResults.filter((result) => result.frustrationEvents != null).length}`} />
+          {avgIndependence != null ? <MetricCard label={t("Independence · /10", "Pavarësia · /10")} value={`${avgIndependence}/10`} note={`n=${allResults.filter((result) => result.independenceLevel != null).length}`} /> : null}
+          {avgTransitionEase != null ? <MetricCard label={t("Transition · /10", "Tranzicioni · /10")} value={`${avgTransitionEase}/10`} note={`n=${allResults.filter((result) => result.transitionEase != null).length}`} /> : null}
+        </div>
+      </div>
+
+      <div className="mb-6 rounded-xl bg-muted p-4">
+        <h3 className="mb-3 font-display font-semibold text-foreground">{t("Scores by Child", "Rezultatet sipas fëmijës")}</h3>
+        <ResponsiveContainer width="100%" height={220}>
+          <BarChart data={chartData}>
+            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+            <XAxis dataKey="name" fontSize={12} />
+            <YAxis domain={[0, 100]} fontSize={12} />
+            <Tooltip />
+            <Bar dataKey="avgScore" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} name="Avg Score" />
+            <Bar dataKey="totalGames" fill="hsl(var(--secondary))" radius={[6, 6, 0, 0]} name="Games Played" />
+          </BarChart>
+        </ResponsiveContainer>
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -883,11 +890,12 @@ export default function HomeworkReview() {
   );
 }
 
-function MetricCard({ label, value }: { label: string; value: string }) {
+function MetricCard({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="rounded-xl border border-border bg-card p-3 text-center">
       <p className="text-lg font-bold text-foreground">{value}</p>
       <p className="text-[10px] text-muted-foreground">{label}</p>
+      {note ? <p className="mt-1 text-[10px] text-muted-foreground">{note}</p> : null}
     </div>
   );
 }
