@@ -32,7 +32,7 @@ describe("interactive playground adventure", () => {
         expect(screen.getByTestId("sandy-add-triangle")).toBeInTheDocument();
         expect(screen.queryByTestId("play-choice-option")).not.toBeInTheDocument();
       } else {
-        expect(screen.getByText(/Scene 1 of \\d/i)).toBeInTheDocument();
+        expect(screen.getByText(/Scene 1 of \d/i)).toBeInTheDocument();
         expect(screen.getAllByTestId("play-choice-option").length).toBeGreaterThanOrEqual(3);
         expect(screen.queryByRole("button", { name: "Continue play" })).not.toBeInTheDocument();
       }
