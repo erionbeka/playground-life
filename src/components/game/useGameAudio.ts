@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
+import { useSensory } from "@/lib/sensory";
 
 type ToneOptions = {
   duration?: number;
@@ -13,9 +14,10 @@ function clampVolume(volume: number) {
 
 export function useGameAudio() {
   const audioContextRef = useRef<AudioContext | null>(null);
+  const { soundOn } = useSensory();
 
   const ensureContext = useCallback(() => {
-    if (typeof window === "undefined") return null;
+    if (!soundOn || typeof window === "undefined") return null;
 
     if (!audioContextRef.current) {
       const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -28,7 +30,7 @@ export function useGameAudio() {
     }
 
     return audioContextRef.current;
-  }, []);
+  }, [soundOn]);
 
   const playTone = useCallback(
     ({ duration = 0.12, volume = 0.05, type = "sine", frequency = 440 }: ToneOptions) => {
