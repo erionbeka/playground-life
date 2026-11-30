@@ -7,6 +7,7 @@ import { createSessionRecorder } from "@/lib/gameAnalytics";
 import { withTrace } from "../gameCompletion";
 import type { GameCompletionMetrics } from "../gameCompletion";
 import SandyShapesActivity from "./SandyShapesActivity";
+import SlideFunActivity from "./SlideFunActivity";
 
 interface Props {
   game: GameConfig;
@@ -89,7 +90,7 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
   const isLast = current + 1 >= steps.length;
 
   useEffect(() => {
-    if (step && themeKey !== "beach") speak(`${game.name}. ${step.prompt}`);
+    if (step && themeKey !== "beach" && game.engine !== "slide") speak(`${game.name}. ${step.prompt}`);
   }, [game.name, step, themeKey]);
 
   const chooseIdea = (choice: PlayChoice) => {
@@ -133,6 +134,9 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
   if (!step) return null;
   if (themeKey === "beach") {
     return <SandyShapesActivity game={game} onInteraction={onInteraction} onComplete={onComplete} />;
+  }
+  if (game.engine === "slide") {
+    return <SlideFunActivity game={game} onInteraction={onInteraction} onComplete={onComplete} />;
   }
 
   return (
