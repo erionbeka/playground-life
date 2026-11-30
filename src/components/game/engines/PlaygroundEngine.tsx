@@ -10,6 +10,7 @@ import SandyShapesActivity from "./SandyShapesActivity";
 import SlideFunActivity from "./SlideFunActivity";
 import BenchBuddiesActivity from "./BenchBuddiesActivity";
 import SwingTogetherActivity from "./SwingTogetherActivity";
+import SeeSawBalanceActivity from "./SeeSawBalanceActivity";
 
 interface Props {
   game: GameConfig;
@@ -92,7 +93,7 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
   const isLast = current + 1 >= steps.length;
 
   useEffect(() => {
-    if (step && themeKey !== "beach" && game.engine !== "slide") speak(`${game.name}. ${step.prompt}`);
+    if (step && themeKey !== "beach" && themeKey !== "seesaw" && game.engine !== "slide") speak(`${game.name}. ${step.prompt}`);
   }, [game.engine, game.name, step, themeKey]);
 
   const chooseIdea = (choice: PlayChoice) => {
@@ -145,6 +146,9 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
   }
   if (themeKey === "swings") {
     return <SwingTogetherActivity game={game} onInteraction={onInteraction} onComplete={onComplete} />;
+  }
+  if (themeKey === "seesaw") {
+    return <SeeSawBalanceActivity game={game} onInteraction={onInteraction} onComplete={onComplete} />;
   }
 
   return (
