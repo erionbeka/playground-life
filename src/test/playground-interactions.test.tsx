@@ -31,6 +31,11 @@ describe("interactive playground adventure", () => {
         expect(screen.getByTestId("sandy-add-circle")).toBeInTheDocument();
         expect(screen.getByTestId("sandy-add-triangle")).toBeInTheDocument();
         expect(screen.queryByTestId("play-choice-option")).not.toBeInTheDocument();
+      } else if (engine === "slide") {
+        expect(screen.getByTestId("slide-fun-activity")).toBeInTheDocument();
+        expect(screen.getByTestId("slide-ask-turn")).toBeInTheDocument();
+        expect(screen.getByTestId("slide-wait-clear")).toBeInTheDocument();
+        expect(screen.queryByTestId("play-choice-option")).not.toBeInTheDocument();
       } else {
         expect(screen.getByText(/Scene 1 of \d/i)).toBeInTheDocument();
         expect(screen.getAllByTestId("play-choice-option").length).toBeGreaterThanOrEqual(3);
