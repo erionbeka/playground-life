@@ -194,7 +194,10 @@ export default function BenchBuddiesActivity({ game, onInteraction, onComplete }
             <p className="mt-2 text-center text-sm text-muted-foreground">{copy.choose}</p>
             <div className="mt-4 grid gap-3">
               <button type="button" data-testid="bench-accept" onClick={() => startSharedPlay("book")} className="touch-target rounded-2xl border-2 border-border p-4 font-semibold">{copy.accept}: {copy.activities.book}</button>
-              <button type="button" data-testid="bench-suggest" onClick={() => {\n                act("bench_activity_suggested", "The child suggested a different shared activity.");\n                setPhase("create");\n              }} className="touch-target rounded-2xl bg-primary p-4 font-bold text-primary-foreground">{copy.suggest}</button>
+              <button type="button" data-testid="bench-suggest" onClick={() => {
+                act("bench_activity_suggested", "The child suggested a different shared activity.");
+                setPhase("create");
+              }} className="touch-target rounded-2xl bg-primary p-4 font-bold text-primary-foreground">{copy.suggest}</button>
             </div>
           </>
         ) : null}
