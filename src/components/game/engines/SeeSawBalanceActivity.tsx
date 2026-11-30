@@ -112,7 +112,6 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
   const [childWeight, setChildWeight] = useState<Weight>(1);
   const [friendDistance, setFriendDistance] = useState<Distance>(2);
   const [history, setHistory] = useState<Snapshot[]>([]);
-  const [friendSuggestion, setFriendSuggestion] = useState(false);
   const [friendMoved, setFriendMoved] = useState(false);
   const completedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
@@ -141,7 +140,6 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
     if (completedRef.current) return;
     saveHistory();
     setChildDistance(distance);
-    setFriendSuggestion(false);
     act("seesaw_character_placed", "The child placed their character at a selected distance from the pivot.", { distance, weight: childWeight });
   };
 
@@ -151,7 +149,6 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
     if (next === childDistance) return;
     saveHistory();
     setChildDistance(next);
-    setFriendSuggestion(false);
     act("seesaw_character_moved", "The child moved their character along the beam.", { from: childDistance, to: next, weight: childWeight });
   };
 
@@ -162,7 +159,6 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
     if (completedRef.current || childDistance === null) return;
     saveHistory();
     setFriendDistance(suggestedFriendDistance);
-    setFriendSuggestion(false);
     setFriendMoved(true);
     act("seesaw_friend_move_accepted", "The child accepted the modeled friend's suggested position change.", {
       from: friendDistance, to: suggestedFriendDistance,
@@ -176,7 +172,6 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
     setChildWeight(previous.childWeight);
     setFriendDistance(previous.friendDistance);
     setHistory((items) => items.slice(0, -1));
-    setFriendSuggestion(false);
     act("seesaw_move_undone", "The child undid the most recent seesaw arrangement change.");
   };
 
@@ -186,7 +181,6 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
     setChildDistance(null);
     setChildWeight(1);
     setFriendDistance(2);
-    setFriendSuggestion(false);
     setFriendMoved(false);
     act("seesaw_arrangement_reset", "The child reset the seesaw arrangement to explore again.");
   };
@@ -197,11 +191,10 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
   const angle = childDistance === null ? 0 : Math.max(-12, Math.min(12, difference * 3));
   const balanceLabel = childDistance === null ? copy.notPlaced
     : difference === 0 ? copy.balance
-      : difference > 0 ? copy.leftDown : copy.rightDown;
+      : difference > 0 ? copy.rightDown : copy.leftDown;
   const childPosition = childDistance === null ? null : 160 - childDistance * 38;
   const friendPosition = 160 + friendDistance * 38;
   const childDistanceLabel = childDistance === 1 ? copy.distanceNear : childDistance === 2 ? copy.distanceMiddle : copy.distanceFar;
-  const friendDistanceLabel = friendDistance === 1 ? copy.distanceNear : friendDistance === 2 ? copy.distanceMiddle : copy.distanceFar;
 
   const finish = () => {
     if (completedRef.current) return;
@@ -216,7 +209,6 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
       friendTorque,
       balancedInSimulation: childDistance !== null && difference === 0,
       friendMoved,
-      undoCount: 0,
     });
     const metrics: GameCompletionMetrics = withTrace(rec, {
       completedSuccessfully: true,
