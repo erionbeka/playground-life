@@ -68,6 +68,39 @@ describe("Building spatial construction", () => {
     expect(screen.getByTestId("building-slot-0")).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("supports open-ended construction without target matching or automatic completion", () => {
+    const game = { ...base, config: { constructionMode: "open" as const, template: ["/\\", "[]"], pieceOptions: ["/\\", "[]", "o"] } };
+    const onComplete = vi.fn();
+    render(<BuildingEngine game={game} onInteraction={vi.fn()} onComplete={onComplete} />);
+    expect(screen.getByText("Choose any piece and place it wherever you like. There is no model or single correct arrangement.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Select Round stone" }));
+    fireEvent.click(screen.getByTestId("building-slot-0"));
+    expect(screen.getByTestId("building-slot-0")).toHaveTextContent("⚪");
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Finish building" })).toBeInTheDocument();
+  });
+
+  it("lets a child undo open construction and finish explicitly with participation-only evidence", () => {
+    const game = { ...base, config: { constructionMode: "open" as const, pieceOptions: ["/\\", "[]", "o"] } };
+    const onComplete = vi.fn();
+    render(<BuildingEngine game={game} onInteraction={vi.fn()} onComplete={onComplete} />);
+    fireEvent.click(screen.getByRole("button", { name: "Select Wall block" }));
+    fireEvent.click(screen.getByTestId("building-slot-0"));
+    fireEvent.click(screen.getByRole("button", { name: "Undo last placement" }));
+    expect(screen.getByTestId("building-slot-0")).not.toHaveTextContent("🧱");
+    expect(screen.queryByRole("button", { name: "Finish building" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Select Wall block" }));
+    fireEvent.click(screen.getByTestId("building-slot-5"));
+    fireEvent.click(screen.getByRole("button", { name: "Finish building" }));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(0);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 0, correctTrials: 0, errors: 0, accuracy: 0,
+      observations: expect.arrayContaining([expect.stringContaining("No target model")]),
+      trace: expect.objectContaining({ events: expect.any(Array) }),
+    }));
+  });
+
   it("renders layouts longer than six pieces with the helper's four-column geometry", () => {
     const template = ["/\\", "[]", "o", "||", "Y", "*", "^", "="];
     const game = { ...base, config: { template, pieceOptions: template } };

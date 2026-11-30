@@ -44,6 +44,7 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
   const config = game.config as ShapeBuildConfig;
   const { supportLevel } = getAdaptiveGameConfig(game);
   const template = useMemo(() => getBuildTemplate(config), [config]);
+  const openBuildMode = config.constructionMode === "open";
   const pieceOptions = useMemo(() => {
     const options = getBuildPieceOptions(config, template);
     if (supportLevel === "high") {
@@ -52,7 +53,7 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
     if (supportLevel === "light") return Array.from(new Set([...options, "X", "T"]));
     return options;
   }, [config, supportLevel, template]);
-  const layout = useMemo(() => getBuildLayout(template.length), [template.length]);
+  const layout = useMemo(() => openBuildMode ? Array.from({ length: 16 }, (_, index) => ({ row: Math.floor(index / 4), column: index % 4 })) : getBuildLayout(template.length), [openBuildMode, template.length]);
   const gridDimensions = useMemo(() => getBuildGridDimensions(layout), [layout]);
   const [selectedPiece, setSelectedPiece] = useState<string | null>(null);
   const [placed, setPlaced] = useState<Record<number, string>>({});
@@ -85,8 +86,17 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
     onInteraction();
     const nextAttempts = attempts + 1;
     setAttempts(nextAttempts);
-    const expected = template[slotIndex];
-    const isMatch = selectedPiece === expected;
+    const expected = openBuildMode ? undefined : template[slotIndex];
+    const isMatch = openBuildMode || selectedPiece === expected;
+    if (openBuildMode) {
+      const nextPlaced = { ...placed, [slotIndex]: selectedPiece };
+      setPlaced(nextPlaced);
+      setPlacementOrder((current) => [...current, slotIndex]);
+      setSelectedPiece(null);
+      setFeedback("placed");
+      rec.event("building_free_piece_placed", "A piece was added to an open construction board.", { slotIndex, row: layout[slotIndex].row, column: layout[slotIndex].column, piece: selectedPiece, placementCount: Object.keys(nextPlaced).length });
+      return;
+    }
     rec.event("building_piece_placement_attempt", "A building piece was offered to a board position.", {
       slotIndex, row: layout[slotIndex].row, column: layout[slotIndex].column,
       selectedPiece, expectedPiece: expected, matched: isMatch,
@@ -136,6 +146,19 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
     }
   };
 
+  const handleFinishOpenBuild = () => {
+    if (!openBuildMode || completedRef.current || completedCount === 0) return;
+    onInteraction();
+    completedRef.current = true;
+    rec.event("building_open_construction_finished", "The child chose to finish an open-ended construction.", { placementCount: completedCount, placements: placementOrder.map((slotIndex) => ({ slotIndex, row: layout[slotIndex].row, column: layout[slotIndex].column, piece: placed[slotIndex] })) });
+    const metrics: GameCompletionMetrics = withTrace(rec, { completedSuccessfully: true, trials: 0, correctTrials: 0, errors: 0, accuracy: 0, observations: [
+      `The child chose to finish an open-ended construction after placing ${completedCount} piece(s).`,
+      "No target model, correct arrangement, spatial skill, or mastery was scored.",
+      "The trace records the pieces and board positions chosen during this play session; it does not establish independent real-world construction ability.",
+    ] });
+    onComplete(0, undefined, metrics);
+  };
+
   const handlePieceSelect = (piece: string) => {
     if (completedRef.current) return;
     onInteraction();
@@ -170,16 +193,16 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
     <div className="mx-auto max-w-2xl px-2 py-2 sm:px-4" data-testid="building-engine">
       <div className="mb-4 flex items-center justify-between gap-3">
         <LearningLabel game={game} />
-        <RoundProgress current={completedCount} total={template.length} />
+        {openBuildMode ? <span className="text-xs text-muted-foreground">{sq ? `${completedCount} pjesë në tabelë` : `${completedCount} pieces on the board`}</span> : <RoundProgress current={completedCount} total={template.length} />}
       </div>
 
       <div className="mb-5 rounded-3xl border border-border bg-card p-5 text-center shadow-sm">
         <p className="text-xs font-black uppercase tracking-wider text-primary">
-          {sq ? "Ndërto duke vendosur pjesët" : "Build by placing pieces"}
+          {openBuildMode ? (sq ? "Ndërtim i lirë" : "Free building") : (sq ? "Ndërto duke vendosur pjesët" : "Build by placing pieces")}
         </p>
         <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">{objective}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          {sq ? "Zgjedh një pjesë, pastaj vendose në vendin që dëshiron në tabelë." : "Choose a piece, then place it in the position you want on the board."}
+          {openBuildMode ? (sq ? "Zgjedh çdo pjesë dhe vendose ku të duash. Nuk ka model apo renditje të saktë." : "Choose any piece and place it wherever you like. There is no model or single correct arrangement.") : (sq ? "Zgjedh një pjesë, pastaj vendose në vendin që dëshiron në tabelë." : "Choose a piece, then place it in the position you want on the board.")}
         </p>
         <p role="status" aria-live="polite" className="mt-2 min-h-6 text-sm font-semibold text-primary">
           {feedback === "try-again"
@@ -195,7 +218,7 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
       <div className="mb-5 rounded-3xl border border-border bg-muted/40 p-4">
         <div className="mb-3 flex items-center justify-between gap-2">
           <p className="text-sm font-bold text-foreground">{sq ? "Tabela e ndërtimit" : "Build board"}</p>
-          <p className="text-xs text-muted-foreground">{completedCount} / {template.length}</p>
+          <p className="text-xs text-muted-foreground">{openBuildMode ? completedCount : `${completedCount} / ${template.length}`}</p>
         </div>
         <div className="mx-auto grid max-w-md gap-2" data-testid="building-board" style={{ gridTemplateColumns: `repeat(${gridDimensions.columns}, minmax(0, 1fr))` }}>
           {Array.from({ length: gridDimensions.rows * gridDimensions.columns }, (_, index) => {
@@ -203,7 +226,7 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
             const column = index % gridDimensions.columns;
             const slotIndex = getSlotIndex(row, column);
             const piece = slotIndex >= 0 ? placed[slotIndex] : undefined;
-            const expected = slotIndex >= 0 ? template[slotIndex] : undefined;
+            const expected = slotIndex >= 0 && !openBuildMode ? template[slotIndex] : undefined;
             const visual = piece ? pieceFor(piece) : undefined;
             return (
               <button
@@ -212,7 +235,7 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
                 data-testid={slotIndex >= 0 ? `building-slot-${slotIndex}` : undefined}
                 aria-label={sq ? `Vendos në rreshtin ${row + 1}, kolonën ${column + 1}` : `Place at row ${row + 1}, column ${column + 1}`}
                 aria-pressed={Boolean(piece)}
-                disabled={slotIndex < 0 || Boolean(piece) || !selectedPiece}
+                disabled={slotIndex < 0 || Boolean(piece) || !selectedPiece || completedRef.current}
                 onClick={() => handlePlace(slotIndex)}
                 className={`flex aspect-square min-h-16 items-center justify-center rounded-2xl border-2 text-3xl transition-colors touch-target ${
                   piece ? "border-emerald-400 bg-emerald-50" : slotIndex >= 0 ? "border-dashed border-primary/50 bg-card hover:bg-primary/5 disabled:opacity-70" : "border-transparent bg-transparent"
@@ -238,9 +261,8 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
             </button>
           </div>
         ) : null}
-        <p className="mt-3 text-center text-xs text-muted-foreground">
-          {sq ? "Modeli është një udhëzues; terapisti mund të ofrojë ndihmë ose të ndërtojë bashkë me fëmijën." : "The model is a guide; a therapist can offer help or build alongside the child."}
-        </p>
+        {openBuildMode ? <p className="mt-3 text-center text-xs text-muted-foreground">{sq ? "Mund ta ndryshosh ndërtimin duke hequr pjesën e fundit. Përfundo vetëm kur të jesh gati." : "You can change your build by undoing the last piece. Finish only when you are ready."}</p> : <p className="mt-3 text-center text-xs text-muted-foreground">{sq ? "Modeli është një udhëzues; terapisti mund të ofrojë ndihmë ose të ndërtojë bashkë me fëmijën." : "The model is a guide; a therapist can offer help or build alongside the child."}</p>}
+        {openBuildMode && completedCount > 0 && !completedRef.current ? <div className="mt-4 flex justify-center"><button type="button" onClick={handleFinishOpenBuild} className="touch-target rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground">{sq ? "Përfundo ndërtimin" : "Finish building"}</button></div> : null}
       </div>
 
       <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
@@ -271,7 +293,7 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
           })}
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
-          {sq ? `Përpjekje për vendosje: ${attempts} · Mospërputhje: ${mismatches}` : `Placement attempts: ${attempts} · Mismatches: ${mismatches}`}
+          {openBuildMode ? (sq ? `Vendosje: ${completedCount}` : `Pieces placed: ${completedCount}`) : (sq ? `Përpjekje për vendosje: ${attempts} · Mospërputhje: ${mismatches}` : `Placement attempts: ${attempts} · Mismatches: ${mismatches}`)}
         </p>
       </div>
     </div>
