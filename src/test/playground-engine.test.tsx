@@ -9,6 +9,12 @@ function playgroundGame() {
   return { ...game, config: { ...game.config, theme: "bench" } };
 }
 
+function swingGame() {
+  const game = allGames.find((candidate) => candidate.name === "Swing Together");
+  if (!game) throw new Error("no Swing Together catalog game");
+  return { ...game, config: { ...game.config, theme: "swings" } };
+}
+
 afterEach(cleanup);
 
 describe("Bench Buddies playground activity", () => {
@@ -48,5 +54,45 @@ describe("Bench Buddies playground activity", () => {
     expect(metrics).toMatchObject({ completedSuccessfully: true, trials: 0, correctTrials: 0, errors: 0, accuracy: 0 });
     expect(metrics.observations.join(" ")).toMatch(/did not observe a real interaction/i);
     expect(metrics.observations.join(" ")).toMatch(/not scored/i);
+  });
+});
+
+
+describe("Swing Together playground activity", () => {
+  it("uses a dedicated pace, rhythm, pause, and turn-choice routine", () => {
+    const onComplete = vi.fn();
+    const onInteraction = vi.fn();
+    render(<PlaygroundEngine game={swingGame()} onInteraction={onInteraction} onComplete={onComplete} />);
+
+    expect(screen.getByTestId("swing-together-activity")).toBeInTheDocument();
+    expect(screen.queryByTestId("play-choice-option")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("swing-pace-steady"));
+    fireEvent.click(screen.getByTestId("swing-ready"));
+    fireEvent.click(screen.getByTestId("swing-count"));
+    fireEvent.click(screen.getByTestId("swing-pause"));
+    expect(screen.getByText("The swing is paused. You can choose what happens next.")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("swing-continue"));
+    fireEvent.click(screen.getByTestId("swing-stop"));
+    fireEvent.click(screen.getByTestId("swing-swap"));
+    fireEvent.click(screen.getByTestId("swing-finish"));
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    const [score, socialScore, metrics] = onComplete.mock.calls[0];
+    expect(score).toBe(0);
+    expect(socialScore).toBeUndefined();
+    expect(metrics).toMatchObject({ completedSuccessfully: true, trials: 0, correctTrials: 0, errors: 0, accuracy: 0 });
+    expect(metrics.observations.join(" ")).toMatch(/did not measure or observe physical swinging/i);
+    expect(metrics.observations.join(" ")).toMatch(/not scored/i);
+    expect(onInteraction).toHaveBeenCalledTimes(8);
+  });
+
+  it("allows the child to stop without swapping turns or completing the full routine", () => {
+    const onComplete = vi.fn();
+    render(<PlaygroundEngine game={swingGame()} onInteraction={vi.fn()} onComplete={onComplete} />);
+    fireEvent.click(screen.getByTestId("swing-ready"));
+    fireEvent.click(screen.getByTestId("swing-stop"));
+    fireEvent.click(screen.getByTestId("swing-finish-now"));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2].trials).toBe(0);
   });
 });
