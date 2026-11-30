@@ -128,6 +128,38 @@ The engine now presents contextual scenes and destinations that collect accepted
 - **Tracing / tapping:** inspect motor tolerance, switch/dwell/keyboard alternatives, target size, speed, and reduced-motion behavior.
 - **Flexible Thinking / Odd One Out / Pattern Next:** validate every prompt and answer set for ambiguity and more than one defensible solution before adding volume.
 
+## Newly confirmed source findings — catalog and configuration pass
+
+### P1 — Playground activities are static choice flows, not the physical-play mechanics their descriptions imply
+
+**Catalog entries:** Sandy Shapes, Slide Fun, Bench Buddies, Swing Together, See-Saw Balance  
+**Engines:** `sandbox`, `slide`, and `bench`, all rendered by `PlaygroundEngine.tsx`  
+**Source:** `src/data/games.ts`, `src/components/game/GameEngineView.tsx`, `src/components/game/engines/PlaygroundEngine.tsx`
+
+All five entries use one four-scene choice flow. A child selects a suggested idea, can change that selection, and advances through the scenes. The engine reads only the theme key; it does not consume the configured difficulty, support level, learning goal, adult prompt, or success criteria to change the task. For Swing Together and See-Saw Balance, the catalog descriptions claim rhythm coordination or balance with a friend, but the rendered task records choices about those activities rather than performing or measuring those actions. The engine correctly completes as unscored participation and explicitly says it did not verify real-world play, movement, communication, or turn-taking. That evidence disclaimer is sound; the mismatch is between catalog promise and the actual interaction.
+
+**Localization:** the engine has no language-context integration. Its prompts, choices, progress labels, feedback, accessible labels, and spoken instructions are hard-coded in English. The five entries therefore do not follow the app's Albanian language selection.
+
+**Disposition:** treat these five as a focused redesign candidate. Do not simply add animations or claim that the existing choice flow practices physical coordination. Give each activity a mechanic that matches its stated purpose, or revise its catalog description and goal to match the existing reflective-choice activity. Add an EN/SQ rendered test and verify support/adaptation behavior before marking it complete.
+
+### P1 — Localization is not consistently driven by the app language
+
+The source inventory confirms direct language-context handling in only a subset of activity engines. Several engines have hard-coded English child-facing UI and feedback. In particular:
+
+- `PlaygroundEngine` and `SocialEngine` do not read the app language.
+- `CountingEngine` selects Albanian only from `game.config.language` or `game.config.locale`; it does not subscribe to the app language. Unless that config is explicitly set to `sq`, it defaults to English even when the app is in Albanian.
+- Recognition, Magic Toys, Pattern Next, Odd One Out, Face Builder, What's Missing, Sound Memory, Listen, Intraverbal, Sentence Builder, Echoic, Regulation, Flexible Thinking, and Tracing also have no direct language-context integration in their engine source. Their content/config may supply some localized material, but this does not establish complete localization of engine-owned instructions, feedback, and accessible names.
+
+This is a source-level finding, not a claim that every authored content string is untranslated. Rendered EN/SQ review remains required. Localization work should be grouped by engine family and tested with the actual language provider, including spoken prompts and accessible labels.
+
+### P2 — Stale or ignored catalog configuration needs systematic validation
+
+- `SocialEngine` reads the theme and derives the number of scenes from adaptive difficulty/support; its catalog `config.scenarios` value is not consumed. This is currently a misleading/unused configuration field, not evidence that the engine fails to render.
+- `PlaygroundEngine` reads only `config.theme`; the category-level learning/adult/support metadata injected by the catalog enhancer does not alter its task.
+- `CountingEngine` reads `theme`, `max`, and optional `language`/`locale`; it does not read a generic `count` or `items` field. Each counting catalog config must be checked against those actual keys.
+
+Do not mass-rename or remove config fields until the complete active-catalog inventory identifies every consumer and confirms no therapist-authored compatibility dependency.
+
 ## Evidence and design rules for all future work
 
 1. Do not turn all activities into multiple-choice quizzes. Open-ended play, regulation, communication, and pretend play need different success models.
