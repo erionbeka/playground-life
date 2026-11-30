@@ -58,6 +58,7 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
   const [selectedPiece, setSelectedPiece] = useState<string | null>(null);
   const [placed, setPlaced] = useState<Record<number, string>>({});
   const [placementOrder, setPlacementOrder] = useState<number[]>([]);
+  const [selectedPlacedSlot, setSelectedPlacedSlot] = useState<number | null>(null);
   const [attempts, setAttempts] = useState(0);
   const [mismatches, setMismatches] = useState(0);
   const [feedback, setFeedback] = useState<"idle" | "selected" | "placed" | "try-again">("idle");
@@ -82,7 +83,50 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
   };
 
   const handlePlace = (slotIndex: number) => {
-    if (!selectedPiece || completedRef.current || placed[slotIndex] || (!openBuildMode && slotIndex >= template.length)) return;
+    if (completedRef.current || slotIndex < 0 || (!openBuildMode && slotIndex >= template.length)) return;
+
+    if (openBuildMode && placed[slotIndex]) {
+      onInteraction();
+      setSelectedPlacedSlot((current) => current === slotIndex ? null : slotIndex);
+      setSelectedPiece(null);
+      setFeedback("selected-placed");
+      rec.event("building_open_piece_selected", "A placed piece was selected for moving or removal.", {
+        slotIndex,
+        piece: placed[slotIndex],
+        action: selectedPlacedSlot === slotIndex ? "deselected" : "selected",
+      });
+      return;
+    }
+
+    if (openBuildMode && selectedPlacedSlot !== null) {
+      const piece = placed[selectedPlacedSlot];
+      if (!piece) {
+        setSelectedPlacedSlot(null);
+        return;
+      }
+      onInteraction();
+      setPlaced((current) => {
+        const next = { ...current };
+        delete next[selectedPlacedSlot];
+        next[slotIndex] = piece;
+        return next;
+      });
+      setPlacementOrder((current) => [...current.filter((index) => index !== selectedPlacedSlot && index !== slotIndex), slotIndex]);
+      setSelectedPlacedSlot(null);
+      setFeedback("placed");
+      rec.event("building_open_piece_moved", "A placed piece was moved to another board position.", {
+        piece,
+        fromSlotIndex: selectedPlacedSlot,
+        toSlotIndex: slotIndex,
+        fromRow: layout[selectedPlacedSlot].row,
+        fromColumn: layout[selectedPlacedSlot].column,
+        toRow: layout[slotIndex].row,
+        toColumn: layout[slotIndex].column,
+      });
+      return;
+    }
+
+    if (!selectedPiece || placed[slotIndex]) return;
     onInteraction();
     const nextAttempts = attempts + 1;
     setAttempts(nextAttempts);
@@ -167,8 +211,34 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
     rec.event("building_piece_selected", "A building piece was selected from the tray.", { piece });
   };
 
+  const handleRemoveSelectedPiece = () => {
+    if (!openBuildMode || completedRef.current || selectedPlacedSlot === null) return;
+    const slotIndex = selectedPlacedSlot;
+    const piece = placed[slotIndex];
+    if (!piece) {
+      setSelectedPlacedSlot(null);
+      return;
+    }
+    onInteraction();
+    setPlaced((current) => {
+      const next = { ...current };
+      delete next[slotIndex];
+      return next;
+    });
+    setPlacementOrder((current) => current.filter((index) => index !== slotIndex));
+    setSelectedPlacedSlot(null);
+    setFeedback("idle");
+    rec.event("building_open_piece_removed", "A selected piece was removed from the open construction board.", {
+      slotIndex,
+      piece,
+      row: layout[slotIndex].row,
+      column: layout[slotIndex].column,
+    });
+  };
+
   const handleUndoPlacement = () => {
     if (completedRef.current || placementOrder.length === 0) return;
+    if (selectedPlacedSlot !== null) setSelectedPlacedSlot(null);
     onInteraction();
     const slotIndex = placementOrder[placementOrder.length - 1];
     const piece = placed[slotIndex];
@@ -211,7 +281,9 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
               ? (sq ? "Pjesa u zgjodh. Tani zgjidh një vend në tabelë." : "Piece selected. Now choose a spot on the board.")
               : feedback === "placed"
                 ? (sq ? "U vendos! Mund të vazhdosh ndërtimin." : "Placed! Keep building.")
-                : (sq ? "Merre kohën tënde. Mund ta ndryshosh zgjedhjen kur të duash." : "Take your time. You can change your selection whenever you like.")}
+                : feedback === "selected-placed"
+                  ? (sq ? "Pjesa u zgjodh. Zgjidh një vend bosh për ta lëvizur, ose hiqe." : "Piece selected. Choose an empty spot to move it, or remove it.")
+                  : (sq ? "Merre kohën tënde. Mund ta ndryshosh zgjedhjen kur të duash." : "Take your time. You can change your selection whenever you like.")}
         </p>
       </div>
 
@@ -233,9 +305,11 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
                 key={index}
                 type="button"
                 data-testid={slotIndex >= 0 ? `building-slot-${slotIndex}` : undefined}
-                aria-label={sq ? `Vendos në rreshtin ${row + 1}, kolonën ${column + 1}` : `Place at row ${row + 1}, column ${column + 1}`}
-                aria-pressed={Boolean(piece)}
-                disabled={slotIndex < 0 || Boolean(piece) || !selectedPiece || completedRef.current}
+                aria-label={piece && openBuildMode
+                  ? (sq ? `Zgjidh ${pieceLabel(piece)} në rreshtin ${row + 1}, kolonën ${column + 1} për ta lëvizur ose hequr` : `Select placed ${pieceLabel(piece)} at row ${row + 1}, column ${column + 1} to move or remove`)
+                  : (sq ? `Vendos në rreshtin ${row + 1}, kolonën ${column + 1}` : `Place at row ${row + 1}, column ${column + 1}`)}
+                aria-pressed={Boolean(piece) && (selectedPlacedSlot === slotIndex || !openBuildMode)}
+                disabled={slotIndex < 0 || (!openBuildMode && (Boolean(piece) || !selectedPiece)) || (openBuildMode && !piece && !selectedPiece && selectedPlacedSlot === null) || completedRef.current}
                 onClick={() => handlePlace(slotIndex)}
                 className={`flex aspect-square min-h-16 items-center justify-center rounded-2xl border-2 text-3xl transition-colors touch-target ${
                   piece ? "border-emerald-400 bg-emerald-50" : slotIndex >= 0 ? "border-dashed border-primary/50 bg-card hover:bg-primary/5 disabled:opacity-70" : "border-transparent bg-transparent"
@@ -250,6 +324,16 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
             );
           })}
         </div>
+        {openBuildMode && selectedPlacedSlot !== null && !completedRef.current ? (
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={handleRemoveSelectedPiece} className="touch-target rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted">
+              {sq ? "Hiqe pjesën e zgjedhur" : "Remove selected piece"}
+            </button>
+            <button type="button" onClick={() => setSelectedPlacedSlot(null)} className="touch-target rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted">
+              {sq ? "Anulo zgjedhjen" : "Cancel selection"}
+            </button>
+          </div>
+        ) : null}
         {placementOrder.length > 0 && !completedRef.current ? (
           <div className="mt-3 flex justify-center">
             <button
@@ -261,7 +345,7 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
             </button>
           </div>
         ) : null}
-        {openBuildMode ? <p className="mt-3 text-center text-xs text-muted-foreground">{sq ? "Mund ta ndryshosh ndërtimin duke hequr pjesën e fundit. Përfundo vetëm kur të jesh gati." : "You can change your build by undoing the last piece. Finish only when you are ready."}</p> : <p className="mt-3 text-center text-xs text-muted-foreground">{sq ? "Modeli është një udhëzues; terapisti mund të ofrojë ndihmë ose të ndërtojë bashkë me fëmijën." : "The model is a guide; a therapist can offer help or build alongside the child."}</p>}
+        {openBuildMode ? <p className="mt-3 text-center text-xs text-muted-foreground">{sq ? "Zgjidh një pjesë të vendosur për ta lëvizur ose hequr. Mund të zhbësh edhe vendosjen e fundit; përfundo kur të jesh gati." : "Select any placed piece to move or remove it. You can also undo the last placement; finish whenever you are ready."}</p> : <p className="mt-3 text-center text-xs text-muted-foreground">{sq ? "Modeli është një udhëzues; terapisti mund të ofrojë ndihmë ose të ndërtojë bashkë me fëmijën." : "The model is a guide; a therapist can offer help or build alongside the child."}</p>}
         {openBuildMode && completedCount > 0 && !completedRef.current ? <div className="mt-4 flex justify-center"><button type="button" onClick={handleFinishOpenBuild} className="touch-target rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground">{sq ? "Përfundo ndërtimin" : "Finish building"}</button></div> : null}
       </div>
 
