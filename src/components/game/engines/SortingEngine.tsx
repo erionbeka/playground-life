@@ -248,7 +248,7 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
       <p className="mt-2 text-sm text-muted-foreground">{sq ? `${sortedItems.length} sende u vendosën. Mund ta përfundosh ose të kthehesh pas.` : `${sortedItems.length} items placed. You can finish or go back.`}</p>
       <p className="text-sm text-muted-foreground">{selectedPlacedItemIndex !== null ? (sq ? "Zgjidh koleksionin e ri më poshtë." : "Choose a new collection below.") : (sq ? "Mund të përzgjedhësh një send për ta zhvendosur." : "You can select any item to move it to another collection.")}</p>
       <div className="my-3 flex flex-wrap justify-center gap-2">
-        {sortedItems.map((item) => <button key={item.sourceIndex} type="button" data-testid={`sorting-placed-item-${item.sourceIndex}`} aria-pressed={selectedPlacedItemIndex === item.sourceIndex} onClick={() => selectPlacedItem(item.sourceIndex)} className={`touch-target rounded-lg border px-3 py-2 text-2xl ${selectedPlacedItemIndex === item.sourceIndex ? "border-primary bg-primary/15" : "border-border"}`}>{item.emoji}</button>)}
+        {sortedItems.map((item, itemIndex) => <button key={item.sourceIndex} type="button" data-testid={`sorting-placed-item-${item.sourceIndex}`} aria-label={sq ? `Sendi i vendosur ${itemIndex + 1}` : `Placed item ${itemIndex + 1}`} aria-pressed={selectedPlacedItemIndex === item.sourceIndex} onClick={() => selectPlacedItem(item.sourceIndex)} className={`touch-target rounded-lg border px-3 py-2 text-2xl ${selectedPlacedItemIndex === item.sourceIndex ? "border-primary bg-primary/15" : "border-border"}`}>{item.emoji}</button>)}
       </div>
       <div className="my-4 grid grid-cols-2 gap-3 md:grid-cols-3">
         {categories.map((label, categoryIndex) => <div key={label} className="rounded-2xl border border-border bg-card p-4">
@@ -288,7 +288,7 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
       {openSorting && sortedItems.length > 0 && <div className="mb-3">
         <p className="mb-2 text-sm text-muted-foreground">{selectedPlacedItemIndex !== null ? (sq ? "Tani zgjidh një koleksion për ta zhvendosur." : "Choose a collection to move the selected item.") : (sq ? "Përzgjidh një send të vendosur për ta zhvendosur." : "Select a placed item to move it to another collection.")}</p>
         <div className="flex flex-wrap justify-center gap-2">
-          {sortedItems.map((item) => <button key={item.sourceIndex} type="button" data-testid={`sorting-placed-item-${item.sourceIndex}`} aria-pressed={selectedPlacedItemIndex === item.sourceIndex} onClick={() => selectPlacedItem(item.sourceIndex)} className={`touch-target rounded-lg border px-3 py-2 text-2xl ${selectedPlacedItemIndex === item.sourceIndex ? "border-primary bg-primary/15" : "border-border bg-card"}`}>{item.emoji}</button>)}
+          {sortedItems.map((item, itemIndex) => <button key={item.sourceIndex} type="button" data-testid={`sorting-placed-item-${item.sourceIndex}`} aria-label={sq ? `Sendi i vendosur ${itemIndex + 1}` : `Placed item ${itemIndex + 1}`} aria-pressed={selectedPlacedItemIndex === item.sourceIndex} onClick={() => selectPlacedItem(item.sourceIndex)} className={`touch-target rounded-lg border px-3 py-2 text-2xl ${selectedPlacedItemIndex === item.sourceIndex ? "border-primary bg-primary/15" : "border-border bg-card"}`}>{item.emoji}</button>)}
         </div>
       </div>}
       {openSorting && <div className="mb-3 flex flex-wrap justify-center gap-2">
