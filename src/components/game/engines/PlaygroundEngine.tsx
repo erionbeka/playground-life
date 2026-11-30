@@ -9,6 +9,7 @@ import type { GameCompletionMetrics } from "../gameCompletion";
 import SandyShapesActivity from "./SandyShapesActivity";
 import SlideFunActivity from "./SlideFunActivity";
 import BenchBuddiesActivity from "./BenchBuddiesActivity";
+import SwingTogetherActivity from "./SwingTogetherActivity";
 
 interface Props {
   game: GameConfig;
@@ -141,6 +142,9 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
   }
   if (game.engine === "bench") {
     return <BenchBuddiesActivity game={game} onInteraction={onInteraction} onComplete={onComplete} />;
+  }
+  if (themeKey === "swings") {
+    return <SwingTogetherActivity game={game} onInteraction={onInteraction} onComplete={onComplete} />;
   }
 
   return (
