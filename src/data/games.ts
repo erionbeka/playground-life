@@ -6,6 +6,7 @@ export type GameCategory =
   | "sequences"
   | "sorting"
   | "tapping"
+  | "action-imitation"
   | "social"
   | "building"
   | "colors-shapes"
@@ -969,21 +970,19 @@ function makeGames(): GameConfig[] {
       name: "Action Words: Move & Copy",
       emoji: "🤸",
       category: "motor",
-      engine: "tapping",
-      description: "Tap the action words, then copy the actions in real life",
-      skills: ["action words", "motor imitation", "gross motor"],
+      engine: "action-imitation",
+      description: "Choose a simple movement, watch a model, and decide how to join in",
+      skills: ["action words", "modeled movement play", "shared participation"],
       difficulty: "easy",
       estimatedMinutes: 4,
       supportsShared: true,
       supportsMultiplayer: false,
       config: {
-        theme: "move and copy",
-        speed: "slow",
-        targets: 6,
-        learningGoal: "Recognize action words and copy the action with your body.",
-        adultPrompt: "Stand up together. Say each action word, do the action, and invite the child to copy: jump, clap, arms up, stomp, spin, sit down.",
-        autismSupports: ["one action at a time", "adult model", "movement break", "slow pace"],
-        successCriteria: ["Selects action words", "Copies at least one action with an adult model"],
+        actions: ["wave", "clap", "reach", "tap-knees", "shoulders", "open-close"],
+        learningGoal: "Offer a child-chosen movement to explore after a visual and caregiver model.",
+        adultPrompt: "Choose one movement the child accepts. Model it once, offer the seated alternative, then wait. Accept watching, a gesture, a partial attempt, refusal, or a break. Never guide the child's body or insist on copying.",
+        autismSupports: ["one action at a time", "caregiver model", "seated alternatives", "child choice and opt-out", "no time limit"],
+        successCriteria: ["Chooses an action to explore or watch", "Can request another model, help, a different action, or finish"],
       },
     },
     {
