@@ -48,7 +48,7 @@
 
 ## Batch 2 — vertical-slice pilots
 
-The first pilot targets are Building, Counting, Sorting, and Social Story. Building has a spatial-placement slice plus three authored open-construction scenes (garden, city, ocean); Counting has a three-scene picnic-preparation loop with EN/SQ copy, authored plural labels, child-reversible target quantities, and per-scene participation evidence; Sorting has contextual destinations and collection state; Social Story now reveals authored consequences for every selected branch without right/wrong gating. Sorting and deeper story branching still need further runtime/accessibility review. Confirm this choice against the completed config audit before implementation. Each pilot must include:
+The first pilot targets are Building, Counting, Sorting, and Social Story. Building has a spatial-placement slice plus three authored open-construction scenes (garden, city, ocean); Counting has a three-scene picnic-preparation loop with EN/SQ copy, authored plural labels, child-reversible target quantities, and per-scene participation evidence; Sorting has contextual destinations and collection state, plus an open-ended playroom collection with child-directed placement, undo, review, and participation-only completion; Social Story now reveals authored consequences for every selected branch without right/wrong gating. Sorting and deeper story branching still need further runtime/accessibility review. Confirm this choice against the completed config audit before implementation. Each pilot must include:
 - an improved play loop with meaningful world-state changes;
 - original, varied content and clear child-facing instructions;
 - adaptive challenge/support that changes the task;
