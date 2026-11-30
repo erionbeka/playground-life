@@ -40,7 +40,7 @@ The following is a static source inventory of the 28 engine component files (inc
 | Listen | Yes | Yes | No | Audit instruction replay, listening burden, and visual/gesture access |
 | Magic Toys | Yes | Yes | No | Open-ended toy play; preserve exploration and avoid turning it into a scored quiz |
 | Matching | Yes | Yes | No | Multiple variants; audit variant-specific rules, visual clarity, and authored content |
-| Memory | Yes | Yes | No | Audit timing, preview/replay supports, and whether challenge adapts without pressure |
+| Memory | Yes | Yes | Yes | EN/SQ instructions, support/stage labels, common item labels, feedback, and accessible choice names are localized; custom authored labels still require content-level translation review |
 | Odd One Out | Yes | Yes | No | Reasoning task; multiple defensible answers/content ambiguity need review |
 | Pattern Next | Yes | Yes | No | Audit whether patterns are unambiguous and difficulty changes task complexity |
 | Playground | No | Yes | No | Exploratory multi-step play; no adaptive config may be appropriate, not automatically a defect |
@@ -63,7 +63,7 @@ The following is a static source inventory of the 28 engine component files (inc
 - Only a small subset of engine components directly handles EN/SQ language. GamePlayer localizes catalog configuration, but that does not automatically translate hard-coded instructions, feedback, accessibility labels, or dynamic content inside an engine.
 - Adaptive config is absent from Playground and Social Story. Playground is exploratory and may intentionally remain non-adaptive; Social Story needs a deliberate support model rather than automatic difficulty.
 - The app provides shared AAC/input infrastructure at the GamePlayer level. That does not prove each engine's controls are usable through touch, keyboard, switch scanning, dwell, AAC, or caregiver co-play. Those paths need engine-by-engine interaction tests.
-- The persistent AAC bar now renders its sentence strip in Albanian as well as English, matching the localized word buttons and speech output; a GamePlayer regression test covers the Albanian sentence strip. This is a focused localization fix, not evidence that all engine-specific AAC or switch/dwell paths are fully validated.
+- The persistent AAC bar now renders its sentence strip in Albanian as well as English, matching the localized word buttons and speech output; a GamePlayer regression test covers the Albanian sentence strip. Sequence and Memory now localize their core child-facing instructions, feedback, common labels, and support details, with rendered regression tests. These are focused fixes, not evidence that all engine-specific AAC or switch/dwell paths or all therapist-authored content are fully validated.
 
 ### Catalog metadata integrity
 
