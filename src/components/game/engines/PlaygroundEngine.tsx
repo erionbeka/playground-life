@@ -8,6 +8,7 @@ import { withTrace } from "../gameCompletion";
 import type { GameCompletionMetrics } from "../gameCompletion";
 import SandyShapesActivity from "./SandyShapesActivity";
 import SlideFunActivity from "./SlideFunActivity";
+import BenchBuddiesActivity from "./BenchBuddiesActivity";
 
 interface Props {
   game: GameConfig;
@@ -137,6 +138,9 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
   }
   if (game.engine === "slide") {
     return <SlideFunActivity game={game} onInteraction={onInteraction} onComplete={onComplete} />;
+  }
+  if (game.engine === "bench") {
+    return <BenchBuddiesActivity game={game} onInteraction={onInteraction} onComplete={onComplete} />;
   }
 
   return (
