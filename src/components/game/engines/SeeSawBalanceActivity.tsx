@@ -245,7 +245,7 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
             <rect x="278" y="105" width="24" height="14" rx="5" fill="#0d9488" />
             {childPosition !== null ? (
               <g>
-                <circle cx={childPosition} cy="96" r="15" fill="#2563eb" />
+                <circle cx={childPosition} cy="96" r={childWeight === 1 ? 13 : 18} fill="#2563eb" />
                 <text x={childPosition} y="102" textAnchor="middle" fontSize="17">🧒</text>
               </g>
             ) : null}
@@ -293,8 +293,8 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
               <h3 className="text-center text-sm font-bold">{copy.friendPrompt}</h3>
               <p className="mt-1 text-center text-xs text-muted-foreground">{copy.friendIdea}</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <button type="button" data-testid="seesaw-friend-accept" onClick={acceptFriendIdea} className="touch-target rounded-xl bg-primary p-3 text-sm font-bold text-primary-foreground">{copy.tryIdea}</button>
-                <button type="button" data-testid="seesaw-friend-decline" onClick={() => { setFriendSuggestion(false); act("seesaw_friend_idea_declined", "The child chose to keep the current arrangement."); }} className="touch-target rounded-xl border border-border p-3 text-sm font-semibold">{copy.keepIdea}</button>
+                <button type="button" data-testid="seesaw-friend-accept" disabled={suggestedFriendDistance === friendDistance} onClick={acceptFriendIdea} className="touch-target rounded-xl bg-primary p-3 text-sm font-bold text-primary-foreground disabled:opacity-40">{copy.tryIdea}</button>
+                <button type="button" data-testid="seesaw-friend-decline" onClick={() => { act("seesaw_friend_idea_declined", "The child chose to keep the current arrangement."); }} className="touch-target rounded-xl border border-border p-3 text-sm font-semibold">{copy.keepIdea}</button>
               </div>
               {friendMoved ? <p className="mt-2 text-center text-xs text-muted-foreground">{copy.friendMoved}</p> : null}
             </div>
