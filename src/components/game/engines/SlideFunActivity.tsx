@@ -111,10 +111,10 @@ export default function SlideFunActivity({ game, onInteraction, onComplete }: Pr
 
   const finish = (invitedFriend = false) => {
     if (completedRef.current) return;
-    completedRef.current = true;
     if (invitedFriend) {
       act("slide_friend_invited", "The child chose to invite the modeled friend to take the next turn.");
     }
+    completedRef.current = true;
     rec.event("slide_play_finished", copy.activityFinished, {
       phase,
       climbSteps,
