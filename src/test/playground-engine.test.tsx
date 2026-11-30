@@ -156,6 +156,21 @@ describe("See-Saw Balance interactive activity", () => {
     expect(onComplete.mock.calls[0][2].trials).toBe(0);
   });
 
+  it("resets the arrangement and lets the child undo that reset", () => {
+    const onComplete = vi.fn();
+    render(<PlaygroundEngine game={seesawGame()} onInteraction={vi.fn()} onComplete={onComplete} />);
+
+    fireEvent.click(screen.getByTestId("seesaw-place-far"));
+    expect(screen.getByTestId("seesaw-balance-status")).toHaveTextContent("Your side is lower.");
+    fireEvent.click(screen.getByTestId("seesaw-reset"));
+    expect(screen.getByTestId("seesaw-balance-status")).toHaveTextContent("Place your character to start exploring.");
+    fireEvent.click(screen.getByTestId("seesaw-undo"));
+    expect(screen.getByTestId("seesaw-balance-status")).toHaveTextContent("Your side is lower.");
+
+    fireEvent.click(screen.getByTestId("seesaw-finish"));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
   it("can finish before placing a character without inventing a performance result", () => {
     const onComplete = vi.fn();
     render(<PlaygroundEngine game={seesawGame()} onInteraction={vi.fn()} onComplete={onComplete} />);
