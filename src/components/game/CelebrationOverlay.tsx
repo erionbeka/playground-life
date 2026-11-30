@@ -90,7 +90,9 @@ export default function CelebrationOverlay({ childName, childAvatar, message, th
         <div className="mt-6 rounded-2xl border border-white/12 bg-white/6 p-4 text-left">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/55">{lang === "sq" ? "Pse ka rëndësi" : "Why this matters"}</p>
           <p className="mt-2 text-sm text-white/75">
-            {lang === "sq" ? "Çdo aktivitet i përfunduar e ndihmon terapistin dhe familjen të shohin cilat aftësi po forcohen dhe kur është koha për sfidën e radhës." : "Each finished activity helps the therapist and family see which skills are getting stronger and when it is time to move up to the next challenge."}
+            {lang === "sq"
+              ? "Ky aktivitet regjistron atë që provove dhe mbështetjen që u përdor. Ti dhe terapisti mund ta shikoni së bashku."
+              : "This activity records what you tried and the support that was offered. You and your therapist can look at it together."}
           </p>
         </div>
 
