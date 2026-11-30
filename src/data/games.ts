@@ -99,13 +99,7 @@ const categoryMeta: Record<GameCategory, { label: string; emoji: string; color: 
   "daily-living": { label: "Daily Living", emoji: "🏠", color: "lavender" },
 };
 
-export { categoryMeta };function ageRangeFor(game: GameConfig) {
-  if (game.difficulty === "easy") return { min: 0, max: 4 };
-  if (game.difficulty === "medium") return { min: 3, max: 6 };
-  return { min: 5, max: 8 };
-}
-
-const categoryLearningTargets: Record<GameCategory, { goal: string; prompt: string; supports: string[]; success: string[] }> = {
+export { categoryMeta };const categoryLearningTargets: Record<GameCategory, { goal: string; prompt: string; supports: string[]; success: string[] }> = {
   playground: {
     goal: "Practice shared play, imitation, turn-taking, and safe body movement through predictable play routines.",
     prompt: "Model the action first, use a short phrase, then wait quietly for the child to copy or choose.",
@@ -200,7 +194,6 @@ const categoryLearningTargets: Record<GameCategory, { goal: string; prompt: stri
 
 function enhanceGameForAutisticLearners(game: GameConfig): GameConfig {
   const target = categoryLearningTargets[game.category];
-  const ageRange = ageRangeFor(game);
   const configOverride = game.config || {};
   const learningGoal =
     typeof configOverride.learningGoal === "string" ? configOverride.learningGoal : target.goal;
@@ -214,7 +207,6 @@ function enhanceGameForAutisticLearners(game: GameConfig): GameConfig {
     : target.success;
   return {
     ...game,
-    ageRange,
     contentVersion: game.contentVersion || DEFAULT_CONTENT_VERSION,
     learningGoal,
     adultPrompt,
@@ -223,13 +215,10 @@ function enhanceGameForAutisticLearners(game: GameConfig): GameConfig {
     estimatedMinutes: Math.min(game.estimatedMinutes, game.difficulty === "easy" ? 4 : game.difficulty === "medium" ? 5 : 6),
     config: {
       ...game.config,
-      ageRange,
       learningGoal,
       adultPrompt,
       autismSupports,
       successCriteria,
-      developmentalStage: game.difficulty === "easy" ? "early learner" : game.difficulty === "medium" ? "developing learner" : "school readiness",
-      responseModes: ["tap", "point", "gesture", "spoken word", "AAC"],
     },
   };
 }

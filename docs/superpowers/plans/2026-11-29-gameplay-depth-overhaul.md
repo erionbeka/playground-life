@@ -22,6 +22,7 @@
 - [ ] Generate an exact active catalog inventory from runtime `allGames`, including archive state, engine, config keys, and duplicate objectives.
 - [ ] Validate every active config against the actual engine schema and rendered task.
 - [ ] Review all child-facing EN/SQ copy, including dynamic and therapist-authored content.
+- [x] Remove age bands, developmental-stage labels, and universal response-mode claims inferred solely from difficulty; preserve only explicitly authored metadata.
 - [ ] Exercise touch, keyboard, switch, dwell, AAC, and caregiver paths for each engine.
 - [ ] Verify trace quality and persistence for every engine, not just the shared serialization boundary.
 - [ ] Check calm mode, reduced motion, sound, pause/exit, and timer behavior in rendered activities.

@@ -28,10 +28,10 @@ The following is a static source inventory of the 28 engine component files (inc
 
 | Engine component | Adaptive config | Recorder + metrics | Direct language handling | Source-level note |
 |---|---:|---:|---:|---|
-| Building | Yes | **No** | Yes | Ordered piece selection; no spatial scene assembly or structured piece trace |
+| Building | Yes | Yes | Yes | Spatial piece placement with undo and trace; current goals remain model-led rather than fully open-ended |
 | Choice Request | Yes | Yes | Yes | Strong modality/request foundation; preserve and deepen real-world scenarios |
 | Comment | Yes | Yes | Yes | Preserve open-ended comments and “no thank you” options; audit content variety |
-| Counting | Yes | Yes | **No** | Single static count; child-facing interface copy needs EN/SQ review |
+| Counting | Yes | Yes | Yes | Three picnic-preparation scenes with object placement; participation trace is deliberately unscored |
 | Echoic | Yes | Yes | No | Imitation activity; audit sound choices, opt-out, and non-vocal participation boundaries |
 | Face Builder | Yes | Yes | No | Inspect whether facial-part matching is framed as play rather than normative appearance |
 | Flexible Thinking | Yes | Yes | No | Archived content concerns exist; inspect each active prompt/answer pairing before expanding |
@@ -50,8 +50,8 @@ The following is a static source inventory of the 28 engine component files (inc
 | Sequence | Yes | Yes | No | Current repeat-the-sequence loop; inspect real-world sequence validity and support choices |
 | Situation Feelings | Yes | Yes | Yes | Audit emotion examples for context and avoid inferring internal state from a picture |
 | Social | Yes | Yes | No | Unscored exploratory choices are directionally sound; story copy and consequences need depth |
-| Social Story | No | Yes (added in PR #61) | Yes | Recorder added; still binary accepted/not-accepted choices, not a branching consequence-led story |
-| Sorting | Yes | Yes | No | Category choice advances item but does not give it a meaningful destination or alter a scene |
+| Social Story | No | Yes | Yes | Every authored choice reveals a consequence and records the selected branch; story is still a short linear sequence, not an interconnected graph |
+| Sorting | Yes | Yes | Yes | Contextual destinations collect accepted items and alter the scene; categorization is still the core mechanic |
 | Sound Memory | Yes | Yes | No | Audit volume, replay control, sound sensitivity, and visual equivalents |
 | Tapping | Yes | Yes | No | Audit target motion, speed adaptation, motor access, and avoidance of reaction-pressure |
 | Tracing | Yes | Yes | No | Audit path tolerances, pointer/switch alternatives, and whether accuracy is over-weighted |
@@ -59,10 +59,14 @@ The following is a static source inventory of the 28 engine component files (inc
 
 ### What this inventory does and does not say
 
-- 26 of the 27 actual activity engine components have source-level recorder/metrics integration. Building is the confirmed gap; the unsupported-engine state is not an activity and intentionally has no recorder.
+- All 27 actual activity engine components now have source-level recorder/metrics integration. This does not certify evidence quality; the unsupported-engine state is not an activity and intentionally has no recorder.
 - Only a small subset of engine components directly handles EN/SQ language. GamePlayer localizes catalog configuration, but that does not automatically translate hard-coded instructions, feedback, accessibility labels, or dynamic content inside an engine.
 - Adaptive config is absent from Playground and Social Story. Playground is exploratory and may intentionally remain non-adaptive; Social Story needs a deliberate support model rather than automatic difficulty.
 - The app provides shared AAC/input infrastructure at the GamePlayer level. That does not prove each engine's controls are usable through touch, keyboard, switch scanning, dwell, AAC, or caregiver co-play. Those paths need engine-by-engine interaction tests.
+
+### Catalog metadata integrity
+
+The catalog previously inferred age bands directly from difficulty ("easy" became ages 0–4, "medium" 3–6, and "hard" 5–8), and injected a universal list of response modes plus developmental-stage labels into every game. Difficulty is not an age-suitability assessment, and a shared GamePlayer input layer does not prove that every engine supports every listed response mode. The enhancer now preserves only explicitly authored metadata and does not invent these claims. Age suitability and per-engine access modes remain to be documented from actual content and interaction testing.
 
 ## Confirmed priority findings
 
@@ -74,41 +78,37 @@ The typed registry covers all declared engine keys. The runtime previously fell 
 
 **Remaining:** confirm the old GenericEngine component has no remaining imports before deleting the orphan file. No diagnostic telemetry service was found during this pass, so the UI exposes the engine key without inventing a new analytics pipeline.
 
-### P1 — Building needs spatial construction and honest evidence
+### P1 — Building needs more open-ended construction
 
 **Source:** `BuildingEngine.tsx`
 
-The child selects the next expected piece from a tray and fills sequential slots. The blueprint and tray provide a useful model-matching activity, but the scene is not spatially assembled. Mistakes are counted locally and reduce score; there is no recorder or structured completion metrics.
+The child places pieces into a responsive spatial board; the latest slice adds undo and records placement/undo events. Completion metrics and trace now reach the shared GamePlayer boundary. The current activity remains largely model-led with authored target positions rather than fully open-ended construction.
 
-**Required direction:** build an actual scene board with spatial placement, optional ghost/blueprint support, meaningful scene changes, deterministic placement rules, accessible alternate placement controls, and a piece-by-piece trace. Keep multiple valid construction routes where the objective allows them. Do not equate a placement error with poor ability or character.
+**Remaining direction:** allow free construction alongside optional goal cards, preserve undo until the child chooses to finish, and test alternate placement controls. Keep the trace descriptive and do not equate a placement error with poor ability or character.
 
-### P1 — Social Story needs real branches and non-mastery evidence
+### P1 — Social Story needs deeper interconnected branches
 
-**Source:** `SocialStoryEngine.tsx` (current PR #61 branch)
+**Source:** `SocialStoryEngine.tsx`
 
-PR #61 adds session recording, structured metrics, Albanian alternatives, and feedback that does not require speech. That improves the evidence path, but does not complete the activity redesign:
-- PR #61's next slice replaces accepted/rejected gating with authored choice consequences. Every selected option advances to a visible "What happens next" panel; the branch records the selected response and consequence without correctness or safety scoring.
-- The first three scenarios now include distinct consequences for asking, pointing, choosing another activity, waiting, cheering, showing a card, requesting more time, throwing, pushing, or grabbing.
-- The story remains a short, linear sequence of situations with choice-specific consequences, not a fully interconnected narrative graph. Richer multi-scene branching and caregiver co-play remain future work.
-- The recorder describes the selected branch and scene navigation only. It must not be interpreted as a measure of social competence, compliance, or real-world behavior.
+PR #61 now reveals an authored consequence for every selected choice, advances without right/wrong gating, and records the selected branch without social-ability scoring. Choices include communication, waiting, choosing another activity, asking for help/time, and other realistic responses.
 
-**Required direction:** use authored response classes (for example, boundary, request, wait, help, opt out, unsafe) and branching consequences. Allow more than one safe/valid path. Keep the evidence descriptive: selected action, branch followed, supports offered, and whether the child chose to continue. Do not report social mastery from story choices.
+**Remaining direction:** deepen the narrative into connected multi-scene branches, add caregiver co-play where useful, and make consequences open to child/adult discussion rather than presenting every authored outcome as inevitable. Keep evidence descriptive; do not report social mastery from story choices.
 
-### P1 — Counting needs purposeful multi-beat scenes
+### P1 — Counting needs richer object-based quantity play
 
 **Source:** `CountingEngine.tsx`
 
-The engine now runs a three-scene picnic-preparation loop: count the items needed for each step, then see the picnic progress. It supports EN/SQ child-facing copy, replayable audio instructions, support-level quantity ranges, and records each scene's selected quantity, retries, and prompt request. It remains a structured quantity-choice activity, not a free-form one-to-one counting assessment; interpret its trace as in-game choices only.
+The engine now runs three picnic-preparation scenes with one-at-a-time object placement, undo, explicit continuation, EN/SQ copy, replayable audio instructions, and support-level quantity ranges. Its trace records additions, removals, scene continuation, and completion. It is a guided quantity activity, not a validated assessment of independent real-world counting; interpret the trace as in-game participation only.
 
-**Required direction:** Continue deepening the picnic scenes so accepted quantities visibly change the basket/table contents, add one-to-one object selection where appropriate, and verify AAC/switch/dwell/caregiver access in runtime. Keep evidence limited to in-game choices and retries.
+**Remaining direction:** improve item naming/plurals, keep undo available until the child explicitly continues, and verify AAC/switch/dwell/caregiver access in runtime.
 
-### P1 — Sorting needs destinations and consequences
+### P1 — Sorting needs flexible purposeful play
 
 **Source:** `SortingEngine.tsx`
 
-The engine records item/category/correctness/retry evidence. The current interaction is still one emoji item and a category choice; accepted items do not visibly move to a destination or reorganize a meaningful scene. Direct EN/SQ interface handling is absent.
+The engine now presents contextual scenes and destinations that collect accepted items, with EN/SQ copy and trace events for item, destination, correctness, and delivery. Categorization remains a correct-category task; the trace describes in-game classification only.
 
-**Required direction:** use real destinations and purposeful scenes (tidy a playroom, prepare a picnic, park clean-up). Keep category distinctions unambiguous, allow calm correction, and localize item labels, category names, instructions, and feedback.
+**Remaining direction:** broaden to more flexible, purposeful sorting where the context supports multiple destinations, and verify AAC/switch/dwell/caregiver access in runtime.
 
 ### Keep / protect — Matching and Choice Request
 

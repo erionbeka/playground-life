@@ -132,6 +132,15 @@ describe("built-in game catalog quality", () => {
     }
   });
 
+  it("does not infer age suitability or response-mode availability from difficulty", () => {
+    for (const game of activeGames) {
+      expect(game.ageRange, game.id).toBeUndefined();
+      expect(game.config, game.id).not.toHaveProperty("ageRange");
+      expect(game.config, game.id).not.toHaveProperty("developmentalStage");
+      expect(game.config, game.id).not.toHaveProperty("responseModes");
+    }
+  });
+
   it("keeps the action imitation activity active to preserve motor-learning coverage", () => {
     expect(allGames.find((game) => game.id === "game-239")?.name).toBe("Action Words: Move & Copy");
     expect(allGames.find((game) => game.id === "game-239")?.archived).not.toBe(true);
