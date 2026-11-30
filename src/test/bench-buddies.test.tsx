@@ -73,7 +73,7 @@ describe("Bench Buddies cooperative-play rehearsal", () => {
 
   it("uses Albanian child-facing labels and accessible controls", () => {
     renderBench("sq");
-    expect(screen.getByText("Shokë në stol")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Shokë në stol" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ftoje shokun të luani" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Rrini qetë bashkë" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dua pak hapësirë" })).toBeInTheDocument();
