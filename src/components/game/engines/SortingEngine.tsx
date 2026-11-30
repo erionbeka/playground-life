@@ -16,6 +16,7 @@ interface Props {
 interface SortItem {
   emoji: string;
   categoryIndex: number;
+  sourceIndex: number;
 }
 
 const CATEGORY_TRANSLATIONS: Record<string, string> = {
@@ -39,9 +40,9 @@ function createItems(normalizedCategories: string[], perCategory: number, author
     normalizedCategories.flatMap((category, categoryIndex) => {
       const authored = authoredMap[category] || [];
       const source = authored.length > 0 ? authored : SORT_ITEM_MAP[category] || ["⭐", "🎈", "🧩", "🎨"];
-      return source.slice(0, perCategory).map((emoji) => ({ emoji, categoryIndex }));
+      return source.slice(0, perCategory).map((emoji) => ({ emoji, categoryIndex, sourceIndex: -1 }));
     })
-  );
+  ).map((item, sourceIndex) => ({ ...item, sourceIndex }));
 }
 
 function sceneFor(categories: string[], sq: boolean) {
@@ -97,6 +98,7 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
   const itemsPerCategory = personalized && supportLevel === "high" ? 2 : 4;
   const [items, setItems] = useState<SortItem[]>(() => createItems(normalized, itemsPerCategory, authoredMap));
   const [sortedItems, setSortedItems] = useState<SortItem[]>([]);
+  const [selectedPlacedItemIndex, setSelectedPlacedItemIndex] = useState<number | null>(null);
   const [index, setIndex] = useState(0);
   const [errors, setErrors] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -107,6 +109,7 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
     const nextItems = createItems(normalized, itemsPerCategory, authoredMap);
     setItems(nextItems);
     setSortedItems([]);
+    setSelectedPlacedItemIndex(null);
     rec.event("replay_sorting_board_initialized", "Sorting destinations initialized.", {
       categories,
       items: nextItems.map((item) => ({ emoji: item.emoji, categoryIndex: item.categoryIndex })),
@@ -152,11 +155,28 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
     onInteraction();
 
     if (openSorting) {
+      if (selectedPlacedItemIndex !== null) {
+        const selectedItem = sortedItems.find((item) => item.sourceIndex === selectedPlacedItemIndex);
+        if (!selectedItem) {
+          setSelectedPlacedItemIndex(null);
+          return;
+        }
+        const fromDestination = selectedItem.categoryIndex;
+        setSortedItems((previous) => previous.map((item) => item.sourceIndex === selectedPlacedItemIndex ? { ...item, categoryIndex: choice } : item));
+        setSelectedPlacedItemIndex(null);
+        rec.event("sorting_open_item_moved", "The child moved a previously placed item to another self-selected collection.", {
+          itemIndex: selectedItem.sourceIndex, emoji: selectedItem.emoji,
+          fromDestinationIndex: fromDestination, fromDestination: categoryLabels[fromDestination],
+          toDestinationIndex: choice, toDestination: categoryLabels[choice],
+        });
+        setFeedback(sq ? "U ndryshua vendi i sendit." : "Item moved to its new collection.");
+        return;
+      }
       const placedItem = { ...current, categoryIndex: choice };
       const nextSorted = [...sortedItems, placedItem];
       setSortedItems(nextSorted);
-      rec.event("sorting_open_item_placed", "The child placed an item in a self-selected collection.", { itemIndex: index, emoji: current.emoji, destinationIndex: choice, destination: categoryLabels[choice], placementCount: nextSorted.length });
-      setFeedback(sq ? "U vendos! Mund ta ndryshosh nëse dëshiron." : "Placed! You can change it if you like.");
+      rec.event("sorting_open_item_placed", "The child placed an item in a self-selected collection.", { itemIndex: current.sourceIndex, emoji: current.emoji, destinationIndex: choice, destination: categoryLabels[choice], placementCount: nextSorted.length });
+      setFeedback(sq ? "U vendos! Mund ta ndryshosh nëse dëshiron." : "Placed! Select it later to move it if you change your mind.");
       setIndex((previous) => previous + 1);
       return;
     }
@@ -213,14 +233,26 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
     setIndex(nextIndex);
   };
 
+  const selectPlacedItem = (sourceIndex: number) => {
+    if (!openSorting || completedRef.current) return;
+    const next = selectedPlacedItemIndex === sourceIndex ? null : sourceIndex;
+    setSelectedPlacedItemIndex(next);
+    setFeedback(next === null ? (sq ? "Përzgjedhja u anulua." : "Item selection cleared.") : (sq ? "Zgjidhe koleksionin ku dëshiron ta zhvendosësh." : "Choose a collection below to move this item."));
+    rec.event("sorting_open_item_selected", "A previously placed item was selected for moving.", { itemIndex: sourceIndex, action: next === null ? "deselected" : "selected" });
+  };
+
   if (!current) {
     if (!openSorting) return null;
     return <div className="mx-auto max-w-3xl text-center" data-testid="sorting-open-finished-state">
       <h2 className="text-2xl font-extrabold text-foreground">{sq ? "Koleksionet e tua janë gati" : "Your collections are ready"}</h2>
       <p className="mt-2 text-sm text-muted-foreground">{sq ? `${sortedItems.length} sende u vendosën. Mund ta përfundosh ose të kthehesh pas.` : `${sortedItems.length} items placed. You can finish or go back.`}</p>
+      <p className="text-sm text-muted-foreground">{selectedPlacedItemIndex !== null ? (sq ? "Zgjidh koleksionin e ri më poshtë." : "Choose a new collection below.") : (sq ? "Mund të përzgjedhësh një send për ta zhvendosur." : "You can select any item to move it to another collection.")}</p>
+      <div className="my-3 flex flex-wrap justify-center gap-2">
+        {sortedItems.map((item) => <button key={item.sourceIndex} type="button" data-testid={`sorting-placed-item-${item.sourceIndex}`} aria-pressed={selectedPlacedItemIndex === item.sourceIndex} onClick={() => selectPlacedItem(item.sourceIndex)} className={`touch-target rounded-lg border px-3 py-2 text-2xl ${selectedPlacedItemIndex === item.sourceIndex ? "border-primary bg-primary/15" : "border-border"}`}>{item.emoji}</button>)}
+      </div>
       <div className="my-4 grid grid-cols-2 gap-3 md:grid-cols-3">
         {categories.map((label, categoryIndex) => <div key={label} className="rounded-2xl border border-border bg-card p-4">
-          <p className="font-bold">{categoryLabels[categoryIndex]}</p>
+          <button type="button" data-testid={`sorting-finished-category-${categoryIndex}`} onClick={() => handleChoice(categoryIndex)} className="rounded-lg px-2 py-2 font-bold hover:bg-primary/10">{categoryLabels[categoryIndex]}</button>
           <div className="mt-2 flex min-h-12 flex-wrap items-center justify-center gap-1" data-testid={`sorting-finished-destination-${categoryIndex}`}>
             {sortedItems.filter((item) => item.categoryIndex === categoryIndex).map((item, itemIndex) => <span key={`${item.emoji}-${itemIndex}`} aria-hidden="true" className="text-2xl">{item.emoji}</span>)}
           </div>
@@ -253,6 +285,12 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
         </p>
       </div>
 
+      {openSorting && sortedItems.length > 0 && <div className="mb-3">
+        <p className="mb-2 text-sm text-muted-foreground">{selectedPlacedItemIndex !== null ? (sq ? "Tani zgjidh një koleksion për ta zhvendosur." : "Choose a collection to move the selected item.") : (sq ? "Përzgjidh një send të vendosur për ta zhvendosur." : "Select a placed item to move it to another collection.")}</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          {sortedItems.map((item) => <button key={item.sourceIndex} type="button" data-testid={`sorting-placed-item-${item.sourceIndex}`} aria-pressed={selectedPlacedItemIndex === item.sourceIndex} onClick={() => selectPlacedItem(item.sourceIndex)} className={`touch-target rounded-lg border px-3 py-2 text-2xl ${selectedPlacedItemIndex === item.sourceIndex ? "border-primary bg-primary/15" : "border-border bg-card"}`}>{item.emoji}</button>)}
+        </div>
+      </div>}
       {openSorting && <div className="mb-3 flex flex-wrap justify-center gap-2">
         <button type="button" onClick={undoOpenPlacement} disabled={sortedItems.length===0} className="touch-target rounded-xl border-2 border-border bg-card px-4 py-3 font-semibold disabled:opacity-40">{sq ? "Hiq vendosjen e fundit" : "Undo last placement"}</button>
         <button type="button" onClick={finishOpenSorting} className="touch-target rounded-xl bg-primary px-4 py-3 font-bold text-primary-foreground">{sq ? "Përfundo koleksionet" : "Finish collections"}</button>
