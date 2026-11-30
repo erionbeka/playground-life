@@ -133,8 +133,8 @@ export default function SwingTogetherActivity({ game, onInteraction, onComplete 
         <div className="relative h-28 w-48" aria-hidden="true">
           <div className="absolute left-5 right-5 top-2 h-2 rounded-full bg-muted-foreground" />
           <motion.div
-            className="absolute left-1/2 top-4 h-20 w-24 -translate-x-1/2"
-            style={{ transformOrigin: "50% 0%" }}
+            className="absolute top-4 h-20 w-24"
+            style={{ left: "calc(50% - 48px)", transformOrigin: "50% 0%" }}
             initial={{ rotate: 0 }}
             animate={{ rotate: !calmMode && phase === "rhythm" && !paused && pace !== "still" ? [-7, 7, -7, 0] : 0 }}
             transition={{ duration: pace === "steady" ? 1.2 : 2.4, ease: "easeInOut", repeat: Infinity }}
