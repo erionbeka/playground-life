@@ -264,10 +264,25 @@ async function runDesktop(page) {
 
   await seedNeedsReviewAttempt(page);
   await page.reload({ waitUntil: "domcontentloaded" });
-  const sessionsTab = page.getByRole("button", { name: /Sessions/i });
+  // Scope the tab to the dashboard's primary navigation so a similarly
+  // labelled control elsewhere cannot absorb the click.
+  const dashboardNavigation = page.locator("nav").filter({
+    has: page.getByRole("button", { name: /Children|Fëmijët/i }),
+  });
+  const sessionsTab = dashboardNavigation.getByRole("button", { name: /^(Sessions|Seancat)$/i });
   await sessionsTab.waitFor({ state: "visible" });
   await sessionsTab.click();
-  const sessionTools = page.getByRole("navigation", { name: /Session tools|Lloji i seancës/i });
+  await page.waitForFunction(() => {
+    const activeTab = [...document.querySelectorAll("nav button")].find((button) =>
+      /^(Sessions|Seancat)$/.test(button.textContent?.trim() || "")
+    );
+    return activeTab?.getAttribute("aria-current") === "page";
+  }, null, { timeout: 10000 });
+  // Identify the session-tools navigation by its actual action, not its
+  // accessible landmark label (which has varied with localization).
+  const sessionTools = page.locator("nav").filter({
+    has: page.getByRole("button", { name: /Plan session|Planifiko/i }),
+  });
   await sessionTools.waitFor({ state: "visible" });
   await page.screenshot({ path: path.join(outDir, "therapist-needs-review.png"), fullPage: true });
   await page.getByRole("button", { name: /Detailed Review/i }).click();
