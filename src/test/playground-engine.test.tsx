@@ -11,50 +11,42 @@ function playgroundGame() {
 
 afterEach(cleanup);
 
-describe("interactive playground adventure", () => {
-  it("lets the child choose an idea, reconsider, and control the pace", () => {
+describe("Bench Buddies playground activity", () => {
+  it("uses the dedicated invitation and shared-play flow instead of legacy generic choices", () => {
     const onComplete = vi.fn();
     render(<PlaygroundEngine game={playgroundGame()} onInteraction={vi.fn()} onComplete={onComplete} />);
 
-    expect(screen.getByText("Sit beside a friend")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByTestId("play-choice-option")[0]);
-    expect(screen.getByRole("button", { name: "Explore another idea" })).toBeInTheDocument();
-    expect(onComplete).not.toHaveBeenCalled();
+    expect(screen.getByTestId("bench-buddies-activity")).toBeInTheDocument();
+    expect(screen.getByTestId("bench-invite")).toBeInTheDocument();
+    expect(screen.queryByTestId("play-choice-option")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Explore another idea" }));
-    fireEvent.click(screen.getAllByTestId("play-choice-option")[1]);
-    fireEvent.click(screen.getByRole("button", { name: "Continue play" }));
-
-    expect(screen.getByText("Scene 2 of 4")).toBeInTheDocument();
-    expect(screen.getByText("Say hello kindly")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("bench-invite"));
+    expect(screen.getByTestId("bench-accept")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("bench-accept"));
+    expect(screen.getByTestId("bench-shared-activity")).toHaveTextContent("Look at a book");
     expect(onComplete).not.toHaveBeenCalled();
   });
 
-  it("records selected ideas as participation, not verified motor or social performance", () => {
+  it("records child and modeled-friend turns as unscored participation", () => {
     const onComplete = vi.fn();
     const onInteraction = vi.fn();
     render(<PlaygroundEngine game={playgroundGame()} onInteraction={onInteraction} onComplete={onComplete} />);
 
-    for (let step = 0; step < 4; step += 1) {
-      fireEvent.click(screen.getAllByTestId("play-choice-option")[0]);
-      fireEvent.click(screen.getByRole("button", {
-        name: step === 3 ? "Finish play idea" : "Continue play",
-      }));
-    }
+    fireEvent.click(screen.getByTestId("bench-invite"));
+    fireEvent.click(screen.getByTestId("bench-suggest"));
+    fireEvent.click(screen.getByTestId("bench-add-idea"));
+
+    expect(screen.getByTestId("bench-shared-activity")).toHaveTextContent("A sun");
+    expect(screen.getByTestId("bench-shared-activity")).toHaveTextContent("A cloud");
+    fireEvent.click(screen.getByTestId("bench-finish"));
 
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(onInteraction).toHaveBeenCalledTimes(4);
     const [score, socialScore, metrics] = onComplete.mock.calls[0];
     expect(score).toBe(0);
     expect(socialScore).toBeUndefined();
-    expect(metrics).toMatchObject({
-      completedSuccessfully: true,
-      trials: 0,
-      correctTrials: 0,
-      errors: 0,
-      accuracy: 0,
-    });
-    expect(metrics.observations.join(" ")).toMatch(/did not observe or verify/i);
-    expect(metrics.observations.join(" ")).toMatch(/not scored for motor performance/i);
+    expect(metrics).toMatchObject({ completedSuccessfully: true, trials: 0, correctTrials: 0, errors: 0, accuracy: 0 });
+    expect(metrics.observations.join(" ")).toMatch(/did not observe a real interaction/i);
+    expect(metrics.observations.join(" ")).toMatch(/not scored/i);
   });
 });
