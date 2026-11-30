@@ -6,6 +6,7 @@ import { useSensory } from "@/lib/sensory";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
 import { withTrace } from "../gameCompletion";
 import type { GameCompletionMetrics } from "../gameCompletion";
+import SandyShapesActivity from "./SandyShapesActivity";
 
 interface Props {
   game: GameConfig;
@@ -130,6 +131,9 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
   }, [current, exploredIdeas, isLast, onComplete, rec, selected, steps.length]);
 
   if (!step) return null;
+  if (themeKey === "beach") {
+    return <SandyShapesActivity game={game} onInteraction={onInteraction} onComplete={onComplete} />;
+  }
 
   return (
     <div className="mx-auto max-w-xl">
