@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
 import { GameConfig } from "@/data/games";
 import { speak } from "@/lib/speech";
 import { useSensory } from "@/lib/sensory";
@@ -57,18 +56,6 @@ const playgroundThemes: Record<string, PlayStep[]> = {
     { emoji: "🔺", prompt: "Add a triangle shape", choices: choices(["⛵", "Make a sail"], ["🏠", "Make a roof"], ["⛰️", "Make a mountain"], ["🎨", "Choose my own shape"]) },
     { emoji: "⭐", prompt: "Finish the sandbox picture", choices: choices(["⭐", "Add a star"], ["🐠", "Add a fish"], ["🌈", "Add a rainbow"], ["🤝", "Show someone my picture"]) },
   ],
-  swings: [
-    { emoji: "🎠", prompt: "Sit safely on the swing", choices: choices(["🪑", "Get comfortable"], ["🧑‍🏫", "Ask for help"], ["👀", "Watch first"], ["⏸️", "Choose a different activity"]) },
-    { emoji: "1️⃣", prompt: "Count a slow push", choices: choices(["1️⃣", "Count one"], ["🔢", "Count together"], ["🤫", "Listen to the rhythm"], ["⏭️", "Skip counting"]) },
-    { emoji: "2️⃣", prompt: "Match the rhythm", choices: choices(["🐢", "Keep it slow"], ["🎵", "Choose a rhythm"], ["🛑", "Stop the movement"], ["🔄", "Try a different rhythm"]) },
-    { emoji: "🙋", prompt: "Ask for another turn", choices: choices(["🔁", "One more turn"], ["🛑", "All done"], ["⏸️", "Take a break"], ["🎠", "Choose another activity"]) },
-  ],
-  seesaw: [
-    { emoji: "⚖️", prompt: "Find the balance point", choices: choices(["👀", "Look at both sides"], ["🧑‍🤝‍🧑", "Plan with a partner"], ["🧑‍🏫", "Ask for help"], ["⏸️", "Pause and watch"]) },
-    { emoji: "1️⃣", prompt: "Press down gently", choices: choices(["⬇️", "Try a gentle push"], ["🗣️", "Ask a partner first"], ["👀", "Watch a demonstration"], ["🛑", "Choose not to push"]) },
-    { emoji: "2️⃣", prompt: "Let your friend go up", choices: choices(["🔁", "Swap turns"], ["🤝", "Move together"], ["💬", "Ask what they prefer"], ["🌿", "Take some space"]) },
-    { emoji: "🙋", prompt: "Take turns balancing", choices: choices(["1️⃣", "Choose who starts"], ["🔄", "Swap after each turn"], ["🧑‍🏫", "Ask for help"], ["⏸️", "Finish or take a break"]) },
-  ],
   default: [
     { emoji: "🌳", prompt: "Explore the playground", choices: choices(["🛝", "Try the slide"], ["🎠", "Try the swings"], ["🧩", "Find a quiet activity"], ["💡", "Choose my own idea"]) },
     { emoji: "🎈", prompt: "Try the next activity", choices: choices(["🤝", "Invite someone to join"], ["👀", "Watch first"], ["🧸", "Play alongside someone"], ["🌿", "Play by myself"]) },
@@ -93,7 +80,7 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
   const isLast = current + 1 >= steps.length;
 
   useEffect(() => {
-    if (step && themeKey !== "beach" && themeKey !== "seesaw" && game.engine !== "slide") speak(`${game.name}. ${step.prompt}`);
+    if (step && themeKey !== "beach" && themeKey !== "swings" && themeKey !== "seesaw" && game.engine !== "slide" && game.engine !== "bench") speak(`${game.name}. ${step.prompt}`);
   }, [game.engine, game.name, step, themeKey]);
 
   const chooseIdea = (choice: PlayChoice) => {
@@ -169,47 +156,6 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
           <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${((current + 1) / steps.length) * 100}%` }} />
         </div>
       </div>
-
-      {(themeKey === "swings" || themeKey === "seesaw") ? (
-        <div
-          className="relative mx-auto mb-4 flex h-28 w-52 items-center justify-center overflow-hidden rounded-2xl border border-border bg-card"
-          aria-hidden="true"
-        >
-          {themeKey === "swings" ? (
-            <div className="relative h-full w-40">
-              <div className="absolute left-3 right-3 top-3 h-2 rounded-full bg-muted-foreground" />
-              <motion.div
-                className="absolute top-4 flex h-20 w-20 flex-col items-center"
-                style={{ left: "calc(50% - 40px)", transformOrigin: "50% 0%" }}
-                initial={{ rotate: 0 }}
-                animate={{ rotate: calmMode ? 0 : [-7, 7, -7, 0] }}
-                transition={{ duration: 1.2, ease: "easeInOut" }}
-              >
-                <div className="flex h-14 gap-8">
-                  <span className="w-1 rounded bg-muted-foreground" />
-                  <span className="w-1 rounded bg-muted-foreground" />
-                </div>
-                <div className="h-3 w-16 rounded-md border-2 border-primary bg-primary/30" />
-              </motion.div>
-            </div>
-          ) : (
-            <div className="relative h-full w-44">
-              <div className="absolute bottom-3 left-1/2 h-0 w-0 -translate-x-1/2 border-x-[18px] border-b-[34px] border-x-transparent border-b-muted-foreground" />
-              <motion.div
-                className="absolute top-10 flex w-40 items-center justify-between"
-                style={{ left: "calc(50% - 80px)", transformOrigin: "50% 50%" }}
-                initial={{ rotate: 0 }}
-                animate={{ rotate: calmMode ? 0 : [-5, 5, -5, 0] }}
-                transition={{ duration: 1.2, ease: "easeInOut" }}
-              >
-                <span className="h-3 w-8 rounded-full bg-secondary" />
-                <span className="h-3 flex-1 rounded-full bg-primary" />
-                <span className="h-3 w-8 rounded-full bg-secondary" />
-              </motion.div>
-            </div>
-          )}
-        </div>
-      ) : null}
 
       <section className="mb-4 overflow-hidden rounded-3xl border border-border bg-card shadow-sm" aria-label="Play scene">
         <div className="flex items-center justify-center gap-4 bg-primary/5 px-5 py-5" aria-hidden="true">
