@@ -61,7 +61,7 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
   const [selectedPlacedSlot, setSelectedPlacedSlot] = useState<number | null>(null);
   const [attempts, setAttempts] = useState(0);
   const [mismatches, setMismatches] = useState(0);
-  const [feedback, setFeedback] = useState<"idle" | "selected" | "placed" | "try-again">("idle");
+  const [feedback, setFeedback] = useState<"idle" | "selected" | "selected-placed" | "placed" | "try-again">("idle");
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const completedRef = useRef(false);
   const objective = config.objective || (sq ? `Ndërto ${game.name.toLowerCase()}` : `Build ${game.name.toLowerCase()}`);
