@@ -80,6 +80,20 @@ describe("SocialStoryEngine", () => {
     expect(metrics.observations.join(" ")).toMatch(/does not score social ability/i);
   });
 
+  it("routes a line conflict into a context-matched follow-up scene", () => {
+    render(
+      <SocialStoryEngine game={makeGame()} onInteraction={vi.fn()} onComplete={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Ask politely/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
+    fireEvent.click(screen.getByRole("button", { name: /Push ahead in line/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
+    expect(screen.getByRole("heading", { name: "Finding Space in Line" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Choose another activity for now/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
+    expect(screen.getByRole("heading", { name: "Finding Another Way to Play" })).toBeInTheDocument();
+  });
+
   it("keeps the supported communication route connected to the waiting scene", () => {
     render(
       <SocialStoryEngine

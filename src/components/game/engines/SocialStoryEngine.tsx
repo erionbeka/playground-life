@@ -20,8 +20,9 @@ interface StoryScenario {
   choices: {
     text: string;
     emoji: string;
+    /** Legacy compatibility only; neither field gates progression or contributes to scoring. */
     safe?: boolean;
-    /** Legacy custom content compatibility; new stories should use safe. */
+    /** Legacy compatibility only; neither field gates progression or contributes to scoring. */
     correct?: boolean;
     feedback: string;
     /** Explicit next scene; null ends this story path. Omitted keeps legacy linear progression. */
@@ -64,7 +65,15 @@ const SQ_SOCIAL_COPY: Record<string, string> = {
   "Asking for more time is another way to make a plan.": "Të kërkosh edhe pak kohë është një mënyrë tjetër për të bërë plan.",
   "Blob's Social Adventure": "Aventura shoqërore e Blob-it",
   "Repairing a Mix-Up": "Rregullojmë një keqkuptim",
-  "Sam still has the truck. Blob can ask a grown-up to help make a plan, give Sam space, or check whether everyone is okay.": "Sam ende e ka kamionin. Blob mund t’i kërkojë një të rrituri ndihmë për të bërë një plan, t’i japë Sam-it hapësirë ose të kontrollojë nëse të gjithë janë mirë.",
+  "The play has paused after a tricky moment. Blob can ask a grown-up to help make a plan, give others space, or check whether everyone is okay.": "Loja ka ndaluar pas një momenti të vështirë. Blob mund t’i kërkojë një të rrituri ndihmë për të bërë një plan, t’u japë të tjerëve hapësirë ose të kontrollojë nëse të gjithë janë mirë.",
+  "Finding Space in Line": "Gjejmë hapësirë në radhë",
+  "The slide is still busy. Blob can ask what happens next, wait nearby, or choose another activity.": "Rrëshqitësja është ende e zënë. Blob mund të pyesë çfarë ndodh më pas, të presë afër ose të zgjedhë një aktivitet tjetër.",
+  "Ask who is next and make a plan": "Pyet kush është i radhës dhe bëj një plan",
+  "Wait somewhere comfortable nearby": "Prit diku afër ku ndihesh rehat",
+  "Choose another activity for now": "Zgjidh një aktivitet tjetër për momentin",
+  "A friend explains the order, and Blob can decide whether to wait.": "Një shok shpjegon radhën dhe Blob mund të vendosë nëse do të presë.",
+  "Blob finds a comfortable place nearby while the others take their turns.": "Blob gjen një vend të rehatshëm afër ndërsa të tjerët presin radhën e tyre.",
+  "Blob chooses another activity. The slide can be tried another time.": "Blob zgjedh një aktivitet tjetër. Rrëshqitësja mund të provohet një herë tjetër.",
   "Ask a grown-up to help make a plan": "Kërko ndihmën e një të rrituri për të bërë një plan",
   "Give Sam some space and choose what to do next": "Jepi Sam-it pak hapësirë dhe zgjidh çfarë të bësh më pas",
   "Check whether everyone is okay": "Kontrollo nëse të gjithë janë mirë",
@@ -102,7 +111,7 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     emoji: "🛝",
     choices: [
       { text: "Count slowly and wait for the turn", emoji: "⏳", safe: true, feedback: "Blob waits nearby. The friends take their turns, and Blob gets a turn next.", nextScenarioIndex: 2 },
-      { text: "Push ahead in line", emoji: "🏃", safe: false, feedback: "The friends pause and make room again. Blob can wait nearby, ask when a turn is coming, or choose another activity.", nextScenarioIndex: 3 },
+      { text: "Push ahead in line", emoji: "🏃", safe: false, feedback: "The friends pause and make room again. Blob can wait nearby, ask when a turn is coming, or choose another activity.", nextScenarioIndex: 5 },
       { text: "Cheer for friends going down the slide", emoji: "🙌", safe: true, feedback: "Blob cheers for a friend. When the slide is free, Blob can decide whether to take a turn.", nextScenarioIndex: 4 },
       { text: "Show a waiting card or ask how many turns are left", emoji: "🕒", safe: true, feedback: "Blob shows the waiting card. A friend points out who is next in line.", nextScenarioIndex: 2 }
     ]
@@ -120,12 +129,22 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
   },
   {
     title: "Repairing a Mix-Up",
-    situation: "Sam still has the truck. Blob can ask a grown-up to help make a plan, give Sam space, or check whether everyone is okay.",
+    situation: "The play has paused after a tricky moment. Blob can ask a grown-up to help make a plan, give others space, or check whether everyone is okay.",
     emoji: "🤝",
     choices: [
       { text: "Ask a grown-up to help make a plan", emoji: "🧑‍🤝‍🧑", feedback: "A grown-up helps Blob and Sam find a next step that works for both.", nextScenarioIndex: 4 },
       { text: "Give Sam some space and choose what to do next", emoji: "🫶", feedback: "Sam has room to finish with the truck. Blob can decide whether to wait or choose something else.", nextScenarioIndex: 4 },
       { text: "Check whether everyone is okay", emoji: "💛", feedback: "They pause together and decide what would help next.", nextScenarioIndex: 4 },
+    ],
+  },
+  {
+    title: "Finding Space in Line",
+    situation: "The slide is still busy. Blob can ask what happens next, wait nearby, or choose another activity.",
+    emoji: "🛝",
+    choices: [
+      { text: "Ask who is next and make a plan", emoji: "🗣️", feedback: "A friend explains the order, and Blob can decide whether to wait.", nextScenarioIndex: 4 },
+      { text: "Wait somewhere comfortable nearby", emoji: "🌿", feedback: "Blob finds a comfortable place nearby while the others take their turns.", nextScenarioIndex: 4 },
+      { text: "Choose another activity for now", emoji: "🧩", feedback: "Blob chooses another activity. The slide can be tried another time.", nextScenarioIndex: 4 },
     ],
   },
   {
@@ -170,6 +189,7 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
       consequence: choice.feedback,
       choiceIndex: index,
       choiceCount: currentScenario.choices.length,
+      nextScenarioIndex: choice.nextScenarioIndex === undefined ? currentIndex + 1 : choice.nextScenarioIndex,
     });
     playTapSound();
     setCanContinue(true);
