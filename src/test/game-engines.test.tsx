@@ -4,9 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { allGames, GameConfig } from "@/data/games";
 import { shuffleItems } from "@/lib/shuffle";
 import { ENGINE_COMPONENTS } from "@/components/game/GameEngineView";
-import { getBuildTemplate } from "@/components/game/engines/BuildingEngine";
+import { getBuildTemplate } from "@/components/game/engines/buildingUtils";
 import { TRACE_PATHS } from "@/components/game/engines/TracingEngine";
 import { speak } from "@/lib/speech";
+import { LanguageProvider } from "@/context/LanguageContext";
 
 vi.mock("@/lib/speech", () => ({ speak: vi.fn() }));
 
@@ -54,8 +55,31 @@ function renderGame(game: GameConfig, onComplete = vi.fn()) {
 async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, container: HTMLElement) {
   switch (game.engine) {
     case "sandbox":
-    case "slide":
     case "bench": {
+      if (game.engine === "bench") {
+        fireEvent.click(screen.getByTestId("bench-invite"));
+        fireEvent.click(screen.getByTestId("bench-accept"));
+        fireEvent.click(screen.getByTestId("bench-add-idea"));
+        fireEvent.click(screen.getByTestId("bench-finish"));
+        break;
+      }
+      if (game.config.theme === "seesaw") {
+        fireEvent.click(screen.getByTestId("seesaw-place-middle"));
+        fireEvent.click(screen.getByTestId("seesaw-finish"));
+        break;
+      }
+      if (game.config.theme === "swings") {
+        fireEvent.click(screen.getByTestId("swing-pace-slow"));
+        fireEvent.click(screen.getByTestId("swing-ready"));
+        fireEvent.click(screen.getByTestId("swing-stop"));
+        fireEvent.click(screen.getByTestId("swing-finish-now"));
+        break;
+      }
+      if (game.config.theme === "beach") {
+        fireEvent.click(screen.getByTestId("sandy-add-circle"));
+        fireEvent.click(screen.getByTestId("sandy-finish"));
+        break;
+      }
       let safety = 0;
       while (!onComplete.mock.calls.length && safety < 12) {
         const choice = container.querySelector('[data-testid="play-choice-option"]') as HTMLButtonElement | null;
@@ -67,10 +91,37 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       }
       break;
     }
+    case "slide": {
+      fireEvent.click(screen.getByTestId("slide-wait-clear"));
+      fireEvent.click(screen.getByTestId("slide-climb-step"));
+      fireEvent.click(screen.getByTestId("slide-climb-step"));
+      fireEvent.click(screen.getByTestId("slide-climb-step"));
+      fireEvent.click(screen.getByTestId("slide-ready"));
+      fireEvent.click(screen.getByTestId("slide-descend"));
+      fireEvent.click(screen.getByTestId("slide-finish"));
+      break;
+    }
     case "building": {
+      if (game.config.constructionMode === "open") {
+        const firstPiece = screen.getAllByRole("button").find((button) => /^Select /.test(button.getAttribute("aria-label") || button.textContent || ""));
+        if (!firstPiece) throw new Error("open construction piece tray missing");
+        fireEvent.click(firstPiece);
+        fireEvent.click(screen.getByTestId("building-slot-0"));
+        fireEvent.click(screen.getByRole("button", { name: /finish building/i }));
+        break;
+      }
       const template = getBuildTemplate(game.config as { scene?: string; template?: string[] });
-      for (const piece of template) {
-        fireEvent.click(screen.getByRole("button", { name: `piece ${piece}` }));
+      const pieceLabels: Record<string, string> = {
+        "[]": "Wall block", "/\\": "Roof peak", "\\/": "Angled block", "||": "Support pillar",
+        o: "Round stone", Y: "Tree", "*": "Star topper", "^": "Castle spire", "=": "Window",
+        "<>": "Gem", "+": "Door", A: "Books", "~": "Wave", "><>": "Fish", X: "Tile",
+        T: "Plant", "->": "Vehicle",
+      };
+      for (let slotIndex = 0; slotIndex < template.length; slotIndex += 1) {
+        const piece = template[slotIndex];
+        const label = pieceLabels[piece] || piece;
+        fireEvent.click(screen.getByRole("button", { name: `Select ${label}` }));
+        fireEvent.click(screen.getByTestId(`building-slot-${slotIndex}`));
       }
       break;
     }
@@ -131,6 +182,16 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       break;
     }
     case "sorting": {
+      if (game.config.sortingMode === "open") {
+        let safety = 0;
+        while (container.querySelector("[data-testid=sorting-current-item]") && safety < 40) {
+          fireEvent.click(container.querySelector("[data-testid=sorting-category-0]")!);
+          safety += 1;
+        }
+        const finish = screen.queryByRole("button", { name: /finish collections/i });
+        if (finish) fireEvent.click(finish);
+        break;
+      }
       let safety = 0;
       while (!onComplete.mock.calls.length && safety < 40) {
         const item = container.querySelector('[data-testid="sorting-current-item"]');
@@ -145,6 +206,13 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
     }
     case "tapping": {
       await advance(31000);
+      break;
+    }
+    case "action-imitation": {
+      fireEvent.click(screen.getByTestId("action-imitation-choice-wave"));
+      fireEvent.click(screen.getByTestId("action-imitation-adult-model"));
+      fireEvent.click(screen.getByTestId("action-imitation-tried"));
+      fireEvent.click(screen.getByTestId("action-imitation-finish"));
       break;
     }
     case "social": {
@@ -167,9 +235,14 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       break;
     }
     case "counting": {
-      const itemCount = screen.getAllByTestId("counting-item").length;
-      fireEvent.click(screen.getByRole("button", { name: `Count ${itemCount}` }));
-      await advance(600);
+      let safety = 0;
+      while (!onComplete.mock.calls.length && safety < 30) {
+        const add = screen.queryByRole("button", { name: /Add one/i });
+        if (add && !add.hasAttribute("disabled")) fireEvent.click(add);
+        const next = screen.queryByRole("button", { name: /Continue to next part|Finish picnic/i });
+        if (next) fireEvent.click(next);
+        safety += 1;
+      }
       break;
     }
     case "memory": {
@@ -518,45 +591,25 @@ describe("game engine smoke coverage", () => {
 });
 
 describe("regressions", () => {
-  it("shows real countable pictures and requires a correct retry before completion", async () => {
-    const game: GameConfig = {
-      id: "counting-apples-retry",
-      name: "Count Apples",
-      emoji: "🍎",
-      category: "counting",
-      engine: "counting",
-      description: "",
-      skills: ["counting"],
-      difficulty: "easy",
-      estimatedMinutes: 1,
-      supportsShared: false,
-      supportsMultiplayer: false,
-      config: { theme: "apples", max: 5 },
-    };
-    const onComplete = vi.fn();
-    vi.mocked(speak).mockClear();
-    renderGame(game, onComplete);
-
-    expect(screen.getAllByTestId("counting-item")).toHaveLength(3);
-    expect(screen.getAllByTestId("counting-item").every((item) => item.textContent === "🍎")).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Hear counting prompt" }));
-    expect(speak).toHaveBeenCalledWith("Count the apples on the screen.");
-
-    fireEvent.click(screen.getByRole("button", { name: "Count 2" }));
-    expect(onComplete).not.toHaveBeenCalled();
-    expect(screen.getByText(/Count the pictures again/)).toBeInTheDocument();
-    await advance(600);
-    fireEvent.click(screen.getByRole("button", { name: "Count 3" }));
-    await advance(500);
+  it("supports one-at-a-time picnic placement, undo, and honest participation evidence", () => {
+    const game: GameConfig = { id:"counting-apples-placement",name:"Count Apples",emoji:"🍎",category:"counting",engine:"counting",description:"",skills:["counting"],difficulty:"easy",estimatedMinutes:1,supportsShared:false,supportsMultiplayer:false,config:{theme:"apples",max:5} };
+    const onComplete=vi.fn(); vi.mocked(speak).mockClear(); renderGame(game,onComplete);
+    expect(screen.getByRole("group",{name:"0 of 2 apples"})).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button",{name:"Hear counting instructions"}));
+    expect(speak).toHaveBeenCalledWith("Add 2 apples for our picnic.");
+    fireEvent.click(screen.getByRole("button",{name:"Add one apple"}));
+    fireEvent.click(screen.getByRole("button",{name:"Undo last apple"}));
+    expect(screen.queryAllByTestId("counting-item")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button",{name:"Add one apple"}));
+    fireEvent.click(screen.getByRole("button",{name:"Add one apple"}));
+    fireEvent.click(screen.getByRole("button",{name:"Continue to next part"}));
+    for(const [count,next] of [[3,"Continue to next part"],[4,"Finish picnic"]] as const){
+      for(let i=0;i<count;i++)fireEvent.click(screen.getByRole("button",{name:"Add one apple"}));
+      fireEvent.click(screen.getByRole("button",{name:next}));
+    }
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete.mock.calls[0][0]).toBe(50);
-    expect(onComplete.mock.calls[0][1]).toBeUndefined();
-    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
-      trials: 2,
-      correctTrials: 1,
-      errors: 1,
-      accuracy: 50,
-    }));
+    expect(onComplete.mock.calls[0][0]).toBe(0);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({trials:0,correctTrials:0,errors:0,accuracy:0,trace:expect.objectContaining({events:expect.arrayContaining([expect.objectContaining({type:"counting_picnic_item_added"}),expect.objectContaining({type:"counting_picnic_item_removed"}),expect.objectContaining({type:"counting_picnic_scene_continued"})])})}));
   });
 
   it("uses a real picture symbol for themed counting sets beyond the original twelve", () => {
@@ -575,9 +628,12 @@ describe("regressions", () => {
       config: { theme: "penguins", max: 6 },
     };
     renderGame(game);
-    expect(screen.getAllByTestId("counting-item").every((item) => item.textContent === "🐧")).toBe(true);
+    expect(screen.getByRole("group", { name: "0 of 2 penguins" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add one penguin" }));
+    expect(screen.getAllByTestId("counting-item")).toHaveLength(1);
+    expect(screen.getByTestId("counting-item").textContent).toBe("🐧");
   });
-  it("keeps swing play as a child-led visual routine rather than claiming an action was performed", () => {
+  it("routes Swing Together to its dedicated pace, pause, and stop routine", () => {
     const game: GameConfig = {
       id: "playground-swing-animation",
       name: "Swing Together",
@@ -594,13 +650,16 @@ describe("regressions", () => {
     };
     renderGame(game);
 
-    expect(screen.getByText("Sit safely on the swing")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByTestId("play-choice-option")[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Continue play" }));
-    expect(screen.getByText("Count a slow push")).toBeInTheDocument();
+    expect(screen.getByTestId("swing-together-activity")).toBeInTheDocument();
+    expect(screen.getByTestId("swing-pace-slow")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("swing-ready"));
+    expect(screen.getByTestId("swing-count")).toBeInTheDocument();
+    expect(screen.getByTestId("swing-pause")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("swing-stop"));
+    expect(screen.getByTestId("swing-finish-now")).toBeInTheDocument();
   });
 
-  it("keeps see-saw play as a child-led visual routine rather than claiming an action was performed", () => {
+  it("routes See-Saw Balance to a working lever model with unscored evidence", () => {
     const game: GameConfig = {
       id: "playground-seesaw-animation",
       name: "See-Saw Balance",
@@ -615,12 +674,20 @@ describe("regressions", () => {
       supportsMultiplayer: false,
       config: { theme: "seesaw" },
     };
-    renderGame(game);
+    const { onComplete } = renderGame(game);
 
-    expect(screen.getByText("Find the balance point")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByTestId("play-choice-option")[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Continue play" }));
-    expect(screen.getByText("Press down gently")).toBeInTheDocument();
+    expect(screen.getByTestId("seesaw-balance-activity")).toBeInTheDocument();
+    expect(screen.queryByTestId("play-choice-option")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("seesaw-weight-heavy"));
+    fireEvent.click(screen.getByTestId("seesaw-place-near"));
+    expect(screen.getByTestId("seesaw-balance-status")).toHaveTextContent("The seesaw is level!");
+    fireEvent.click(screen.getByTestId("seesaw-move-farther"));
+    expect(screen.getByTestId("seesaw-balance-status")).toHaveTextContent("Your side is lower.");
+    fireEvent.click(screen.getByTestId("seesaw-finish"));
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2].trials).toBe(0);
+    expect(onComplete.mock.calls[0][2].observations.join(" ")).toMatch(/does not assess physical balance/i);
   });
   it("offers real picture choices for Pick Your Favorite", () => {
     const game: GameConfig = {
@@ -944,6 +1011,42 @@ describe("regressions", () => {
     }));
   });
 
+  it("lets the child make flexible playroom collections without correctness scoring", () => {
+    const game = allGames.find((entry) => entry.name === "Make Your Own Playroom Collections");
+    expect(game).toBeDefined();
+    const onComplete = vi.fn();
+    renderGame(game!, onComplete);
+
+    expect(screen.getByText("Make your own collections")).toBeInTheDocument();
+    const firstEmoji = screen.getByTestId("sorting-current-item").textContent || "";
+    const sourceCategory = Number(screen.getByTestId("sorting-current-item").getAttribute("data-category-index"));
+    const alternateCategory = sourceCategory === 0 ? 1 : 0;
+    fireEvent.click(screen.getByTestId(`sorting-category-${alternateCategory}`));
+    expect(screen.getByTestId(`sorting-destination-${alternateCategory}`)).toHaveTextContent(firstEmoji);
+    expect(screen.getByRole("button", { name: "Undo last placement" })).toBeEnabled();
+
+    const placedItem = screen.getByRole("button", { name: "Placed item 1" });
+    expect(placedItem).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(placedItem);
+    expect(screen.getByRole("button", { name: "Placed item 1" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId(`sorting-category-${sourceCategory}`));
+    expect(screen.getByTestId(`sorting-destination-${sourceCategory}`)).toHaveTextContent(firstEmoji);
+    expect(screen.getByTestId(`sorting-destination-${alternateCategory}`)).not.toHaveTextContent(firstEmoji);
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo last placement" }));
+    expect(screen.getByTestId("sorting-current-item")).toHaveTextContent(firstEmoji);
+    fireEvent.click(screen.getByTestId(`sorting-category-${alternateCategory}`));
+    fireEvent.click(screen.getByRole("button", { name: "Finish collections" }));
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(0);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 0, correctTrials: 0, errors: 0, accuracy: 0,
+      observations: expect.arrayContaining([expect.stringContaining("no category correctness")]),
+      trace: expect.objectContaining({ events: expect.any(Array) }),
+    }));
+  });
+
   it("sorting does not advance or award success for an incorrect category", () => {
     const game: GameConfig = {
       id: "sorting-correction",
@@ -1132,6 +1235,80 @@ describe("regressions", () => {
     const symbols = screen.getAllByTestId("sequence-symbol").map((node) => node.getAttribute("data-sequence-symbol"));
     expect(symbols).toEqual(["Start", "Problem", "Try", "Solution", "Finish"]);
     expect(new Set(symbols).size).toBe(symbols.length);
+  });
+
+  it("localizes memory instructions, item labels, support details, and feedback in Albanian", async () => {
+    const previousLanguage = localStorage.getItem("playground-life-language");
+    localStorage.setItem("playground-life-language", "sq");
+    try {
+      const game: GameConfig = {
+        id: "memory-albanian-localization",
+        name: "Object Memory",
+        emoji: "🧠",
+        category: "memory",
+        engine: "memory",
+        description: "",
+        skills: ["memory"],
+        difficulty: "medium",
+        estimatedMinutes: 1,
+        supportsShared: false,
+        supportsMultiplayer: false,
+        config: { theme: "objects" },
+      };
+      const Engine = engineComponents.memory;
+      render(
+        <LanguageProvider>
+          <Engine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />
+        </LanguageProvider>,
+      );
+
+      expect(screen.getByText("Mbaji mend këto figura")).toBeInTheDocument();
+      expect(screen.getByText("Mbështetja: i mesëm · Faza: ndërtim")).toBeInTheDocument();
+      expect(screen.getByLabelText("arush pelushi")).toBeInTheDocument();
+      expect(screen.getByLabelText("libër")).toBeInTheDocument();
+
+      await advance(1800);
+      expect(screen.getByText("Cila figurë ishte në pozicionin 3?")).toBeInTheDocument();
+      expect(screen.getByText("Zgjidh figurën që mban mend.")).toBeInTheDocument();
+
+      const wrongOption = screen.getByRole("button", { name: "Zgjidh arush pelushi" });
+      fireEvent.click(wrongOption);
+      expect(screen.getByRole("status")).toHaveTextContent("Jo tamam. Mund të provosh një figurë tjetër.");
+      expect(wrongOption).toBeDisabled();
+    } finally {
+      if (previousLanguage === null) localStorage.removeItem("playground-life-language");
+      else localStorage.setItem("playground-life-language", previousLanguage);
+    }
+  });
+
+  it("localizes sequence instructions, labels, support details, and feedback in Albanian", async () => {
+    const previousLanguage = localStorage.getItem("playground-life-language");
+    localStorage.setItem("playground-life-language", "sq");
+    try {
+      const game = allGames.find((entry) => entry.name === "Seasons Sequence");
+      expect(game).toBeDefined();
+      const Engine = engineComponents.sequence;
+      render(
+        <LanguageProvider>
+          <Engine game={game!} onInteraction={vi.fn()} onComplete={vi.fn()} />
+        </LanguageProvider>,
+      );
+
+      expect(screen.getByText("Shiko sekuencën")).toBeInTheDocument();
+      expect(screen.getByText("Mbështetja: i mesëm · Faza: ndërtim")).toBeInTheDocument();
+      expect(screen.getByText("Pranverë")).toBeInTheDocument();
+      expect(screen.getByText("Verë")).toBeInTheDocument();
+      expect(screen.getByText("Vjeshtë")).toBeInTheDocument();
+      expect(screen.getByText("Dimër")).toBeInTheDocument();
+
+      for (let step = 0; step < 5; step += 1) await advance(700);
+      await advance(500);
+      fireEvent.click(screen.getByRole("button", { name: /Pranverë/ }));
+      expect(screen.getByTestId("sequence-feedback")).toHaveTextContent("Shumë mirë! Vazhdo të kujtosh.");
+    } finally {
+      if (previousLanguage === null) localStorage.removeItem("playground-life-language");
+      else localStorage.setItem("playground-life-language", previousLanguage);
+    }
   });
 
   it("records sequence errors and the child's successful repetitions", async () => {
@@ -1427,7 +1604,7 @@ describe("regressions", () => {
     );
   });
 
-  it("building shape games require the next correct piece", () => {
+  it("building shape games require selecting pieces and placing them in spatial positions", () => {
     const game: GameConfig = {
       id: "shape-build",
       name: "Build a Triangle",
@@ -1446,12 +1623,56 @@ describe("regressions", () => {
     const onComplete = vi.fn();
     renderGame(game, onComplete);
 
-    fireEvent.click(screen.getByRole("button", { name: "piece o" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Roof peak" }));
+    fireEvent.click(screen.getByTestId("building-slot-0"));
     expect(onComplete).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "piece /\\" }));
-    fireEvent.click(screen.getByRole("button", { name: "piece []" }));
-    fireEvent.click(screen.getByRole("button", { name: "piece /\\" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Wall block" }));
+    fireEvent.click(screen.getByTestId("building-slot-1"));
+    fireEvent.click(screen.getByRole("button", { name: "Select Roof peak" }));
+    fireEvent.click(screen.getByTestId("building-slot-2"));
 
-    expect(onComplete).toHaveBeenCalled();
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trace: expect.objectContaining({ events: expect.any(Array) }),
+    }));
   });
+
+  it("lets children move an earlier item between open playroom collections, even after the last item", () => {
+    const game = allGames.find((entry) => entry.name === "Make Your Own Playroom Collections");
+    expect(game).toBeDefined();
+    const onComplete = vi.fn();
+    const { container } = renderGame(game!, onComplete);
+
+    fireEvent.click(container.querySelector('[data-testid="sorting-category-0"]')!);
+    const placedItem = screen.getByTestId("sorting-placed-item-0");
+    const emoji = placedItem.textContent || "";
+
+    let safety = 0;
+    while (container.querySelector('[data-testid="sorting-current-item"]') && safety < 20) {
+      fireEvent.click(container.querySelector('[data-testid="sorting-category-0"]')!);
+      safety += 1;
+    }
+    expect(screen.getByTestId("sorting-open-finished-state")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("sorting-placed-item-0"));
+    expect(screen.getByTestId("sorting-placed-item-0")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId("sorting-finished-category-1"));
+
+    expect(container.querySelector('[data-testid="sorting-finished-destination-0"]')).not.toHaveTextContent(emoji);
+    expect(container.querySelector('[data-testid="sorting-finished-destination-1"]')).toHaveTextContent(emoji);
+    expect(onComplete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /finish collections/i }));
+    expect(onComplete).toHaveBeenCalledWith(0, undefined, expect.objectContaining({
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      trace: expect.objectContaining({
+        events: expect.arrayContaining([
+          expect.objectContaining({ type: "sorting_open_item_moved" }),
+        ]),
+      }),
+    }));
+  });
+
 });

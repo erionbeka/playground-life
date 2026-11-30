@@ -31,7 +31,11 @@ export function useSwitchSignal({
         emit();
       }
     };
-    const onPointerDown = () => emit();
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest("[data-input-ignore]")) return;
+      emit();
+    };
     window.addEventListener("keydown", onKeyDown);
     if (onClick) window.addEventListener("pointerdown", onPointerDown);
     return () => {

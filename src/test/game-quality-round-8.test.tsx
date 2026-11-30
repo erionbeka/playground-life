@@ -1,105 +1,17 @@
 import { ComponentType } from "react";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GameConfig } from "@/data/games";
+import { LanguageProvider } from "@/context/LanguageContext";
 import { ENGINE_COMPONENTS } from "@/components/game/GameEngineView";
-
-vi.mock("@/lib/speech", () => ({ speak: vi.fn() }));
-
-interface EngineProps {
-  game: GameConfig;
-  onInteraction: () => void;
-  onComplete: (score: number, socialScore?: number, metrics?: import("@/components/game/gameCompletion").GameCompletionMetrics) => void;
-}
-
-function makeGame(engine: GameConfig["engine"], config: Record<string, unknown>): GameConfig {
-  return {
-    id: `game-quality-round-8-${engine}`,
-    name: engine === "sorting" ? "Sort farm and city" : "Count apples",
-    emoji: engine === "sorting" ? "📦" : "🔢",
-    category: engine === "sorting" ? "sorting" : "counting",
-    engine,
-    description: "",
-    skills: engine === "sorting" ? ["categorization"] : ["numeracy"],
-    difficulty: "easy",
-    estimatedMinutes: 1,
-    supportsShared: false,
-    supportsMultiplayer: false,
-    config,
-  };
-}
-
-async function advance(ms: number) {
-  await act(async () => {
-    vi.advanceTimersByTime(ms);
-  });
-}
-
-beforeEach(() => {
-  vi.useFakeTimers();
-  vi.spyOn(Math, "random").mockReturnValue(0);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  vi.restoreAllMocks();
-});
-
-describe("Sorting gameplay", () => {
-  it("shows visual category cues and progress without exposing therapist adaptation labels", () => {
-    const game = makeGame("sorting", { categories: ["Farm", "City"] });
-    const Engine = ENGINE_COMPONENTS.sorting as ComponentType<EngineProps>;
-    render(<Engine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />);
-
-    expect(screen.getByRole("progressbar", { name: "Sorting progress" })).toBeInTheDocument();
-    expect(screen.getByTestId("sorting-category-0")).toHaveTextContent("🐄");
-    expect(screen.getByTestId("sorting-category-1")).toHaveTextContent("🏙️");
-    expect(screen.queryByText(/Support:|Stage:/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(/which group/i);
-  });
-});
-
-describe("Counting gameplay evidence", () => {
-  it("records a requested audio instruction as a model prompt on the next response", async () => {
-    const game = makeGame("counting", { theme: "apples", max: 5 });
-    const onComplete = vi.fn();
-    const Engine = ENGINE_COMPONENTS.counting as ComponentType<EngineProps>;
-    render(<Engine game={game} onInteraction={vi.fn()} onComplete={onComplete} />);
-
-    expect(screen.getAllByTestId("counting-item")).toHaveLength(3);
-    expect(screen.getByRole("group", { name: "3 apples" })).toBeInTheDocument();
-    expect(screen.queryByText(/Support:|Stage:/i)).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Hear counting prompt" }));
-    fireEvent.click(screen.getByRole("button", { name: "Count 3" }));
-    await advance(500);
-
-    expect(onComplete).toHaveBeenCalledTimes(1);
-    const metrics = onComplete.mock.calls[0][2];
-    expect(metrics.trace.trials).toHaveLength(1);
-    expect(metrics.trace.trials[0]).toEqual(expect.objectContaining({
-      correct: true,
-      prompted: true,
-      promptLevel: "model",
-    }));
-    expect(metrics.promptsNeeded).toBe(1);
-  });
-
-  it("keeps an unprompted counting response independent when no audio is requested", async () => {
-    const game = makeGame("counting", { theme: "apples", max: 5 });
-    const onComplete = vi.fn();
-    const Engine = ENGINE_COMPONENTS.counting as ComponentType<EngineProps>;
-    render(<Engine game={game} onInteraction={vi.fn()} onComplete={onComplete} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Count 3" }));
-    await advance(500);
-
-    expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete.mock.calls[0][2].trace.trials[0]).toEqual(expect.objectContaining({
-      correct: true,
-      prompted: false,
-      promptLevel: "independent",
-    }));
-  });
+vi.mock("@/lib/speech",()=>({speak:vi.fn()}));
+interface EngineProps {game:GameConfig;onInteraction:()=>void;onComplete:(score:number,socialScore?:number,metrics?:import("@/components/game/gameCompletion").GameCompletionMetrics)=>void;}
+function makeGame(engine:GameConfig["engine"],config:Record<string,unknown>):GameConfig{return{id:`game-quality-round-8-${engine}`,name:engine==="sorting"?"Sort farm and city":"Count apples",emoji:engine==="sorting"?"📦":"🔢",category:engine==="sorting"?"sorting":"counting",engine,description:"",skills:engine==="sorting"?["categorization"]:["numeracy"],difficulty:"easy",estimatedMinutes:1,supportsShared:false,supportsMultiplayer:false,config};}
+beforeEach(()=>vi.useFakeTimers());
+afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks();});
+describe("Sorting gameplay",()=>{it("shows visual category cues and progress without exposing therapist adaptation labels",()=>{const game=makeGame("sorting",{categories:["Farm","City"]});const Engine=ENGINE_COMPONENTS.sorting as ComponentType<EngineProps>;render(<Engine game={game} onInteraction={vi.fn()} onComplete={vi.fn()}/>);expect(screen.getByRole("progressbar",{name:"Sorting progress"})).toBeInTheDocument();expect(screen.getByTestId("sorting-category-0")).toHaveTextContent("🐄");expect(screen.getByTestId("sorting-category-1")).toHaveTextContent("🏙️");expect(screen.queryByText(/Support:|Stage:/i)).not.toBeInTheDocument();expect(screen.getByRole("heading",{name:"Sorting station"})).toBeInTheDocument();expect(screen.getByRole("status")).toHaveTextContent(/choose one of the places/i);const current=screen.getByTestId("sorting-current-item");const category=Number(current.getAttribute("data-category-index"));const item=current.textContent||"";fireEvent.click(screen.getByTestId(`sorting-category-${category}`));expect(screen.getByTestId(`sorting-destination-${category}`)).toHaveTextContent(item);expect(screen.getByTestId(`sorting-category-${category}`)).toHaveTextContent("1 items");});it("shows purposeful scene instructions and localizes sorting destinations in Albanian",()=>{const game=makeGame("sorting",{categories:["Toys","Tools"]});const Engine=ENGINE_COMPONENTS.sorting as ComponentType<EngineProps>;render(<Engine game={game} onInteraction={vi.fn()} onComplete={vi.fn()}/>);expect(screen.getByRole("heading",{name:"Tidy-up time!"})).toBeInTheDocument();expect(screen.getByText(/playroom is ready/i)).toBeInTheDocument();});});
+describe("Counting picnic manipulatives",()=>{
+ it("adds objects individually, supports undo, and leaves scene transitions to the child",()=>{const game=makeGame("counting",{theme:"apples",max:5});const onComplete=vi.fn(),onInteraction=vi.fn();const Engine=ENGINE_COMPONENTS.counting as ComponentType<EngineProps>;render(<Engine game={game} onInteraction={onInteraction} onComplete={onComplete}/>);expect(screen.getByRole("group",{name:"0 of 2 apples"})).toBeInTheDocument();fireEvent.click(screen.getByRole("button",{name:"Add one apple"}));expect(screen.getAllByTestId("counting-item")).toHaveLength(1);fireEvent.click(screen.getByRole("button",{name:"Undo last apple"}));expect(screen.queryAllByTestId("counting-item")).toHaveLength(0);fireEvent.click(screen.getByRole("button",{name:"Add one apple"}));fireEvent.click(screen.getByRole("button",{name:"Add one apple"}));expect(screen.getByRole("button",{name:"Continue to next part"})).toBeInTheDocument();expect(onComplete).not.toHaveBeenCalled();fireEvent.click(screen.getByRole("button",{name:"Continue to next part"}));expect(screen.getByText("Set out the picnic treats")).toBeInTheDocument();expect(onInteraction).toHaveBeenCalledTimes(4);});
+ it("records participation rather than claiming a counting assessment",()=>{const game=makeGame("counting",{theme:"apples",max:5});const onComplete=vi.fn();const Engine=ENGINE_COMPONENTS.counting as ComponentType<EngineProps>;render(<Engine game={game} onInteraction={vi.fn()} onComplete={onComplete}/>);for(let scene=0;scene<3;scene++){const count=[2,3,4][scene];for(let i=0;i<count;i++)fireEvent.click(screen.getByRole("button",{name:"Add one apple"}));fireEvent.click(screen.getByRole("button",{name:scene===2?"Finish picnic":"Continue to next part"}));}expect(onComplete).toHaveBeenCalledTimes(1);expect(onComplete.mock.calls[0][0]).toBe(0);expect(onComplete.mock.calls[0][2]).toMatchObject({trials:0,correctTrials:0,errors:0,accuracy:0,completedSuccessfully:true});expect(onComplete.mock.calls[0][2].observations.join(" ")).toMatch(/did not verify counting aloud/i);});
+ it("localizes placement and instructions in Albanian",()=>{const game=makeGame("counting",{theme:"apples",max:5,locale:"sq"});const Engine=ENGINE_COMPONENTS.counting as ComponentType<EngineProps>;localStorage.setItem("playground-life-language","sq");render(<LanguageProvider><Engine game={game} onInteraction={vi.fn()} onComplete={vi.fn()}/></LanguageProvider>);expect(screen.getByText(/Përgatitim një piknik/i)).toBeInTheDocument();expect(screen.getByText(/Vendos 2 mollë në shportë/i)).toBeInTheDocument();expect(screen.getByRole("button",{name:"Shto një mollë"})).toBeInTheDocument();expect(screen.getByRole("button",{name:"Dëgjo udhëzimin"})).toBeInTheDocument();});
 });

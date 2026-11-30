@@ -40,7 +40,7 @@ The following is a static source inventory of the 28 engine component files (inc
 | Listen | Yes | Yes | No | Audit instruction replay, listening burden, and visual/gesture access |
 | Magic Toys | Yes | Yes | No | Open-ended toy play; preserve exploration and avoid turning it into a scored quiz |
 | Matching | Yes | Yes | No | Multiple variants; audit variant-specific rules, visual clarity, and authored content |
-| Memory | Yes | Yes | No | Audit timing, preview/replay supports, and whether challenge adapts without pressure |
+| Memory | Yes | Yes | Yes | EN/SQ instructions, support/stage labels, common item labels, feedback, and accessible choice names are localized; custom authored labels still require content-level translation review |
 | Odd One Out | Yes | Yes | No | Reasoning task; multiple defensible answers/content ambiguity need review |
 | Pattern Next | Yes | Yes | No | Audit whether patterns are unambiguous and difficulty changes task complexity |
 | Playground | No | Yes | No | Exploratory multi-step play; no adaptive config may be appropriate, not automatically a defect |
@@ -63,6 +63,7 @@ The following is a static source inventory of the 28 engine component files (inc
 - Only a small subset of engine components directly handles EN/SQ language. GamePlayer localizes catalog configuration, but that does not automatically translate hard-coded instructions, feedback, accessibility labels, or dynamic content inside an engine.
 - Adaptive config is absent from Playground and Social Story. Playground is exploratory and may intentionally remain non-adaptive; Social Story needs a deliberate support model rather than automatic difficulty.
 - The app provides shared AAC/input infrastructure at the GamePlayer level. That does not prove each engine's controls are usable through touch, keyboard, switch scanning, dwell, AAC, or caregiver co-play. Those paths need engine-by-engine interaction tests.
+- The persistent AAC bar now renders its sentence strip in Albanian as well as English, matching the localized word buttons and speech output; a GamePlayer regression test covers the Albanian sentence strip. Sequence and Memory now localize their core child-facing instructions, feedback, common labels, and support details, with rendered regression tests. These are focused fixes, not evidence that all engine-specific AAC or switch/dwell paths or all therapist-authored content are fully validated.
 
 ### Catalog metadata integrity
 
@@ -108,7 +109,7 @@ The engine now runs three picnic-preparation scenes with one-at-a-time object pl
 
 The engine now presents contextual scenes and destinations that collect accepted items, with EN/SQ copy and trace events for item, destination, correctness, and delivery. Categorization remains a correct-category task; the trace describes in-game classification only.
 
-**Latest slice:** the first catalog sorting activity is now an open-ended playroom collection: every item can go to any destination, the child can undo the last placement, review the finished collections, and finish with items left unplaced. Its trace is participation-only with zero scored trials. The other category-led sorting activities retain their guided correctness mechanic. **Remaining direction:** verify AAC/switch/dwell/caregiver access in runtime.
+**Latest slice:** the first catalog sorting activity is now an open-ended playroom collection: every item can go to any destination, the child can undo the last placement, select and move any earlier placement to another collection (including after reaching the review screen), review the finished collections, and finish with items left unplaced. Move selections are recorded as participation events, not scored trials. Placed-item controls expose a stable, localized accessible name and selected state; a regression test exercises selecting and moving an item through the destination controls. Its trace is participation-only with zero scored trials. The other category-led sorting activities retain their guided correctness mechanic. **Remaining direction:** verify AAC/switch/dwell/caregiver access in runtime.
 
 ### Keep / protect — Matching and Choice Request
 
@@ -127,6 +128,38 @@ The engine now presents contextual scenes and destinations that collect accepted
 - **Tracing / tapping:** inspect motor tolerance, switch/dwell/keyboard alternatives, target size, speed, and reduced-motion behavior.
 - **Flexible Thinking / Odd One Out / Pattern Next:** validate every prompt and answer set for ambiguity and more than one defensible solution before adding volume.
 
+## Newly confirmed source findings — catalog and configuration pass
+
+### P1 — Playground activities are static choice flows, not the physical-play mechanics their descriptions imply
+
+**Catalog entries:** Sandy Shapes, Slide Fun, Bench Buddies, Swing Together, See-Saw Balance  
+**Engines:** `sandbox`, `slide`, and `bench`, all rendered by `PlaygroundEngine.tsx`  
+**Source:** `src/data/games.ts`, `src/components/game/GameEngineView.tsx`, `src/components/game/engines/PlaygroundEngine.tsx`
+
+All five entries use one four-scene choice flow. A child selects a suggested idea, can change that selection, and advances through the scenes. The engine reads only the theme key; it does not consume the configured difficulty, support level, learning goal, adult prompt, or success criteria to change the task. For Swing Together and See-Saw Balance, the catalog descriptions claim rhythm coordination or balance with a friend, but the rendered task records choices about those activities rather than performing or measuring those actions. The engine correctly completes as unscored participation and explicitly says it did not verify real-world play, movement, communication, or turn-taking. That evidence disclaimer is sound; the mismatch is between catalog promise and the actual interaction.
+
+**Localization:** the engine has no language-context integration. Its prompts, choices, progress labels, feedback, accessible labels, and spoken instructions are hard-coded in English. The five entries therefore do not follow the app's Albanian language selection.
+
+**Disposition:** treat these five as a focused redesign candidate. Do not simply add animations or claim that the existing choice flow practices physical coordination. Give each activity a mechanic that matches its stated purpose, or revise its catalog description and goal to match the existing reflective-choice activity. Add an EN/SQ rendered test and verify support/adaptation behavior before marking it complete.
+
+### P1 — Localization is not consistently driven by the app language
+
+The source inventory confirms direct language-context handling in only a subset of activity engines. Several engines have hard-coded English child-facing UI and feedback. In particular:
+
+- `PlaygroundEngine` and `SocialEngine` do not read the app language.
+- `CountingEngine` now subscribes to the selected app language through `LanguageContext`; legacy per-game `language`/`locale` config no longer overrides the app-wide selection. A rendered regression test checks both directions (Albanian app + English legacy config, and English app + Albanian legacy config), including the spoken instruction path. This resolves the engine-level locale-selection defect, but does not certify all therapist-authored item labels or broader catalog localization.
+- Recognition, Magic Toys, Pattern Next, Odd One Out, Face Builder, What's Missing, Sound Memory, Listen, Intraverbal, Sentence Builder, Echoic, Regulation, Flexible Thinking, and Tracing also have no direct language-context integration in their engine source. Their content/config may supply some localized material, but this does not establish complete localization of engine-owned instructions, feedback, and accessible names.
+
+This is a source-level finding, not a claim that every authored content string is untranslated. Rendered EN/SQ review remains required. Localization work should be grouped by engine family and tested with the actual language provider, including spoken prompts and accessible labels.
+
+### P2 — Stale or ignored catalog configuration needs systematic validation
+
+- `SocialEngine` reads the theme and derives the number of scenes from adaptive difficulty/support; its catalog `config.scenarios` value is not consumed. This is currently a misleading/unused configuration field, not evidence that the engine fails to render.
+- `PlaygroundEngine` reads only `config.theme`; the category-level learning/adult/support metadata injected by the catalog enhancer does not alter its task.
+- `CountingEngine` reads `theme`, `max`, and optional `language`/`locale`; it does not read a generic `count` or `items` field. Each counting catalog config must be checked against those actual keys.
+
+Do not mass-rename or remove config fields until the complete active-catalog inventory identifies every consumer and confirms no therapist-authored compatibility dependency.
+
 ## Evidence and design rules for all future work
 
 1. Do not turn all activities into multiple-choice quizzes. Open-ended play, regulation, communication, and pretend play need different success models.
@@ -136,6 +169,15 @@ The engine now presents contextual scenes and destinations that collect accepted
 5. No leaderboards, competitive rankings, punitive failure states, pressure timers, or shaming feedback.
 6. Every game must allow a child to pause, stop, ask for help/break, communicate “no”, or choose an alternative where the context permits.
 7. Preserve existing result idempotency, assignment boundaries, consent, and persistence contracts. Do not modify auth or clinic boundaries as part of game-feel work.
+
+
+### Therapist reporting — measurement integrity pass
+
+- [x] Remove the combined radar chart that rescaled task scores, attention, communication counts, and separate 1–10 fields into a visually comparable 0–100 shape. These measures have different definitions and are not interchangeable.
+- [x] Present recorded app metrics in their own units and show the number of accepted results contributing to each displayed measure.
+- [x] Include transition ease as its own explicitly labelled measure rather than only in the former composite chart.
+- [ ] Continue validating metric definitions and provenance per engine. A sample count does not establish that different activities use equivalent instrumentation; compare like-for-like activity versions and support conditions only.
+- [ ] Verify report PDF and dashboard summaries against real saved sessions, including missing/partial fields and legacy results.
 
 ## Remaining Batch 0 work
 
@@ -155,3 +197,57 @@ The engine now presents contextual scenes and destinations that collect accepted
 - [ ] Confirm no remaining imports of the old GenericEngine file, then remove the orphan.
 
 Do not mark Batch 0 complete until the above checks have evidence. The source inventory narrows the work; it does not replace the remaining runtime and clinic review.
+
+### P1 — action-imitation activity did not implement imitation
+
+**Catalog entry:** `game-239`, “Action Words: Move & Copy”  
+**Configured engine:** `tapping`  
+**Sources:** `src/data/games.ts`, `src/components/game/engines/TappingEngine.tsx`
+
+The catalog description and therapist prompt say the child selects action words and copies actions with their body. The configured TappingEngine does not implement that loop: it spawns moving visual targets and records taps, target omissions, and decoy selections. The “move and copy” theme changes the target icon/background only; it does not provide action-word choices, an imitation response, caregiver modeling, or evidence that a real-world action was attempted. Keeping this active would overstate what the activity does and what its trace can support.
+
+**Disposition:** the entry was archived while it used TappingEngine. It is now restored with the dedicated `action-imitation` engine and the caregiver-supported activity described in `docs/gameplay/action-imitation-design.md`. The child chooses a movement, sees a visual model, may receive a caregiver model, and chooses whether to try, watch, ask for help, choose another action, take a break, or finish. Six movements include seated or reduced-range alternatives. No copying is required.
+
+The trace distinguishes child-selected responses from caregiver-confirmed modelling. “I tried it” is a child-selected response, not verified movement. The activity records no scored trials or motor mastery and does not assess physical movement, imitation accuracy, movement quality, strength, coordination, or real-world transfer. Component tests cover the EN/SQ flow, caregiver event provenance, opt-out paths, and unscored completion. Runtime input-mode and therapist playthrough checks remain open.
+
+
+**Focused follow-up — Sandy Shapes:** the catalog entry now routes to a distinct open-ended sand-picture activity rather than the shared choice flow. A child can add different shapes to a visual canvas, undo the last placement, and finish when ready. The app records shape additions/removals and completion as unscored participation; it explicitly does not claim to measure drawing, fine-motor control, shape recognition, creativity quality, or real-world sandbox play. Child-facing instructions and shape controls follow the app's EN/SQ language setting. Component tests cover composition, undo, completion evidence, and Albanian labels; the catalog engine smoke-test harness now exercises this path. This is the first of the five playground activity redesigns, not closure of the whole finding. **Still open:** Slide Fun, Bench Buddies, Swing Together, and See-Saw Balance remain on the shared choice-flow mechanics; they need their own purpose-matched interaction designs and rendered EN/SQ tests.
+
+
+**Focused follow-up — Slide Fun:** the slide engine now routes to a dedicated turn-taking rehearsal rather than the shared four-scene choice flow. The child can request the next turn, watch the modeled friend, move the friend out of the slide area, advance through three climb steps, ask for help, wait at the top, choose when to slide, and optionally invite the friend to go next. The app records these in-app actions as unscored participation. The evidence explicitly states that the digital rehearsal does not observe a real playground, physical climbing/sliding, slide safety, waiting in a live queue, or turn-taking with another person. Child-facing copy and accessible button labels are EN/SQ. Component tests cover the state sequence, trace events, opt-in friend invitation, early finish after the simulated slide, and Albanian controls. This does not validate real-world safety judgement, patience, motor performance, or social competence. **Still open:** Bench Buddies, Swing Together, and See-Saw Balance remain on the shared choice-flow mechanics and require purpose-matched interaction designs and rendered EN/SQ tests.
+
+
+**Focused follow-up — Bench Buddies:** the catalog entry now routes to a dedicated cooperative-play rehearsal instead of the generic choice sequence. The child can invite a modeled friend, accept the friend's activity idea or suggest an alternative, and add ideas to a shared pretend-play activity while the modeled friend contributes a companion idea. Quiet co-presence, personal-space choice, and a break remain valid paths; the activity does not require conversation or a completed social exchange. In-app actions are traced as unscored participation. The evidence explicitly says the app did not observe a real interaction or another person's response and does not score social skill, friendship, conversation, sharing, cooperation, communication, or mastery. Child-facing controls are EN/SQ, with component, integration, and catalog smoke coverage. **Still open:** Swing Together and See-Saw Balance remain on the shared choice-flow mechanics and need purpose-matched interactions and rendered EN/SQ tests.
+
+
+### Swing Together — dedicated simulated rhythm and turn-choice routine
+
+**Implementation:** `src/components/game/engines/SwingTogetherActivity.tsx`, routed by the `swings` theme in `PlaygroundEngine.tsx`.
+
+The generic four-scene idea picker is replaced with a focused routine: choose a preferred movement pace (slow, steady, or still), start when ready, choose a gentle-push request or shared rhythm-counting option, pause/resume, stop, and optionally choose whether a modeled friend takes a turn. The swing illustration animates only during the active rhythm phase; calm mode suppresses the movement. Stopping is always available and does not require completing the routine.
+
+The component includes English and Albanian child-facing copy and records the selected pace, pause/resume, rhythm choices, stop, and modeled turn choice. Completion remains participation-only (zero scored trials, errors, accuracy, and score). Evidence explicitly states that the app does not measure or observe physical swinging, balance, coordination, force, or playground safety; it does not score motor ability, rhythm accuracy, turn-taking, communication, or mastery.
+
+**Verification boundary:** source-level component tests cover the dedicated route, pace selection, rhythm option, pause/resume, stop, modeled turn choice, early finish, and unscored completion. They do not establish usability with children, physical transfer, clinical benefit, or full runtime input-mode compatibility. See-Saw Balance remains on the legacy generic flow and is still open.
+
+
+### See-Saw Balance — dedicated interactive lever-play simulation
+
+**Implementation:** `src/components/game/engines/SeeSawBalanceActivity.tsx`, routed by the `seesaw` theme in `PlaygroundEngine.tsx`. Design and verification criteria: `docs/gameplay/seesaw-balance-design.md`.
+
+The legacy four-scene choice picker has been replaced with an interactive lever model. The child selects a light or heavier character and places it at one of three distances from the pivot. The modeled friend has a fixed light character on the opposite side. The beam tilt is derived from the turning effect (weight × distance), and live text reports which side is lower or whether the arrangement is level. The child can move or change their character, accept or decline the modeled friend's suggested move, undo, reset, or finish at any time. The partner suggestion is optional and does not gate completion.
+
+English and Albanian child-facing copy is included. All actions use native buttons, the diagram has an accessible name, and the current balance state is also announced as text. Calm mode suppresses visual tilt; reduced-motion preferences disable the transition. Completion records the final simulated arrangement and action trace as unscored participation only.
+
+**Evidence boundary:** this is a simplified discrete lever model. It does not assess physical balance, strength, motor coordination, cooperation, communication, real playground safety, or transfer of learning. The modeled friend is deterministic, not a live peer. The activity is not a validated therapeutic intervention or clinical assessment.
+
+**Verification status:** component tests cover routing, lever direction, equal-torque arrangements for light/heavier characters, friend suggestion, undo, early finish, and unscored evidence. CI and manual therapist playthrough remain pending. The design document contains the manual EN/SQ, calm-mode, keyboard, switch, reduced-motion, and evidence-review checklist.
+
+
+### Follow-up — Action Words: Move & Copy
+
+The archived `game-239` now uses a dedicated `action-imitation` engine rather than TappingEngine. The child selects from six simple movements (wave, clap/tap, reach, tap knees/table, touch shoulders/elbows, open/close hands). Each offers a seated or reduced-range alternative. A visual buddy demonstrates the movement; a caregiver can separately confirm that they modelled it. The child may select “I tried it”, watch only, ask for help, choose another movement, take a break, or finish. There is no fixed round count or pressure to copy.
+
+The trace marks caregiver model confirmation as a caregiver event and child responses as child events. “I tried it” is only a child-selected response; the app does not observe movement. Completion remains unscored and explicitly disclaims imitation accuracy, motor ability, coordination, physical movement, and real-world transfer. English and Albanian copy, calm/reduced-motion behavior, native accessible controls, and a manual therapist checklist are included in `docs/gameplay/action-imitation-design.md`.
+
+**Verification status:** component tests and CI are pending. The checklist is authored but has not been executed with a therapist or child.

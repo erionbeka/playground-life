@@ -264,10 +264,51 @@ async function runDesktop(page) {
 
   await seedNeedsReviewAttempt(page);
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: /Sessions/i }).waitFor({ state: "visible" });
-  await page.getByRole("button", { name: /Sessions/i }).click();
+  // Scope the tab to the dashboard's primary navigation so a similarly
+  // labelled control elsewhere cannot absorb the click.
+  const dashboardNavigation = page.locator("nav").filter({
+    has: page.getByRole("button", { name: /Children|Fëmijët/i }),
+  });
+  const sessionsTab = dashboardNavigation.getByRole("button", { name: /^(Sessions|Seancat)$/i });
+  await sessionsTab.waitFor({ state: "visible" });
+  await sessionsTab.click();
+  await page.waitForFunction(() => {
+    const activeTab = [...document.querySelectorAll("nav button")].find((button) =>
+      /^(Sessions|Seancat)$/.test(button.textContent?.trim() || "")
+    );
+    return activeTab?.getAttribute("aria-current") === "page";
+  }, null, { timeout: 10000 });
+  // Locate the exact session action directly. The dashboard has multiple
+  // navigation landmarks, so a nested landmark filter is unnecessarily brittle.
+  const planSessionButton = page.getByRole("button", {
+    name: /^(Plan session|Planifiko)$/i,
+  });
+  await planSessionButton.waitFor({ state: "visible" });
   await page.screenshot({ path: path.join(outDir, "therapist-needs-review.png"), fullPage: true });
   await page.getByRole("button", { name: /Detailed Review/i }).click();
+  console.log("[visual-smoke] after Detailed Review", JSON.stringify(await page.evaluate(() => ({
+    url: location.href,
+    navs: [...document.querySelectorAll("nav")].map((nav) => ({
+      label: nav.getAttribute("aria-label"),
+      text: nav.innerText,
+      buttons: [...nav.querySelectorAll("button")].map((button) => ({
+        text: button.innerText,
+        ariaLabel: button.getAttribute("aria-label"),
+        hidden: button.getAttribute("aria-hidden"),
+        display: getComputedStyle(button).display,
+        visibility: getComputedStyle(button).visibility,
+      })),
+    })),
+    matchingPlanButtons: [...document.querySelectorAll("button")].filter((button) =>
+      /^(Plan session|Planifiko)$/.test(button.innerText.trim())
+    ).map((button) => ({
+      text: button.innerText,
+      parent: button.parentElement?.outerHTML.slice(0, 500),
+      display: getComputedStyle(button).display,
+      visibility: getComputedStyle(button).visibility,
+    })),
+  }))));
+  await planSessionButton.waitFor({ state: "visible" });
   await page.screenshot({ path: path.join(outDir, "therapist-detailed-review.png"), fullPage: true });
   const reviewChecks = {
     quickReview: await page.getByText(/Therapist Activity & Review/i).first().isVisible(),
@@ -276,7 +317,8 @@ async function runDesktop(page) {
     skillEvidence: await page.getByText(/Configured skill profile/i).first().isVisible(),
   };
 
-  await page.getByRole("button", { name: /Plan session/i }).click();
+  await planSessionButton.waitFor({ state: "visible" });
+  await planSessionButton.click();
   await page.screenshot({ path: path.join(outDir, "therapist-give-work.png"), fullPage: true });
   const classworkChecks = {
     accessCopy: await page.getByText(/Plan a session/i).first().isVisible(),

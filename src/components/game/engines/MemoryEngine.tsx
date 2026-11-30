@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { GameConfig } from "@/data/games";
+import { useLanguage } from "@/context/LanguageContext";
 import { shuffleItems } from "@/lib/shuffle";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
@@ -35,10 +36,34 @@ const memoryLabels: Record<string, string> = {
   "🔴": "red circle", "🔵": "blue circle", "🟢": "green circle", "🟡": "yellow circle", "🟣": "purple circle",
   "🔺": "triangle", "🟦": "square", "⚪": "circle", "⭐": "star", "🔷": "diamond",
   "🐶": "dog", "🐱": "cat", "🐰": "rabbit", "🐸": "frog", "🐦": "bird",
-  "🎈": "balloon", "🧩": "puzzle",
+  "🎈": "balloon", "🧩": "puzzle", "🪁": "kite",
+  CAT: "cat", SUN: "sun", TREE: "tree", BALL: "ball", BIRD: "bird",
+};
+
+const sqMemoryLabels: Record<string, string> = {
+  "happy face": "fytyrë e lumtur", "surprised face": "fytyrë e befasuar", "neutral face": "fytyrë neutrale",
+  "smiling face": "fytyrë duke buzëqeshur", smile: "buzëqeshje",
+  "teddy bear": "arush pelushi", ball: "top", book: "libër", kite: "balonë", "paint palette": "paletë ngjyrash",
+  bell: "zile", drum: "daulle", clap: "duartrokitje", horn: "bori", "music note": "notë muzikore",
+  "up arrow": "shigjetë lart", "right arrow": "shigjetë djathtas", "down arrow": "shigjetë poshtë",
+  "left arrow": "shigjetë majtas", center: "qendër",
+  seedling: "filiz", rain: "shi", plant: "bimë", flower: "lule", apple: "mollë",
+  one: "një", two: "dy", three: "tre", four: "katër", five: "pesë",
+  "red circle": "rreth i kuq", "blue circle": "rreth i kaltër", "green circle": "rreth i gjelbër",
+  "yellow circle": "rreth i verdhë", "purple circle": "rreth vjollcë",
+  triangle: "trekëndësh", square: "katror", circle: "rreth", star: "yll", diamond: "romb",
+  dog: "qen", cat: "mace", rabbit: "lepur", frog: "bretkosë", bird: "zog",
+  balloon: "tullumbace", puzzle: "puzzle", sun: "diell", tree: "pemë",
+};
+
+const SQ_SUPPORT: Record<string, string> = { high: "i lartë", moderate: "i mesëm", low: "i ulët" };
+const SQ_STAGE: Record<string, string> = {
+  stabilize: "stabilizim", build: "ndërtim", generalize: "përgjithësim", stretch: "zgjerim",
 };
 
 export default function MemoryEngine({ game, onInteraction, onComplete }: Props) {
+  const { lang } = useLanguage();
+  const sq = lang === "sq";
   const { difficulty, supportLevel, readinessStage } = getAdaptiveGameConfig(game);
   const theme = String(game.config.theme || "default");
   const items = useMemo(
@@ -55,6 +80,11 @@ export default function MemoryEngine({ game, onInteraction, onComplete }: Props)
   const [wrongPicks, setWrongPicks] = useState<string[]>([]);
   const [errors, setErrors] = useState(0);
   const [feedback, setFeedback] = useState("");
+
+  const labelFor = (item: string) => {
+    const label = memoryLabels[item] || item;
+    return sq ? sqMemoryLabels[label] || label : label;
+  };
 
   useEffect(() => {
     rec.event("replay_memory_board_initialized", "Memory board captured", { items: visibleItems, choices, answerIndex });
@@ -85,7 +115,7 @@ export default function MemoryEngine({ game, onInteraction, onComplete }: Props)
     if (!isCorrect) {
       setErrors((value) => value + 1);
       setWrongPicks((current) => [...current, item]);
-      setFeedback("Not quite. You can try another picture.");
+      setFeedback(sq ? "Jo tamam. Mund të provosh një figurë tjetër." : "Not quite. You can try another picture.");
       rec.event("incorrect_response", "An incorrect choice was made; other choices remained available.");
       return;
     }
@@ -107,23 +137,27 @@ export default function MemoryEngine({ game, onInteraction, onComplete }: Props)
 
   return (
     <div className="max-w-lg mx-auto text-center">
-      <p className="mb-2 text-xs text-muted-foreground">Support: {supportLevel} · Stage: {readinessStage}</p>
+      <p className="mb-2 text-xs text-muted-foreground">
+        {sq
+          ? `Mbështetja: ${SQ_SUPPORT[supportLevel] || supportLevel} · Faza: ${SQ_STAGE[readinessStage] || readinessStage}`
+          : `Support: ${supportLevel} · Stage: ${readinessStage}`}
+      </p>
       {phase === "show" ? (
         <div className="rounded-2xl bg-muted p-8">
-          <p className="mb-4 text-sm text-muted-foreground">Remember these items</p>
-          <div className="flex flex-wrap justify-center gap-4" aria-label="Items to remember">
+          <p className="mb-4 text-sm text-muted-foreground">{sq ? "Mbaji mend këto figura" : "Remember these items"}</p>
+          <div className="flex flex-wrap justify-center gap-4" aria-label={sq ? "Figurat për t'u mbajtur mend" : "Items to remember"}>
             {visibleItems.map((item, index) => (
-              <span key={`${item}-${index}`} aria-label={memoryLabels[item] || item} className="text-4xl">{item}</span>
+              <span key={`${item}-${index}`} aria-label={labelFor(item)} className="text-4xl">{item}</span>
             ))}
           </div>
         </div>
       ) : (
         <div className="rounded-2xl bg-muted p-8">
           <p className="mb-4 text-sm font-semibold text-foreground">
-            Which item was {answerIndex + 1}{answerIndex === 0 ? "st" : answerIndex === 1 ? "nd" : answerIndex === 2 ? "rd" : "th"}?
+            {sq ? `Cila figurë ishte në pozicionin ${answerIndex + 1}?` : `Which item was ${answerIndex + 1}${answerIndex === 0 ? "st" : answerIndex === 1 ? "nd" : answerIndex === 2 ? "rd" : "th"}?`}
           </p>
           <p role="status" aria-live="polite" className="mb-3 min-h-6 text-sm text-muted-foreground">
-            {feedback || "Choose the picture you remember."}
+            {feedback || (sq ? "Zgjidh figurën që mban mend." : "Choose the picture you remember.")}
           </p>
           <div className="grid grid-cols-2 gap-3">
             {choices.map((item) => {
@@ -132,7 +166,7 @@ export default function MemoryEngine({ game, onInteraction, onComplete }: Props)
                 <button
                   key={item}
                   type="button"
-                  aria-label={`Choose ${memoryLabels[item] || item}`}
+                  aria-label={sq ? `Zgjidh ${labelFor(item)}` : `Choose ${labelFor(item)}`}
                   disabled={disabled}
                   onClick={() => handleSelect(item)}
                   className="touch-target rounded-xl border-2 border-border bg-card p-4 text-3xl transition-colors hover:border-primary disabled:cursor-not-allowed disabled:opacity-40"

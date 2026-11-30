@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
+import { useSensory } from "@/lib/sensory";
 
 type ToneOptions = {
   duration?: number;
@@ -13,9 +14,13 @@ function clampVolume(volume: number) {
 
 export function useGameAudio() {
   const audioContextRef = useRef<AudioContext | null>(null);
+  const { soundOn } = useSensory();
+  const soundOnRef = useRef(soundOn);
+  soundOnRef.current = soundOn;
+  const scheduledTimeoutsRef = useRef<Set<number>>(new Set());
 
   const ensureContext = useCallback(() => {
-    if (typeof window === "undefined") return null;
+    if (!soundOnRef.current || typeof window === "undefined") return null;
 
     if (!audioContextRef.current) {
       const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -56,22 +61,28 @@ export function useGameAudio() {
     [ensureContext]
   );
 
+  const scheduleTone = useCallback((options: ToneOptions, delay: number) => {
+    const timer = window.setTimeout(() => {
+      scheduledTimeoutsRef.current.delete(timer);
+      playTone(options);
+    }, delay);
+    scheduledTimeoutsRef.current.add(timer);
+  }, [playTone]);
+
   const playTapSound = useCallback(() => {
     playTone({ frequency: 520, duration: 0.08, volume: 0.045, type: "triangle" });
   }, [playTone]);
 
   const playStartSound = useCallback(() => {
     playTone({ frequency: 392, duration: 0.14, volume: 0.04, type: "sine" });
-    window.setTimeout(() => playTone({ frequency: 523.25, duration: 0.18, volume: 0.05, type: "triangle" }), 90);
-  }, [playTone]);
+    scheduleTone({ frequency: 523.25, duration: 0.18, volume: 0.05, type: "triangle" }, 90);
+  }, [playTone, scheduleTone]);
 
   const playCelebrationSound = useCallback(() => {
     [523.25, 659.25, 783.99].forEach((frequency, index) => {
-      window.setTimeout(() => {
-        playTone({ frequency, duration: 0.22, volume: 0.055, type: "triangle" });
-      }, index * 100);
+      scheduleTone({ frequency, duration: 0.22, volume: 0.055, type: "triangle" }, index * 100);
     });
-  }, [playTone]);
+  }, [scheduleTone]);
 
   const playHitSound = useCallback(
     (combo = 1) => {
@@ -89,7 +100,10 @@ export function useGameAudio() {
   }, [playTone]);
 
   useEffect(() => {
+    const scheduledTimeouts = scheduledTimeoutsRef.current;
     return () => {
+      scheduledTimeouts.forEach((timer) => window.clearTimeout(timer));
+      scheduledTimeouts.clear();
       if (audioContextRef.current && audioContextRef.current.state !== "closed") {
         void audioContextRef.current.close();
       }

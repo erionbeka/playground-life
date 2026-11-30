@@ -46,7 +46,8 @@ export type GameEngine =
   | "regulation"
   | "flexible"
   | "tracing"
-  | "social-story";
+  | "social-story"
+  | "action-imitation";
 
 export type Difficulty = "easy" | "medium" | "hard";
 
@@ -99,13 +100,7 @@ const categoryMeta: Record<GameCategory, { label: string; emoji: string; color: 
   "daily-living": { label: "Daily Living", emoji: "🏠", color: "lavender" },
 };
 
-export { categoryMeta };function ageRangeFor(game: GameConfig) {
-  if (game.difficulty === "easy") return { min: 0, max: 4 };
-  if (game.difficulty === "medium") return { min: 3, max: 6 };
-  return { min: 5, max: 8 };
-}
-
-const categoryLearningTargets: Record<GameCategory, { goal: string; prompt: string; supports: string[]; success: string[] }> = {
+export { categoryMeta };const categoryLearningTargets: Record<GameCategory, { goal: string; prompt: string; supports: string[]; success: string[] }> = {
   playground: {
     goal: "Practice shared play, imitation, turn-taking, and safe body movement through predictable play routines.",
     prompt: "Model the action first, use a short phrase, then wait quietly for the child to copy or choose.",
@@ -200,7 +195,6 @@ const categoryLearningTargets: Record<GameCategory, { goal: string; prompt: stri
 
 function enhanceGameForAutisticLearners(game: GameConfig): GameConfig {
   const target = categoryLearningTargets[game.category];
-  const ageRange = ageRangeFor(game);
   const configOverride = game.config || {};
   const learningGoal =
     typeof configOverride.learningGoal === "string" ? configOverride.learningGoal : target.goal;
@@ -214,7 +208,6 @@ function enhanceGameForAutisticLearners(game: GameConfig): GameConfig {
     : target.success;
   return {
     ...game,
-    ageRange,
     contentVersion: game.contentVersion || DEFAULT_CONTENT_VERSION,
     learningGoal,
     adultPrompt,
@@ -223,13 +216,10 @@ function enhanceGameForAutisticLearners(game: GameConfig): GameConfig {
     estimatedMinutes: Math.min(game.estimatedMinutes, game.difficulty === "easy" ? 4 : game.difficulty === "medium" ? 5 : 6),
     config: {
       ...game.config,
-      ageRange,
       learningGoal,
       adultPrompt,
       autismSupports,
       successCriteria,
-      developmentalStage: game.difficulty === "easy" ? "early learner" : game.difficulty === "medium" ? "developing learner" : "school readiness",
-      responseModes: ["tap", "point", "gesture", "spoken word", "AAC"],
     },
   };
 }
@@ -287,17 +277,27 @@ function makeGames(): GameConfig[] {
   sortThemes.forEach((theme, index) => {
     games.push({
       id: gid(),
-      name: `Sort: ${theme}`,
+      name: index === 0 ? "Make Your Own Playroom Collections" : `Sort: ${theme}`,
       emoji: "📦",
       category: "sorting",
       engine: "sorting",
-      description: `Sort items into ${theme} categories`,
-      skills: ["categorization", "cognitive"],
+      description: index === 0
+        ? "Create your own playroom collections. Decide where each toy or tool belongs, and change your mind whenever you like."
+        : `Sort items into ${theme} categories`,
+      skills: ["categorization", "cognitive", "flexible play"],
       difficulty: index < 5 ? "easy" : index < 10 ? "medium" : "hard",
       estimatedMinutes: 5,
       supportsShared: true,
       supportsMultiplayer: true,
-      config: { categories: theme.split(" vs "), items: 8 },
+      config: index === 0
+        ? {
+            sortingMode: "open",
+            itemsByCategory: {
+              toys: ["🧸", "🪁", "🎲", "🪀"],
+              tools: ["🔨", "🪛", "🪚", "🧰"],
+            },
+          }
+        : { categories: theme.split(" vs "), items: 8 },
     });
   });
 
@@ -337,21 +337,50 @@ function makeGames(): GameConfig[] {
     });
   });
 
+  const openBuildActivities: Record<string, { name: string; description: string; objective: string; pieceOptions: string[] }> = {
+    Garden: {
+      name: "Make a Garden",
+      description: "Design a garden with plants, paths, water, and places for visitors.",
+      objective: "Create a garden. Add plants, paths, water, or anything else you imagine.",
+      pieceOptions: ["Y", "T", "o", "X", "~", "*", "[]"],
+    },
+    City: {
+      name: "Design a City",
+      description: "Create a city with buildings, roads, green spaces, and places to visit.",
+      objective: "Make a city. Place buildings, roads, trees, and places people might visit.",
+      pieceOptions: ["[]", "=", "||", "+", "->", "Y", "T", "X", "*"],
+    },
+    "Ocean Scene": {
+      name: "Create an Ocean World",
+      description: "Make an underwater world with sea life, coral, rocks, and open water.",
+      objective: "Create an underwater world. Add sea life, coral, rocks, or anything you imagine.",
+      pieceOptions: ["~", "><>", "o", "T", "X", "*", "^"],
+    },
+  };
   const buildThemes = ["House", "Garden", "Spaceship", "Castle", "Farm", "City", "Ocean Scene", "Forest", "Kitchen", "Classroom", "Hospital", "Fire Station"];
   buildThemes.forEach((theme, index) => {
+    const openActivity = openBuildActivities[theme];
     games.push({
       id: gid(),
-      name: `Build a ${theme}`,
+      name: openActivity?.name || `Build a ${theme}`,
       emoji: "🏗️",
       category: "building",
       engine: "building",
-      description: `Place items to build a ${theme.toLowerCase()}`,
+      description: openActivity?.description || `Place items to build a ${theme.toLowerCase()}`,
       skills: ["creativity", "planning"],
       difficulty: index < 4 ? "easy" : index < 8 ? "medium" : "hard",
       estimatedMinutes: 6,
       supportsShared: true,
       supportsMultiplayer: true,
-      config: { scene: theme.toLowerCase(), pieces: 10 },
+      config: {
+        scene: theme.toLowerCase(),
+        pieces: 10,
+        ...(openActivity ? {
+          constructionMode: "open",
+          objective: openActivity.objective,
+          pieceOptions: openActivity.pieceOptions,
+        } : {}),
+      },
     });
   });
 
@@ -941,21 +970,19 @@ function makeGames(): GameConfig[] {
       name: "Action Words: Move & Copy",
       emoji: "🤸",
       category: "motor",
-      engine: "tapping",
-      description: "Tap the action words, then copy the actions in real life",
-      skills: ["action words", "motor imitation", "gross motor"],
+      engine: "action-imitation",
+      description: "Choose a simple movement, watch a model, and decide how to join in",
+      skills: ["action words", "modeled movement play", "shared participation"],
       difficulty: "easy",
       estimatedMinutes: 4,
       supportsShared: true,
       supportsMultiplayer: false,
       config: {
-        theme: "move and copy",
-        speed: "slow",
-        targets: 6,
-        learningGoal: "Recognize action words and copy the action with your body.",
-        adultPrompt: "Stand up together. Say each action word, do the action, and invite the child to copy: jump, clap, arms up, stomp, spin, sit down.",
-        autismSupports: ["one action at a time", "adult model", "movement break", "slow pace"],
-        successCriteria: ["Selects action words", "Copies at least one action with an adult model"],
+        actions: ["wave", "clap", "reach", "tap-knees", "shoulders", "open-close"],
+        learningGoal: "Offer a child-chosen movement to explore after a visual and caregiver model.",
+        adultPrompt: "Choose one movement the child accepts. Model it once, offer the seated alternative, then wait. Accept watching, a gesture, a partial attempt, refusal, or a break. Never guide the child's body or insist on copying.",
+        autismSupports: ["one action at a time", "caregiver model", "seated alternatives", "child choice and opt-out", "no time limit"],
+        successCriteria: ["Chooses an action to explore or watch", "Can request another model, help, a different action, or finish"],
       },
     },
     {

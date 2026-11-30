@@ -105,6 +105,8 @@ describe("SocialStoryEngine", () => {
     expect(screen.getByRole("button", { name: /Ask politely/i })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: /Ask politely/i }));
     expect(screen.getByRole("status")).toHaveTextContent(/hears Blob's request/i);
+    expect(screen.getByRole("button", { name: /Ask politely/i })).toHaveClass("border-primary");
+    expect(screen.getByRole("button", { name: /Grab the toy away/i })).not.toHaveClass("border-primary");
     fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
 
     expect(screen.getByRole("heading", { name: "Waiting Patiently" })).toBeInTheDocument();

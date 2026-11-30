@@ -75,4 +75,34 @@ describe("switch scan across regions", () => {
     act(() => vi.advanceTimersByTime(1000));
     expect(document.activeElement).toBe(aacButton);
   });
+
+  it("lets a single-switch user resume scanning after pausing", () => {
+    updateInputMode({ mode: "switch", scanIntervalMs: 1000, scanAutostart: true, switchKeys: ["Space"] });
+    render(
+      <InputModeProvider>
+        <PlaySurface onAac={vi.fn()} onDialog={vi.fn()} showDialog={false} />
+      </InputModeProvider>,
+    );
+
+    const pauseButton = screen.getByRole("button", { name: /pause scanning/i });
+    fireEvent.click(pauseButton);
+    expect(document.activeElement).not.toHaveClass("scan-target");
+
+    act(() => fireEvent.keyDown(window, { key: "Space" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Play A" }));
+    expect(document.activeElement).toHaveClass("scan-target");
+  });
+
+  it("does not treat the pause control itself as a switch click", () => {
+    updateInputMode({ mode: "switch", scanIntervalMs: 1000, scanAutostart: true, switchKeys: ["Space"], switchOnClick: true });
+    render(
+      <InputModeProvider>
+        <PlaySurface onAac={vi.fn()} onDialog={vi.fn()} showDialog={false} />
+      </InputModeProvider>,
+    );
+
+    const pauseButton = screen.getByRole("button", { name: /pause scanning/i });
+    fireEvent.pointerDown(pauseButton);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Play A" }));
+  });
 });

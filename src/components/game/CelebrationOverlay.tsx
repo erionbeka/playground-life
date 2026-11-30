@@ -13,6 +13,7 @@ interface CelebrationTheme {
 
 interface Props {
   childName: string;
+  childAvatar: string;
   message: string;
   themes: CelebrationTheme[];
   reward?: RewardResult | null;
@@ -22,7 +23,7 @@ interface Props {
   regionRef?: (el: HTMLElement | null) => void;
 }
 
-export default function CelebrationOverlay({ childName, message, themes, extensionPrompt, saveStatus, onContinue, regionRef }: Props) {
+export default function CelebrationOverlay({ childName, childAvatar, message, themes, extensionPrompt, saveStatus, onContinue, regionRef }: Props) {
   const { lang } = useLanguage();
   const reducedMotion = useReducedMotionMode();
   const { calmMode } = useSensory();
@@ -71,6 +72,10 @@ export default function CelebrationOverlay({ childName, message, themes, extensi
           ))}
         </div>
 
+        <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full border border-white/30 bg-white/10 text-5xl shadow-[0_0_32px_rgba(255,255,255,0.14)]">
+          {childAvatar}
+        </div>
+
         <p className="text-xs font-semibold uppercase tracking-[0.35em] text-white/65">{lang === "sq" ? "Seanca përfundoi" : "Session Complete"}</p>
         <h2 className="mt-2 font-display text-3xl font-extrabold text-white sm:text-4xl">{lang === "sq" ? `Punë e mrekullueshme, ${childName}!` : `Amazing work, ${childName}!`}</h2>
         <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-white/82 sm:text-base">{message}</p>
@@ -85,7 +90,9 @@ export default function CelebrationOverlay({ childName, message, themes, extensi
         <div className="mt-6 rounded-2xl border border-white/12 bg-white/6 p-4 text-left">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/55">{lang === "sq" ? "Pse ka rëndësi" : "Why this matters"}</p>
           <p className="mt-2 text-sm text-white/75">
-            {lang === "sq" ? "Çdo aktivitet i përfunduar e ndihmon terapistin dhe familjen të shohin cilat aftësi po forcohen dhe kur është koha për sfidën e radhës." : "Each finished activity helps the therapist and family see which skills are getting stronger and when it is time to move up to the next challenge."}
+            {lang === "sq"
+              ? "Ky aktivitet regjistron atë që provove dhe mbështetjen që u përdor. Ti dhe terapisti mund ta shikoni së bashku."
+              : "This activity records what you tried and the support that was offered. You and your therapist can look at it together."}
           </p>
         </div>
 

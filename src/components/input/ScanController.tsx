@@ -80,6 +80,13 @@ export default function ScanController({
 
   const signalRef = useRef<() => void>(() => {});
   signalRef.current = () => {
+    if (paused) {
+      // Keep the single-switch input available while paused so the child can
+      // resume without needing a mouse, touchscreen, or keyboard.
+      onPause(false);
+      start();
+      return;
+    }
     if (scanningRef.current) {
       const element = prevRef.current;
       stop();
@@ -90,7 +97,8 @@ export default function ScanController({
   };
 
   const onSignal = useCallback(() => signalRef.current(), []);
-  useSwitchSignal({ keys: switchKeys, onClick: switchOnClick, enabled: !paused, onSignal });
+  // The switch remains listening while paused; a switch signal resumes scanning.
+  useSwitchSignal({ keys: switchKeys, onClick: switchOnClick, enabled: true, onSignal });
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GameConfig } from "@/data/games";
+import { useLanguage } from "@/context/LanguageContext";
 import { motion } from "framer-motion";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import { emojiFor } from "@/lib/gameAssets";
@@ -41,7 +42,41 @@ const themeSymbols: Record<string, string[]> = {
   default: ["Red", "Blue", "Yellow", "Green"],
 };
 
+const SQ_SYMBOL_LABELS: Record<string, string> = {
+  Red: "E kuqe", Blue: "E kaltër", Yellow: "E verdhë", Green: "E gjelbër",
+  Triangle: "Trekëndësh", Square: "Katror", Circle: "Rreth", Star: "Yll",
+  Bell: "Zile", Drum: "Daulle", Clap: "Duartrokitje", Horn: "Bori",
+  Dog: "Qen", Cat: "Mace", Rabbit: "Lepur", Frog: "Bretkosë",
+  Moon: "Hënë", Sun: "Diell", Rainbow: "Ylber",
+  Step: "Hap", Turn: "Rrotullim", Reach: "Shtrirje",
+  Happy: "I/e lumtur", Surprised: "I/e befasuar", Sad: "I/e mërzitur", Excited: "I/e entuziazmuar",
+  Run: "Vrapo", Jump: "Kërce", Roll: "Rrotullohu", Walk: "Ec",
+  Car: "Makinë", Bike: "Biçikletë", Train: "Tren", Rocket: "Raketë", Bus: "Autobus",
+  Apple: "Mollë", Banana: "Banane", Berry: "Manaferrë", Carrot: "Karotë", Bread: "Bukë",
+  Spring: "Pranverë", Summer: "Verë", Fall: "Vjeshtë", Winter: "Dimër",
+  Wake: "Zgjohu", Wash: "Lahu", Dress: "Vishu", Eat: "Ha", Leave: "Nisu",
+  Start: "Fillimi", Problem: "Problemi", Try: "Provo", Solution: "Zgjidhja", Finish: "Përfundimi",
+  Shirt: "Këmishë", Pants: "Pantallona", Socks: "Çorape", Shoes: "Këpucë",
+  Brush: "Furçë", Paste: "Pastë", Scrub: "Fërko", Rinse: "Shpëlaj",
+  Plate: "Pjatë", Food: "Ushqim", Bite: "Kafshatë", Clean: "Pastro",
+  Water: "Ujë", Soap: "Sapun", Rub: "Fërko", Dry: "Thaje",
+  PJs: "Pizhame", Story: "Tregim", Sleep: "Fli",
+  Bag: "Çantë", Book: "Libër", Snack: "Zamër", Zip: "Mbylle",
+  Cup: "Gotë", Fork: "Pirun", Napkin: "Pecetë",
+  Pick: "Mblidh", Sort: "Rendit", Put: "Vendos", Done: "U krye",
+  List: "Listë", Cart: "Karrocë", Pay: "Paguaj",
+};
+
+const SQ_SUPPORT: Record<string, string> = {
+  high: "i lartë", moderate: "i mesëm", low: "i ulët",
+};
+const SQ_STAGE: Record<string, string> = {
+  stabilize: "stabilizim", build: "ndërtim", generalize: "përgjithësim", stretch: "zgjerim",
+};
+
 export default function SequenceEngine({ game, onInteraction, onComplete }: Props) {
+  const { lang } = useLanguage();
+  const sq = lang === "sq";
   const { supportLevel, readinessStage } = getAdaptiveGameConfig(game);
   const requestedLengthValue = Number(game.config.length || game.config.steps || 4);
   const requestedLength = Number.isFinite(requestedLengthValue) ? Math.floor(requestedLengthValue) : 4;
@@ -51,12 +86,13 @@ export default function SequenceEngine({ game, onInteraction, onComplete }: Prop
   // Some themes (for example seasons) have only four distinct concepts.
   const length = Math.min(Math.max(1, Math.floor(requestedLength)), base.length);
   const sequence = useMemo(() => base.slice(0, length), [base, length]);
+  const labelFor = (symbol: string) => sq ? SQ_SYMBOL_LABELS[symbol] || symbol : symbol;
   const [phase, setPhase] = useState<"watch" | "repeat">("watch");
   const [progress, setProgress] = useState(0);
   const [mistakes, setMistakes] = useState(0);
   const [correctAttempts, setCorrectAttempts] = useState(0);
   const [flashIndex, setFlashIndex] = useState(0);
-  const [feedback, setFeedback] = useState("Watch carefully, then repeat each step.");
+  const [feedback, setFeedback] = useState(sq ? "Shiko me kujdes, pastaj përsërite çdo hap." : "Watch carefully, then repeat each step.");
   const completedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
 
@@ -115,21 +151,23 @@ export default function SequenceEngine({ game, onInteraction, onComplete }: Prop
           masteryThreshold: masteryForSupport(supportLevel),
           attemptsBySkill: { sequencing: trials, workingMemory: trials },
           observations: [
-            `Reproduced a ${sequence.length}-step sequence.`,
-            mistakes > 0 ? `Made ${mistakes} incorrect sequence choice${mistakes === 1 ? "" : "s"} before completing it.` : "Reproduced every sequence step without an incorrect choice.",
+            sq ? `U riprodhua një sekuencë me ${sequence.length} hapa.` : `Reproduced a ${sequence.length}-step sequence.`,
+            mistakes > 0
+              ? (sq ? `U bënë ${mistakes} zgjedhje të pasakta para përfundimit.` : `Made ${mistakes} incorrect sequence choice${mistakes === 1 ? "" : "s"} before completing it.`)
+              : (sq ? "U riprodhuan të gjithë hapat pa zgjedhje të pasakta." : "Reproduced every sequence step without an incorrect choice."),
           ],
         });
         onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
         return;
       }
       setProgress(next);
-      setFeedback("Good remembering. Keep going.");
+      setFeedback(sq ? "Shumë mirë! Vazhdo të kujtosh." : "Good remembering. Keep going.");
       rec.mark();
       return;
     }
 
     setMistakes((value) => value + 1);
-    setFeedback("Not quite. Let's try the pattern again.");
+    setFeedback(sq ? "Nuk është kjo. Le ta provojmë përsëri." : "Not quite. Let's try the pattern again.");
     rec.event("incorrect_response", `Selected ${symbol} at sequence position ${progress + 1}.`);
     rec.mark();
     setProgress(supportLevel === "high" ? Math.max(0, progress - 1) : 0);
@@ -138,9 +176,15 @@ export default function SequenceEngine({ game, onInteraction, onComplete }: Prop
   return (
     <div className="max-w-lg mx-auto text-center">
       <p className="text-sm text-muted-foreground mb-3">
-        {phase === "watch" ? "Watch the pattern" : `Step ${Math.min(progress + 1, sequence.length)} of ${sequence.length}`}
+        {phase === "watch"
+          ? (sq ? "Shiko sekuencën" : "Watch the pattern")
+          : (sq ? `Hapi ${Math.min(progress + 1, sequence.length)} nga ${sequence.length}` : `Step ${Math.min(progress + 1, sequence.length)} of ${sequence.length}`)}
       </p>
-      <p className="text-xs text-muted-foreground mb-2">Support: {supportLevel} · Stage: {readinessStage}</p>
+      <p className="text-xs text-muted-foreground mb-2">
+        {sq
+          ? `Mbështetja: ${SQ_SUPPORT[supportLevel] || supportLevel} · Faza: ${SQ_STAGE[readinessStage] || readinessStage}`
+          : `Support: ${supportLevel} · Stage: ${readinessStage}`}
+      </p>
       {phase === "repeat" && (
         <p className="mb-4 text-sm text-muted-foreground" role="status" aria-live="polite" data-testid="sequence-feedback">
           {feedback}
@@ -160,7 +204,7 @@ export default function SequenceEngine({ game, onInteraction, onComplete }: Prop
               {phase === "watch" || index < progress || supportLevel === "high" ? (
                 <>
                   <span className="text-4xl" aria-hidden="true">{emojiFor(symbol) || symbol}</span>
-                  <span className="text-xs font-bold text-foreground">{symbol}</span>
+                  <span className="text-xs font-bold text-foreground">{labelFor(symbol)}</span>
                 </>
               ) : "•"}
             </motion.div>
@@ -172,7 +216,7 @@ export default function SequenceEngine({ game, onInteraction, onComplete }: Prop
             {base.map((symbol) => (
               <button key={symbol} onClick={() => handlePick(symbol)} className="bg-card border-2 border-border rounded-xl p-3 text-3xl touch-target hover:border-primary transition-colors flex flex-col items-center gap-1">
                 <span aria-hidden="true">{emojiFor(symbol) || symbol}</span>
-                <span className="text-xs font-bold text-foreground">{symbol}</span>
+                <span className="text-xs font-bold text-foreground">{labelFor(symbol)}</span>
               </button>
             ))}
           </div>

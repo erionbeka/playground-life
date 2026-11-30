@@ -34,6 +34,7 @@ export default function ChildList() {
   const [editingChildId, setEditingChildId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [birthDate, setBirthDate] = useState("");
+  const [avatar, setAvatar] = useState("👧");
   const [notes, setNotes] = useState("");
   const [diagnosis, setDiagnosis] = useState("");
   const [preferredStyle, setPreferredStyle] = useState<Child["personalizationProfile"]["preferredStyle"]>("visual");
@@ -68,6 +69,7 @@ export default function ChildList() {
   const [achievementRationale, setAchievementRationale] = useState("");
   const [achievementEvidenceId, setAchievementEvidenceId] = useState("");
 
+  const avatars = ["👧", "👦", "👶", "🧒"];
 
   const relationshipLabels: Record<string, string> = {
     parent: "Parent",
@@ -80,6 +82,7 @@ export default function ChildList() {
   const resetChildForm = () => {
     setName("");
     setBirthDate("");
+    setAvatar("👧");
     setNotes("");
     setDiagnosis("");
     setPreferredStyle("visual");
@@ -137,7 +140,7 @@ export default function ChildList() {
       age: parsedAge,
       birthDate,
       birthDateConfirmed: true,
-      avatar: existingChild?.avatar || "",
+      avatar,
       notes,
       diagnosis,
       familyMembers: editingChildId ? children.find((child) => child.id === editingChildId)?.familyMembers || [] : [],
@@ -204,6 +207,7 @@ export default function ChildList() {
     setShowForm(true);
     setName(child.name);
     setBirthDate(child.birthDateConfirmed ? child.birthDate || "" : "");
+    setAvatar(child.avatar);
     setNotes(child.notes);
     setDiagnosis(child.diagnosis || "");
     setPreferredStyle(child.personalizationProfile.preferredStyle);
@@ -389,6 +393,16 @@ export default function ChildList() {
                   <option value="high">{t("High", "I lartë")}</option>
                 </select>
               </Field>
+              <div>
+                <label className="mb-1 block text-sm font-semibold text-foreground">{t("Avatar", "Avatari")}</label>
+                <div className="flex flex-wrap gap-2">
+                  {avatars.map((entry) => (
+                    <button key={entry} onClick={() => setAvatar(entry)} className={`rounded-lg p-1 text-2xl transition-colors ${avatar === entry ? "bg-primary/20 ring-2 ring-primary" : ""}`}>
+                      {entry}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <Field label="Summary">
                 <input value={notes} onChange={(event) => setNotes(event.target.value)} className="w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground" placeholder="Loves visuals, benefits from structure..." />
               </Field>
@@ -459,10 +473,13 @@ export default function ChildList() {
           return (
             <motion.div key={child.id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="rounded-xl border border-border bg-card p-5 shadow-sm">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="font-display font-bold text-foreground">{child.name}</h3>
-                  <p className="text-sm text-muted-foreground">{child.birthDateConfirmed ? `Age ${child.age}` : t("Date of birth needs confirmation", "Duhet konfirmuar data e lindjes")}</p>
-                  {child.diagnosis ? <p className="text-xs font-semibold text-primary">{child.diagnosis}</p> : null}
+                <div className="flex items-center gap-3">
+                  <span className="text-4xl">{child.avatar}</span>
+                  <div>
+                    <h3 className="font-display font-bold text-foreground">{child.name}</h3>
+                    <p className="text-sm text-muted-foreground">{child.birthDateConfirmed ? `Age ${child.age}` : t("Date of birth needs confirmation", "Duhet konfirmuar data e lindjes")}</p>
+                    {child.diagnosis ? <p className="text-xs font-semibold text-primary">{child.diagnosis}</p> : null}
+                  </div>
                 </div>
                 <button onClick={() => beginEdit(child)} className="text-xs font-semibold text-primary hover:underline">{t("Edit", "Ndrysho")}</button>
               </div>

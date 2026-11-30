@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiAppProvider } from "@/context/ApiAppProvider";
+import { LanguageProvider } from "@/context/LanguageContext";
 import type { HomeworkAssignment } from "@/context/AppContext";
 import { allGames } from "@/data/games";
 import GamePlayer from "@/components/game/GamePlayer";
@@ -38,6 +39,7 @@ function assignmentFor(gameId: string): HomeworkAssignment {
 afterEach(() => {
   cleanup();
   resetFakeApi();
+  localStorage.removeItem("playground-life-language");
   vi.restoreAllMocks();
 });
 
@@ -62,6 +64,23 @@ describe("game player AAC bar", () => {
     expect(screen.queryByRole("group", { name: "Answer another way" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "I" }));
     expect(screen.getByTestId("aac-strip").textContent).toBe("I");
+  });
+
+  it("shows the AAC sentence strip in Albanian when the app language is Albanian", () => {
+    localStorage.setItem("playground-life-language", "sq");
+    render(
+      <LanguageProvider>
+        <ApiAppProvider>
+          <GamePlayer gameId={game.id} assignment={assignmentFor(game.id)} onComplete={vi.fn()} />
+        </ApiAppProvider>
+      </LanguageProvider>,
+    );
+
+    fireEvent.click(screen.getByText("Fillo"));
+    fireEvent.click(screen.getByRole("button", { name: "Shfaq shiritin e komunikimit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Unë" }));
+    expect(screen.getByTestId("aac-strip")).toHaveTextContent("Unë");
+    expect(screen.getByTestId("aac-strip")).not.toHaveTextContent("I");
   });
 
   it("logs AAC word usage to the child event stream", () => {

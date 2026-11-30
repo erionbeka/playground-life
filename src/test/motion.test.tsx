@@ -3,19 +3,9 @@ import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { reduceMotionEffects, useReducedMotionMode, watchReducedMotion } from "@/lib/motion";
 import { updateSensory } from "@/lib/sensory";
+import { LanguageProvider } from "@/context/LanguageContext";
 import CelebrationOverlay from "@/components/game/CelebrationOverlay";
 import BlobBackground from "@/components/BlobBackground";
-
-// These tests cover reduced-motion decisions, not Framer Motion's animation
-// lifecycle. Render motion elements as their underlying DOM tags so animations
-// cannot schedule asynchronous React updates during the assertions.
-vi.mock("framer-motion", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("framer-motion")>();
-  return {
-    ...actual,
-    motion: new Proxy({}, { get: (_target, tag: string) => tag }),
-  };
-});
 
 function mockMatchMedia(matches: boolean) {
   const listeners = new Set<(event: { matches: boolean }) => void>();
@@ -38,6 +28,7 @@ function mockMatchMedia(matches: boolean) {
 
 afterEach(() => {
   vi.clearAllMocks();
+  localStorage.removeItem("playground-life-language");
   updateSensory({ soundOn: true, calmMode: false });
 });
 
@@ -77,18 +68,59 @@ describe("platform reduced-motion contract", () => {
   it("celebration shows no confetti when the OS prefers reduced motion", () => {
     mockMatchMedia(true);
     render(
-      <CelebrationOverlay
-        childName="Sam"
-        message="All done"
-        themes={[{ icon: "🎉", accentClass: "", glowClass: "", label: "party" }]}
-        reward={null}
-        saveStatus="saved"
-        onContinue={vi.fn()}
-      />,
+      <LanguageProvider>
+        <CelebrationOverlay
+          childName="Sam"
+          childAvatar="🦊"
+          message="All done"
+          themes={[{ icon: "🎉", accentClass: "", glowClass: "", label: "party" }]}
+          reward={null}
+          saveStatus="saved"
+          onContinue={vi.fn()}
+        />
+      </LanguageProvider>,
     );
     const confettiLayer = screen.getByTestId("confetti-layer");
     expect(confettiLayer.children.length).toBe(0);
-    expect(screen.getByTestId("confetti-layer")).toBeInTheDocument();
+    expect(confettiLayer).toBeInTheDocument();
+  });
+
+  it("uses neutral evidence wording in English", () => {
+    localStorage.setItem("playground-life-language", "en");
+    render(
+      <LanguageProvider>
+        <CelebrationOverlay
+          childName="Sam"
+          childAvatar="🦊"
+          message="All done"
+          themes={[]}
+          saveStatus="saved"
+          onContinue={vi.fn()}
+        />
+      </LanguageProvider>,
+    );
+
+    expect(screen.getByText("This activity records what you tried and the support that was offered. You and your therapist can look at it together.")).toBeInTheDocument();
+    expect(screen.queryByText(/skills are getting stronger/i)).not.toBeInTheDocument();
+  });
+
+  it("uses neutral evidence wording in Albanian", () => {
+    localStorage.setItem("playground-life-language", "sq");
+    render(
+      <LanguageProvider>
+        <CelebrationOverlay
+          childName="Sam"
+          childAvatar="🦊"
+          message="Gjithçka u krye"
+          themes={[]}
+          saveStatus="saved"
+          onContinue={vi.fn()}
+        />
+      </LanguageProvider>,
+    );
+
+    expect(screen.getByText("Ky aktivitet regjistron atë që provove dhe mbështetjen që u përdor. Ti dhe terapisti mund ta shikoni së bashku.")).toBeInTheDocument();
+    expect(screen.queryByText(/aftësi.*forcohen/i)).not.toBeInTheDocument();
   });
 
   it("blob background stays static when the OS prefers reduced motion", () => {
