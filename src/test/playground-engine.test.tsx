@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PlaygroundEngine from "@/components/game/engines/PlaygroundEngine";
 import { allGames } from "@/data/games";
+import { LanguageProvider } from "@/context/LanguageContext";
 
 function playgroundGame() {
   const game = allGames.find((candidate) => candidate.engine === "bench");
@@ -21,7 +22,7 @@ function swingGame() {
   return { ...game, config: { ...game.config, theme: "swings" } };
 }
 
-afterEach(cleanup);
+afterEach(() => {\n  cleanup();\n  localStorage.removeItem("playground-life-language");\n});
 
 describe("Bench Buddies playground activity", () => {
   it("uses the dedicated invitation and shared-play flow instead of legacy generic choices", () => {
@@ -169,6 +170,20 @@ describe("See-Saw Balance interactive activity", () => {
 
     fireEvent.click(screen.getByTestId("seesaw-finish"));
     expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders the dedicated controls in Albanian", () => {
+    localStorage.setItem("playground-life-language", "sq");
+    const onComplete = vi.fn();
+    render(
+      <LanguageProvider>
+        <PlaygroundEngine game={seesawGame()} onInteraction={vi.fn()} onComplete={onComplete} />
+      </LanguageProvider>
+    );
+
+    expect(screen.getByRole("heading", { name: "Luhatësja në ekuilibër" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Afër boshtit/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Në gjysmë të dërrasës/ })).toBeInTheDocument();
   });
 
   it("can finish before placing a character without inventing a performance result", () => {
