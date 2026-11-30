@@ -7,6 +7,7 @@ import { ENGINE_COMPONENTS } from "@/components/game/GameEngineView";
 import { getBuildTemplate } from "@/components/game/engines/buildingUtils";
 import { TRACE_PATHS } from "@/components/game/engines/TracingEngine";
 import { speak } from "@/lib/speech";
+import { LanguageProvider } from "@/context/LanguageContext";
 
 vi.mock("@/lib/speech", () => ({ speak: vi.fn() }));
 
@@ -1183,6 +1184,36 @@ describe("regressions", () => {
     const symbols = screen.getAllByTestId("sequence-symbol").map((node) => node.getAttribute("data-sequence-symbol"));
     expect(symbols).toEqual(["Start", "Problem", "Try", "Solution", "Finish"]);
     expect(new Set(symbols).size).toBe(symbols.length);
+  });
+
+  it("localizes sequence instructions, labels, support details, and feedback in Albanian", async () => {
+    const previousLanguage = localStorage.getItem("playground-life-language");
+    localStorage.setItem("playground-life-language", "sq");
+    try {
+      const game = allGames.find((entry) => entry.name === "Seasons Sequence");
+      expect(game).toBeDefined();
+      const Engine = engineComponents.sequence;
+      render(
+        <LanguageProvider>
+          <Engine game={game!} onInteraction={vi.fn()} onComplete={vi.fn()} />
+        </LanguageProvider>,
+      );
+
+      expect(screen.getByText("Shiko sekuencën")).toBeInTheDocument();
+      expect(screen.getByText("Mbështetja: i mesëm · Faza: ndërtim")).toBeInTheDocument();
+      expect(screen.getByText("Pranverë")).toBeInTheDocument();
+      expect(screen.getByText("Verë")).toBeInTheDocument();
+      expect(screen.getByText("Vjeshtë")).toBeInTheDocument();
+      expect(screen.getByText("Dimër")).toBeInTheDocument();
+
+      for (let step = 0; step < 5; step += 1) await advance(700);
+      await advance(500);
+      fireEvent.click(screen.getByRole("button", { name: /Pranverë/ }));
+      expect(screen.getByTestId("sequence-feedback")).toHaveTextContent("Shumë mirë! Vazhdo të kujtosh.");
+    } finally {
+      if (previousLanguage === null) localStorage.removeItem("playground-life-language");
+      else localStorage.setItem("playground-life-language", previousLanguage);
+    }
   });
 
   it("records sequence errors and the child's successful repetitions", async () => {
