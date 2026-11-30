@@ -232,7 +232,6 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
       <section className="mb-4 rounded-3xl border border-border bg-primary/5 p-3" aria-label={lang === "sq" ? "Luhatësja" : "Seesaw"}>
         <svg viewBox="0 0 320 190" role="img" aria-label={balanceLabel} className="w-full">
           <title>{balanceLabel}</title>
-          <path d="M160 128 L128 178 L192 178 Z" fill="currentColor" opacity="0.25" />
           <g transform={`rotate(${calmMode ? 0 : angle} 160 128)`}>
             <rect x="24" y="116" width="272" height="12" rx="6" fill="currentColor" opacity="0.75" />
             <rect x="18" y="105" width="24" height="14" rx="5" fill="#0d9488" />
@@ -243,8 +242,12 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
                 <text x={childPosition} y="102" textAnchor="middle" fontSize="17">🧒</text>
               </g>
             ) : null}
-            <circle cx={friendPosition} cy="96" r="15" fill="#d97706" />
-            <text x={friendPosition} y="102" textAnchor="middle" fontSize="17">🧒</text>
+            {childPosition !== null ? (
+              <g>
+                <circle cx={friendPosition} cy="96" r="15" fill="#d97706" />
+                <text x={friendPosition} y="102" textAnchor="middle" fontSize="17">🧒</text>
+              </g>
+            ) : null}
           </g>
           <path d="M160 128 L128 178 L192 178 Z" fill="currentColor" opacity="0.25" />
           <circle cx="160" cy="128" r="5" fill="currentColor" />
