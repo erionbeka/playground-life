@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiAppProvider } from "@/context/ApiAppProvider";
+import { LanguageProvider } from "@/context/LanguageContext";
 import type { HomeworkAssignment } from "@/context/AppContext";
 import { allGames } from "@/data/games";
 import GamePlayer from "@/components/game/GamePlayer";
@@ -68,9 +69,11 @@ describe("game player AAC bar", () => {
   it("shows the AAC sentence strip in Albanian when the app language is Albanian", () => {
     localStorage.setItem("playground-life-language", "sq");
     render(
-      <ApiAppProvider>
-        <GamePlayer gameId={game.id} assignment={assignmentFor(game.id)} onComplete={vi.fn()} />
-      </ApiAppProvider>,
+      <LanguageProvider>
+        <ApiAppProvider>
+          <GamePlayer gameId={game.id} assignment={assignmentFor(game.id)} onComplete={vi.fn()} />
+        </ApiAppProvider>
+      </LanguageProvider>,
     );
 
     fireEvent.click(screen.getByText("Fillo"));
