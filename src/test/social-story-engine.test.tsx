@@ -94,7 +94,7 @@ describe("SocialStoryEngine", () => {
     expect(screen.getByRole("heading", { name: "Finding Another Way to Play" })).toBeInTheDocument();
   });
 
-  it("lets a child reopen the response choices and choose a different path", () => {
+  it("lets a child revise a response before continuing down a different path", () => {
     const onComplete = vi.fn();
     const onInteraction = vi.fn();
     render(
@@ -102,12 +102,9 @@ describe("SocialStoryEngine", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /Grab the toy away/i }));
-    expect(screen.getByRole("button", { name: /Ask politely/i })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Choose a different response" }));
-
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(screen.getByRole("button", { name: /Ask politely/i })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: /Ask politely/i }));
+    expect(screen.getByRole("status")).toHaveTextContent(/hears Blob's request/i);
     fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
 
     expect(screen.getByRole("heading", { name: "Waiting Patiently" })).toBeInTheDocument();
