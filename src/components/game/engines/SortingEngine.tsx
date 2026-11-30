@@ -151,7 +151,7 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
   };
 
   const handleChoice = (choice: number) => {
-    if (!current || completedRef.current) return;
+    if (completedRef.current || (!current && !(openSorting && selectedPlacedItemIndex !== null))) return;
     onInteraction();
 
     if (openSorting) {
