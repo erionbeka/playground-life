@@ -522,35 +522,6 @@ export default function HomeworkReview() {
 
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl bg-muted p-4">
-          <h3 className="mb-3 font-display font-semibold text-foreground">{t("Scores by Child", "Rezultatet sipas fëmijës")}</h3>
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="name" fontSize={12} />
-              <YAxis domain={[0, 100]} fontSize={12} />
-              <Tooltip />
-              <Bar dataKey="avgScore" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} name="Avg Score" />
-              <Bar dataKey="totalGames" fill="hsl(var(--secondary))" radius={[6, 6, 0, 0]} name="Games Played" />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-
-        <div className="rounded-xl bg-muted p-4">
-          <h3 className="mb-1 font-display font-semibold text-foreground">{t("Recorded app metrics", "Matjet e regjistruara në aplikacion")}</h3>
-          <p className="mb-3 text-xs text-muted-foreground">{t("Descriptive only · not clinical assessments.", "Vetëm përshkruese · jo vlerësime klinike.")}</p>
-          <ResponsiveContainer width="100%" height={220}>
-            <RadarChart data={radarData}>
-              <PolarGrid stroke="hsl(var(--border))" />
-              <PolarAngleAxis dataKey="domain" fontSize={10} />
-              <PolarRadiusAxis domain={[0, 100]} tick={false} />
-              <Radar dataKey="value" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.3} />
-            </RadarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-xl bg-muted p-4">
           <h3 className="mb-1 font-display font-semibold text-foreground">{t("Configured skill profile", "Profili i konfiguruar i aftësive")}</h3>
           <p className="mb-3 text-xs text-muted-foreground">{t("Configured values · not demonstrated mastery.", "Vlera të konfiguruara · jo zotërim i dëshmuar.")}</p>
           <ResponsiveContainer width="100%" height={260}>
