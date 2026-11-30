@@ -108,7 +108,25 @@ describe("SocialStoryEngine", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
 
     expect(screen.getByRole("heading", { name: "Waiting Patiently" })).toBeInTheDocument();
-    expect(onComplete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Push ahead in line/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
+    fireEvent.click(screen.getByRole("button", { name: /Choose another activity for now/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
+    fireEvent.click(screen.getByRole("button", { name: /Take a quiet break/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    const choiceEvents = onComplete.mock.calls[0][2].trace.events.filter(
+      (event: { type: string }) => event.type === "social_story_choice",
+    );
+    expect(choiceEvents).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        data: expect.objectContaining({
+          isRevision: true,
+          revisedPreviousChoice: "Grab the toy away",
+        }),
+      }),
+    ]));
     expect(onInteraction).toHaveBeenCalled();
   });
 
