@@ -57,6 +57,11 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
     case "sandbox":
     case "slide":
     case "bench": {
+      if (game.config.theme === "beach") {
+        fireEvent.click(screen.getByTestId("sandy-add-circle"));
+        fireEvent.click(screen.getByTestId("sandy-finish"));
+        break;
+      }
       let safety = 0;
       while (!onComplete.mock.calls.length && safety < 12) {
         const choice = container.querySelector('[data-testid="play-choice-option"]') as HTMLButtonElement | null;
