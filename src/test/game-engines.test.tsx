@@ -1186,6 +1186,50 @@ describe("regressions", () => {
     expect(new Set(symbols).size).toBe(symbols.length);
   });
 
+  it("localizes memory instructions, item labels, support details, and feedback in Albanian", async () => {
+    const previousLanguage = localStorage.getItem("playground-life-language");
+    localStorage.setItem("playground-life-language", "sq");
+    try {
+      const game: GameConfig = {
+        id: "memory-albanian-localization",
+        name: "Object Memory",
+        emoji: "🧠",
+        category: "memory",
+        engine: "memory",
+        description: "",
+        skills: ["memory"],
+        difficulty: "medium",
+        estimatedMinutes: 1,
+        supportsShared: false,
+        supportsMultiplayer: false,
+        config: { theme: "objects" },
+      };
+      const Engine = engineComponents.memory;
+      render(
+        <LanguageProvider>
+          <Engine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />
+        </LanguageProvider>,
+      );
+
+      expect(screen.getByText("Mbaji mend këto figura")).toBeInTheDocument();
+      expect(screen.getByText("Mbështetja: i mesëm · Faza: ndërtim")).toBeInTheDocument();
+      expect(screen.getByLabelText("arush pelushi")).toBeInTheDocument();
+      expect(screen.getByLabelText("libër")).toBeInTheDocument();
+
+      await advance(1800);
+      expect(screen.getByText("Cila figurë ishte në pozicionin 3?")).toBeInTheDocument();
+      expect(screen.getByText("Zgjidh figurën që mban mend.")).toBeInTheDocument();
+
+      const wrongOption = screen.getByRole("button", { name: "Zgjidh arush pelushi" });
+      fireEvent.click(wrongOption);
+      expect(screen.getByRole("status")).toHaveTextContent("Jo tamam. Mund të provosh një figurë tjetër.");
+      expect(wrongOption).toBeDisabled();
+    } finally {
+      if (previousLanguage === null) localStorage.removeItem("playground-life-language");
+      else localStorage.setItem("playground-life-language", previousLanguage);
+    }
+  });
+
   it("localizes sequence instructions, labels, support details, and feedback in Albanian", async () => {
     const previousLanguage = localStorage.getItem("playground-life-language");
     localStorage.setItem("playground-life-language", "sq");
