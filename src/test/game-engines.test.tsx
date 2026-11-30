@@ -977,9 +977,9 @@ describe("regressions", () => {
     expect(placedItem).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(placedItem);
     expect(screen.getByRole("button", { name: "Placed item 1" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByTestId(`sorting-finished-category-${sourceCategory}`));
-    expect(screen.getByTestId(`sorting-finished-destination-${sourceCategory}`)).toHaveTextContent(firstEmoji);
-    expect(screen.getByTestId(`sorting-finished-destination-${alternateCategory}`)).not.toHaveTextContent(firstEmoji);
+    fireEvent.click(screen.getByTestId(`sorting-category-${sourceCategory}`));
+    expect(screen.getByTestId(`sorting-destination-${sourceCategory}`)).toHaveTextContent(firstEmoji);
+    expect(screen.getByTestId(`sorting-destination-${alternateCategory}`)).not.toHaveTextContent(firstEmoji);
 
     fireEvent.click(screen.getByRole("button", { name: "Undo last placement" }));
     expect(screen.getByTestId("sorting-current-item")).toHaveTextContent(firstEmoji);
