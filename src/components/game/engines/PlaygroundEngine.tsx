@@ -91,7 +91,7 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
 
   useEffect(() => {
     if (step && themeKey !== "beach" && game.engine !== "slide") speak(`${game.name}. ${step.prompt}`);
-  }, [game.name, step, themeKey]);
+  }, [game.engine, game.name, step, themeKey]);
 
   const chooseIdea = (choice: PlayChoice) => {
     if (selected || completedRef.current) return;
