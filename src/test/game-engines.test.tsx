@@ -148,6 +148,16 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       break;
     }
     case "sorting": {
+      if (game.config.sortingMode === "open") {
+        let safety = 0;
+        while (container.querySelector("[data-testid=sorting-current-item]") && safety < 40) {
+          fireEvent.click(container.querySelector("[data-testid=sorting-category-0]")!);
+          safety += 1;
+        }
+        const finish = screen.queryByRole("button", { name: /finish collections/i });
+        if (finish) fireEvent.click(finish);
+        break;
+      }
       let safety = 0;
       while (!onComplete.mock.calls.length && safety < 40) {
         const item = container.querySelector('[data-testid="sorting-current-item"]');
@@ -946,6 +956,34 @@ describe("regressions", () => {
           expect.objectContaining({ correct: true, prompted: false }),
         ]),
       }),
+    }));
+  });
+
+  it("lets the child make flexible playroom collections without correctness scoring", () => {
+    const game = allGames.find((entry) => entry.name === "Make Your Own Playroom Collections");
+    expect(game).toBeDefined();
+    const onComplete = vi.fn();
+    renderGame(game!, onComplete);
+
+    expect(screen.getByText("Make your own collections")).toBeInTheDocument();
+    const firstEmoji = screen.getByTestId("sorting-current-item").textContent || "";
+    const sourceCategory = Number(screen.getByTestId("sorting-current-item").getAttribute("data-category-index"));
+    const alternateCategory = sourceCategory === 0 ? 1 : 0;
+    fireEvent.click(screen.getByTestId(`sorting-category-${alternateCategory}`));
+    expect(screen.getByTestId(`sorting-destination-${alternateCategory}`)).toHaveTextContent(firstEmoji);
+    expect(screen.getByRole("button", { name: "Undo last placement" })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo last placement" }));
+    expect(screen.getByTestId("sorting-current-item")).toHaveTextContent(firstEmoji);
+    fireEvent.click(screen.getByTestId(`sorting-category-${alternateCategory}`));
+    fireEvent.click(screen.getByRole("button", { name: "Finish collections" }));
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(0);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 0, correctTrials: 0, errors: 0, accuracy: 0,
+      observations: expect.arrayContaining([expect.stringContaining("no category correctness")]),
+      trace: expect.objectContaining({ events: expect.any(Array) }),
     }));
   });
 
