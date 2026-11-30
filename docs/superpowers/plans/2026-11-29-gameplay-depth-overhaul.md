@@ -26,7 +26,8 @@
 - [ ] Exercise touch, keyboard, switch, dwell, AAC, and caregiver paths for each engine.
 - [ ] Verify trace quality and persistence for every engine, not just the shared serialization boundary.
 - [ ] Check calm mode, reduced motion, sound, pause/exit, and timer behavior in rendered activities.
-- [ ] Produce a therapist playthrough checklist and complete supervised usability review.
+- [x] Author a therapist/QA playthrough checklist covering setup, child control, support, response modes, completion, persistence, trace, and therapist review (`docs/gameplay/therapist-playthrough-checklist.md`).
+- [ ] Execute the checklist against every active engine/configuration and complete supervised usability review.
 - [x] Record confirmed findings and remaining unknowns in `docs/gameplay/game-catalog-audit.md`.
 
 **Exit condition:** no implementation assumptions remain based only on engine names or stale plans; every active game config and user interaction has been checked against the actual runtime.
@@ -88,4 +89,4 @@ The order may change based on audit findings. Protect already-strong engines wit
 
 ## Current implementation checkpoint
 
-PR #61 is the first Social Story evidence-and-content pilot and its CI run passed. It does not complete the Social Story redesign or the catalog overhaul. Finish the remaining Batch 0 checks, then begin the focused engine pilots. Do not merge or deploy without explicit approval.
+PR #61 is the first Social Story evidence-and-content pilot. Its latest exact-head CI run passed (`94108ef6dca9466249da61ab87d481af1ce4e339`; Actions run `46443362452`). A therapist/QA playthrough checklist has been authored, but has not yet been executed against the runtime. This does not complete the Social Story redesign or the catalog overhaul. Finish the remaining Batch 0 checks, then begin the focused engine pilots. Do not merge or deploy without explicit approval.
