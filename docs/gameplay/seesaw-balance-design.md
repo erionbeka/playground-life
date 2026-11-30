@@ -44,7 +44,7 @@ The activity does not observe or assess physical balance, strength, motor coordi
 - [ ] Undo restores the previous arrangement; reset returns to the initial arrangement.
 - [ ] Early finish, including before placing a character, produces unscored participation evidence.
 - [ ] English and Albanian labels render; keyboard and switch activation work through native buttons.
-- [ ] Calm mode and reduced-motion behavior are checked in the running application.
+- [ ] Calm mode is checked in the running application; confirm the beam remains still while text feedback stays accurate.
 
 ### Manual therapist playthrough
 
