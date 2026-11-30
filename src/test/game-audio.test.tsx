@@ -39,7 +39,9 @@ afterEach(() => {
 describe("game sound-effects preference", () => {
   it("does not create or play audio while sound effects are off", () => {
     const { context } = createAudioContextMock();
-    const AudioContextMock = vi.fn(() => context as unknown as AudioContext);
+    const AudioContextMock = vi.fn(function (this: AudioContext) {
+      Object.assign(this, context);
+    });
     Object.defineProperty(window, "AudioContext", { configurable: true, value: AudioContextMock });
     updateSensory({ soundOn: false });
 
@@ -60,7 +62,9 @@ describe("game sound-effects preference", () => {
 
   it("plays a tone when sound effects are enabled", () => {
     const { context, oscillator } = createAudioContextMock();
-    const AudioContextMock = vi.fn(() => context as unknown as AudioContext);
+    const AudioContextMock = vi.fn(function (this: AudioContext) {
+      Object.assign(this, context);
+    });
     Object.defineProperty(window, "AudioContext", { configurable: true, value: AudioContextMock });
     updateSensory({ soundOn: true });
 
@@ -74,7 +78,9 @@ describe("game sound-effects preference", () => {
 
   it("respects a mute change without remounting the audio hook", () => {
     const { context } = createAudioContextMock();
-    const AudioContextMock = vi.fn(() => context as unknown as AudioContext);
+    const AudioContextMock = vi.fn(function (this: AudioContext) {
+      Object.assign(this, context);
+    });
     Object.defineProperty(window, "AudioContext", { configurable: true, value: AudioContextMock });
     updateSensory({ soundOn: true });
 
