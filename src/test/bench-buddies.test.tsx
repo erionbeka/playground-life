@@ -31,7 +31,7 @@ describe("Bench Buddies cooperative-play rehearsal", () => {
     fireEvent.click(screen.getByTestId("bench-invite"));
     expect(screen.getByTestId("bench-accept")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("bench-accept"));
-    expect(screen.getByTestId("bench-shared-activity")).toHaveTextContent("Look at a book");
+    expect(screen.getByRole("heading", { name: "Our shared activity: Look at a book" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("bench-add-idea"));
     expect(screen.getByTestId("bench-shared-activity")).toHaveTextContent("Find an animal");
