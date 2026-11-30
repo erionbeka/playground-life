@@ -22,7 +22,7 @@
 - [ ] Generate an exact active catalog inventory from runtime `allGames`, including archive state, engine, config keys, and duplicate objectives.
 - [ ] Validate every active config against the actual engine schema and rendered task.
 - [ ] Review all child-facing EN/SQ copy, including dynamic and therapist-authored content.
-- [ ] Complete the five PlaygroundEngine activity redesigns; Sandy Shapes, Slide Fun, and Bench Buddies now have dedicated mechanics with EN/SQ component coverage, while Swing Together and See-Saw Balance remain open.
+- [ ] Complete the five PlaygroundEngine activity redesigns; Sandy Shapes, Slide Fun, Bench Buddies, and Swing Together now have dedicated mechanics with EN/SQ component coverage. See-Saw Balance remains open.
 - [x] Make CountingEngine follow the selected app language rather than relying only on per-game locale config; review SocialEngine's unused `config.scenarios` field remains open.
 - [x] Remove age bands, developmental-stage labels, and universal response-mode claims inferred solely from difficulty; preserve only explicitly authored metadata.
 - [ ] Exercise touch, keyboard, switch, dwell, AAC, and caregiver paths for each engine.
