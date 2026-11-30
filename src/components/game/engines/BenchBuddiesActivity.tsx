@@ -209,7 +209,7 @@ export default function BenchBuddiesActivity({ game, onInteraction, onComplete }
             <p className="mt-2 text-center text-sm text-muted-foreground">{copy.turnPrompt}</p>
             <div className="mt-4 flex min-h-24 flex-wrap items-center justify-center gap-2 rounded-2xl border border-dashed border-primary/40 bg-primary/5 p-3" data-testid="bench-shared-activity">
               {turns.length === 0 ? <span className="text-sm text-muted-foreground">{copy.childTurn}</span> : turns.map((idea, index) => (
-                <span key={index} className="rounded-xl bg-card px-3 py-2 text-sm shadow-sm">{idea} {index % 2 === 0 ? "🧒" : "🧒"}</span>
+                <span key={index} className="rounded-xl bg-card px-3 py-2 text-sm shadow-sm">{idea.child} 🧒 {idea.friend} 🧒</span>
               ))}
             </div>
             {turns.length < 3 ? (
