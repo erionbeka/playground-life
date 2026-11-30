@@ -22,7 +22,10 @@ function swingGame() {
   return { ...game, config: { ...game.config, theme: "swings" } };
 }
 
-afterEach(() => {\n  cleanup();\n  localStorage.removeItem("playground-life-language");\n});
+afterEach(() => {
+  cleanup();
+  localStorage.removeItem("playground-life-language");
+});
 
 describe("Bench Buddies playground activity", () => {
   it("uses the dedicated invitation and shared-play flow instead of legacy generic choices", () => {
