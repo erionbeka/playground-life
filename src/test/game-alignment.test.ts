@@ -20,9 +20,9 @@ import { scanGuardedText } from "@/lib/contentGuard";
 describe("game alignment registry", () => {
   it("keeps all 242 built-in IDs aligned and archive-safe", () => {
     expect(allGames).toHaveLength(242);
-    expect(activeGames).toHaveLength(151);
-    expect(archivedGames()).toHaveLength(91);
-    expect(archivedGameIds()).toHaveLength(91);
+    expect(activeGames).toHaveLength(150);
+    expect(archivedGames()).toHaveLength(92);
+    expect(archivedGameIds()).toHaveLength(92);
 
     for (const game of allGames) {
       expect(hasExplicitAlignment(game.id), game.id).toBe(true);
@@ -43,9 +43,9 @@ describe("game alignment registry", () => {
     }
   });
 
-  it("covers every AAC function and reports the known ABLLS toileting gap", () => {
+  it("covers every AAC function and reports the known ABLLS-R coverage gaps", () => {
     expect(getMissingAacFunctions()).toEqual([]);
-    expect(getMissingAbllsAreas()).toEqual(["toileting"]);
+    expect(getMissingAbllsAreas()).toEqual(["motor-imitation", "toileting", "gross-motor"]);
     const coverage = getAlignmentCoverage();
     expect(coverage.functions.request).toBeGreaterThan(0);
     expect(coverage.functions.question).toBeGreaterThan(0);
