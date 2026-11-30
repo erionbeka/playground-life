@@ -84,9 +84,11 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
     [authoredCategories, game.config.categories]
   );
   const { supportLevel, personalized } = getAdaptiveGameConfig(game);
+  const openSorting = game.config.sortingMode === "open";
   const normalized = useMemo(() => categories.map(normalizeCategory), [categories]);
   const categoriesKey = normalized.join("|");
-  const scene = sceneFor(normalized, sq);
+  const baseScene = sceneFor(normalized, sq);
+  const scene = openSorting ? { title: sq ? "Krijo koleksionet e tua" : "Make your own collections", instruction: sq ? "Vendosi gjërat aty ku mendon se përshtaten. Mund ta ndryshosh mendjen ose ta lësh një send për më vonë." : "Put each thing wherever you think it belongs. You can change your mind or leave an item for later." } : baseScene;
   const categoryLabels = categories.map((label, index) => {
     const key = normalized[index];
     return sq ? CATEGORY_TRANSLATIONS[key] || label : label;
@@ -122,9 +124,40 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
 
   const current = items[index];
 
+  const finishOpenSorting = () => {
+    if (!openSorting || completedRef.current) return;
+    completedRef.current = true;
+    rec.event("sorting_open_collection_finished", "The child chose to finish an open-ended collection activity.", { placedItems: sortedItems.map((item) => ({ emoji: item.emoji, destinationIndex: item.categoryIndex, destination: categoryLabels[item.categoryIndex] })), unplacedItemCount: Math.max(0, items.length - index), totalItems: items.length });
+    const metrics = withTrace(rec, { completedSuccessfully: true, trials: 0, correctTrials: 0, errors: 0, accuracy: 0, score: 0, observations: [
+      `Placed ${sortedItems.length} items into ${categories.length} self-selected collections.`,
+      "The child could choose any destination; no category correctness or mastery was scored.",
+      `The child finished with ${Math.max(0, items.length - index)} items unplaced; leaving items aside is a valid participation choice.`,
+    ] });
+    onComplete(0, undefined, metrics);
+  };
+
+  const undoOpenPlacement = () => {
+    if (!openSorting || completedRef.current || sortedItems.length === 0) return;
+    const last = sortedItems[sortedItems.length - 1];
+    setSortedItems((previous) => previous.slice(0, -1));
+    setIndex((previous) => Math.max(0, previous - 1));
+    setFeedback(sq ? "U kthye sendi i fundit. Mund ta vendosësh diku tjetër." : "Last item returned. You can place it somewhere else.");
+    rec.event("sorting_open_placement_undone", "The last open-ended sorting placement was undone.", { emoji: last.emoji, destinationIndex: last.categoryIndex });
+  };
+
   const handleChoice = (choice: number) => {
     if (!current || completedRef.current) return;
     onInteraction();
+
+    if (openSorting) {
+      const placedItem = { ...current, categoryIndex: choice };
+      const nextSorted = [...sortedItems, placedItem];
+      setSortedItems(nextSorted);
+      rec.event("sorting_open_item_placed", "The child placed an item in a self-selected collection.", { itemIndex: index, emoji: current.emoji, destinationIndex: choice, destination: categoryLabels[choice], placementCount: nextSorted.length });
+      setFeedback(sq ? "U vendos! Mund ta ndryshosh nëse dëshiron." : "Placed! You can change it if you like.");
+      setIndex((previous) => previous + 1);
+      return;
+    }
 
     const isCorrect = choice === current.categoryIndex;
     rec.event("replay_sorting_choice", "A destination was selected for the current item.", {
@@ -178,7 +211,15 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
     setIndex(nextIndex);
   };
 
-  if (!current) return null;
+  if (!current) {
+    if (!openSorting) return null;
+    return <div className="mx-auto max-w-3xl text-center" data-testid="sorting-open-finished-state">
+      <h2 className="text-2xl font-extrabold text-foreground">{sq ? "Koleksionet e tua janë gati" : "Your collections are ready"}</h2>
+      <p className="mt-2 text-sm text-muted-foreground">{sq ? `${sortedItems.length} sende u vendosën. Mund ta përfundosh ose të kthehesh pas.` : `${sortedItems.length} items placed. You can finish or go back.`}</p>
+      <button type="button" onClick={finishOpenSorting} className="touch-target mt-4 rounded-xl bg-primary px-6 py-4 font-bold text-primary-foreground">{sq ? "Përfundo koleksionet" : "Finish collections"}</button>
+      <button type="button" onClick={undoOpenPlacement} disabled={sortedItems.length===0} className="touch-target ml-2 mt-4 rounded-xl border-2 border-border px-6 py-4 font-bold disabled:opacity-40">{sq ? "Hiq vendosjen e fundit" : "Undo last placement"}</button>
+    </div>;
+  }
 
   return (
     <div className="mx-auto max-w-3xl text-center" data-testid="sorting-scene">
@@ -193,15 +234,19 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
       </div>
 
       <div className="mb-5 rounded-3xl border border-border bg-muted/40 p-5">
-        <p className="mb-2 text-sm font-semibold text-muted-foreground">{sq ? "Ku duhet të shkojë kjo?" : "Where should this go?"}</p>
+        <p className="mb-2 text-sm font-semibold text-muted-foreground">{openSorting ? (sq ? "Ku dëshiron ta vendosësh?" : "Where would you like to put it?") : (sq ? "Ku duhet të shkojë kjo?" : "Where should this go?")}</p>
         <div className="mx-auto flex min-h-32 max-w-sm items-center justify-center rounded-2xl border border-border bg-card p-5">
           <div className="text-7xl" data-testid="sorting-current-item" data-category-index={current.categoryIndex} aria-label={sq ? "Objekti për t'u vendosur" : "Item to place"}>{current.emoji}</div>
         </div>
         <p role="status" aria-live="polite" className="mt-3 min-h-6 text-sm font-semibold text-foreground">
-          {feedback || (sq ? "Zgjidh një nga vendet më poshtë." : "Choose one of the places below.")}
+          {feedback || (openSorting ? (sq ? "Nuk ka vendosje të saktë apo të gabuar." : "There is no single right or wrong place.") : (sq ? "Zgjidh një nga vendet më poshtë." : "Choose one of the places below."))}
         </p>
       </div>
 
+      {openSorting && <div className="mb-3 flex flex-wrap justify-center gap-2">
+        <button type="button" onClick={undoOpenPlacement} disabled={sortedItems.length===0} className="touch-target rounded-xl border-2 border-border bg-card px-4 py-3 font-semibold disabled:opacity-40">{sq ? "Hiq vendosjen e fundit" : "Undo last placement"}</button>
+        <button type="button" onClick={finishOpenSorting} className="touch-target rounded-xl bg-primary px-4 py-3 font-bold text-primary-foreground">{sq ? "Përfundo koleksionet" : "Finish collections"}</button>
+      </div>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3" data-testid="sorting-destinations">
         {categories.map((label, categoryIndex) => {
           const contents = sortedItems.filter((item) => item.categoryIndex === categoryIndex);
