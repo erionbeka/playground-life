@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GameConfig } from "@/data/games";
+import { useLanguage } from "@/context/LanguageContext";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import { speak } from "@/lib/speech";
 import { GameCompletionMetrics, withTrace } from "../gameCompletion";
@@ -8,10 +9,11 @@ import { COUNT_EMOJI, COUNT_LABEL } from "./countingData";
 interface Props { game: GameConfig; onInteraction: () => void; onComplete: (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => void; }
 const SCENES=[{en:"Fill the picnic basket",sq:"Mbush shportën e piknikut",icon:"🧺"},{en:"Set out the picnic treats",sq:"Përgatit ushqimet për piknik",icon:"🍓"},{en:"Pack a little snack box",sq:"Përgatit kutinë e ushqimeve",icon:"🍱"}];
 export default function CountingEngine({game,onInteraction,onComplete}:Props) {
+ const {lang}=useLanguage();
  const {difficulty,supportLevel}=getAdaptiveGameConfig(game);
  const theme=String(game.config.theme||"default").toLowerCase(), maxCount=Math.max(2,Math.min(8,Number(game.config.max||5)));
  const emoji=COUNT_EMOJI[theme]||COUNT_EMOJI.default, itemName=COUNT_LABEL[theme]||COUNT_LABEL.default;
- const locale=String(game.config.language||game.config.locale||"en").toLowerCase().startsWith("sq")?"sq":"en";
+ const locale=lang;
  const rounds=useMemo(()=>{const targets=supportLevel==="high"?[2,2,3]:supportLevel==="light"?[3,4,5]:difficulty==="hard"?[4,5,6]:[2,3,4];return targets.map(value=>Math.min(maxCount,value));},[difficulty,maxCount,supportLevel]);
  const [roundIndex,setRoundIndex]=useState(0), [placed,setPlaced]=useState<string[][]>([[],[],[]]), [feedback,setFeedback]=useState("");
  const completedRef=useRef(false), rec=useMemo(()=>createSessionRecorder(game.id),[game.id]);
