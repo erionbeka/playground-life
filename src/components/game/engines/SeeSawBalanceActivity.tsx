@@ -28,8 +28,8 @@ const COPY = {
     child: "You",
     friend: "Friend",
     chooseWeight: "Choose your character",
-    light: "Light character",
-    heavy: "Heavier character",
+    light: "Little squirrel",
+    heavy: "Big bear",
     place: "Where would you like to sit?",
     near: "Close to the pivot",
     middle: "Halfway out",
@@ -53,8 +53,8 @@ const COPY = {
     calm: "Calm mode keeps the seesaw still. The balance changes are shown without movement.",
     physics: "The seesaw responds to the weight and distance on each side. This is a simplified lever model.",
     noScore: "This activity records in-app choices only. It does not assess physical balance, strength, motor skills, cooperation, or real playground safety.",
-    weightSmall: "light",
-    weightLarge: "heavier",
+    weightSmall: "squirrel",
+    weightLarge: "bear",
     distanceNear: "close to the pivot",
     distanceMiddle: "halfway out",
     distanceFar: "near the end",
@@ -65,8 +65,8 @@ const COPY = {
     child: "Ti",
     friend: "Shoku",
     chooseWeight: "Zgjidh personazhin",
-    light: "Personazh i lehtë",
-    heavy: "Personazh më i rëndë",
+    light: "Ketër i vogël",
+    heavy: "Ariu i madh",
     place: "Ku dëshiron të ulesh?",
     near: "Afër boshtit",
     middle: "Në gjysmë të dërrasës",
@@ -90,8 +90,8 @@ const COPY = {
     calm: "Modaliteti i qetë e mban luhatësen pa lëvizur. Ndryshimet e ekuilibrit shfaqen pa lëvizje.",
     physics: "Luhatësja reagon ndaj peshës dhe largësisë në secilën anë. Ky është një model i thjeshtuar i levës.",
     noScore: "Ky aktivitet regjistron vetëm zgjedhjet në aplikacion. Nuk vlerëson ekuilibrin fizik, forcën, aftësitë motorike, bashkëpunimin apo sigurinë në këndin real të lojërave.",
-    weightSmall: "i lehtë",
-    weightLarge: "më i rëndë",
+    weightSmall: "ketër",
+    weightLarge: "ari",
     distanceNear: "afër boshtit",
     distanceMiddle: "në gjysmë të dërrasës",
     distanceFar: "afër skajit",
@@ -239,13 +239,13 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
             {childPosition !== null ? (
               <g>
                 <circle cx={childPosition} cy="96" r={childWeight === 1 ? 13 : 18} fill="#2563eb" />
-                <text x={childPosition} y="102" textAnchor="middle" fontSize="17">🧒</text>
+                <text x={childPosition} y="102" textAnchor="middle" fontSize={childWeight === 1 ? "17" : "20"}>{childWeight === 1 ? "🐿️" : "🐻"}</text>
               </g>
             ) : null}
             {childPosition !== null ? (
               <g>
                 <circle cx={friendPosition} cy="96" r="15" fill="#d97706" />
-                <text x={friendPosition} y="102" textAnchor="middle" fontSize="17">🧒</text>
+                <text x={friendPosition} y="102" textAnchor="middle" fontSize="17">🐰</text>
               </g>
             ) : null}
           </g>
@@ -264,8 +264,8 @@ export default function SeeSawBalanceActivity({ game, onInteraction, onComplete 
           <>
             <h3 className="text-center text-lg font-bold">{copy.chooseWeight}</h3>
             <div className="mt-3 grid grid-cols-2 gap-3">
-              <button type="button" data-testid="seesaw-weight-light" aria-pressed={childWeight === 1} onClick={() => setWeight(1)} className="touch-target rounded-2xl border-2 border-border p-4 font-semibold aria-pressed:border-primary">⚪ {copy.light}</button>
-              <button type="button" data-testid="seesaw-weight-heavy" aria-pressed={childWeight === 2} onClick={() => setWeight(2)} className="touch-target rounded-2xl border-2 border-border p-4 font-semibold aria-pressed:border-primary">🟠 {copy.heavy}</button>
+              <button type="button" data-testid="seesaw-weight-light" aria-pressed={childWeight === 1} onClick={() => setWeight(1)} className="touch-target rounded-2xl border-2 border-border p-4 font-semibold aria-pressed:border-primary"><span aria-hidden="true">🐿️</span> {copy.light}</button>
+              <button type="button" data-testid="seesaw-weight-heavy" aria-pressed={childWeight === 2} onClick={() => setWeight(2)} className="touch-target rounded-2xl border-2 border-border p-4 font-semibold aria-pressed:border-primary"><span aria-hidden="true">🐻</span> {copy.heavy}</button>
             </div>
             <h3 className="mt-4 text-center text-lg font-bold">{copy.place}</h3>
             <div className="mt-3 grid grid-cols-3 gap-2">
