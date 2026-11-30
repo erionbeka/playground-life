@@ -68,6 +68,14 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       break;
     }
     case "building": {
+      if (game.config.constructionMode === "open") {
+        const firstPiece = screen.getAllByRole("button").find((button) => /^Select /.test(button.getAttribute("aria-label") || button.textContent || ""));
+        if (!firstPiece) throw new Error("open construction piece tray missing");
+        fireEvent.click(firstPiece);
+        fireEvent.click(screen.getByTestId("building-slot-0"));
+        fireEvent.click(screen.getByRole("button", { name: /finish building/i }));
+        break;
+      }
       const template = getBuildTemplate(game.config as { scene?: string; template?: string[] });
       const pieceLabels: Record<string, string> = {
         "[]": "Wall block", "/\\": "Roof peak", "\\/": "Angled block", "||": "Support pillar",
