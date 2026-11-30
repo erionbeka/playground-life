@@ -56,6 +56,13 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
   switch (game.engine) {
     case "sandbox":
     case "bench": {
+      if (game.engine === "bench") {
+        fireEvent.click(screen.getByTestId("bench-invite"));
+        fireEvent.click(screen.getByTestId("bench-accept"));
+        fireEvent.click(screen.getByTestId("bench-add-idea"));
+        fireEvent.click(screen.getByTestId("bench-finish"));
+        break;
+      }
       if (game.config.theme === "beach") {
         fireEvent.click(screen.getByTestId("sandy-add-circle"));
         fireEvent.click(screen.getByTestId("sandy-finish"));
