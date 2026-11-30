@@ -6,6 +6,7 @@ import MatchingEngine from "./engines/MatchingEngine";
 import SequenceEngine from "./engines/SequenceEngine";
 import SortingEngine from "./engines/SortingEngine";
 import TappingEngine from "./engines/TappingEngine";
+import ActionImitationActivity from "./engines/ActionImitationActivity";
 import SocialEngine from "./engines/SocialEngine";
 import RecognitionEngine from "./engines/RecognitionEngine";
 import CountingEngine from "./engines/CountingEngine";
@@ -44,6 +45,7 @@ export const ENGINE_COMPONENTS: Record<GameEngine, ComponentType<GameEngineProps
   sequence: SequenceEngine,
   sorting: SortingEngine,
   tapping: TappingEngine,
+  "action-imitation": ActionImitationActivity,
   social: SocialEngine,
   building: BuildingEngine,
   recognition: RecognitionEngine,
