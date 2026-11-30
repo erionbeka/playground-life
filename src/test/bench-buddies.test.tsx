@@ -40,7 +40,7 @@ describe("Bench Buddies cooperative-play rehearsal", () => {
     fireEvent.click(screen.getByTestId("bench-finish"));
 
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onInteraction).toHaveBeenCalledTimes(4);
+    expect(onInteraction).toHaveBeenCalledTimes(5);
     const [score, socialScore, metrics] = onComplete.mock.calls[0];
     expect(score).toBe(0);
     expect(socialScore).toBeUndefined();
