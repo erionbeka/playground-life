@@ -100,9 +100,10 @@ export function useGameAudio() {
   }, [playTone]);
 
   useEffect(() => {
+    const scheduledTimeouts = scheduledTimeoutsRef.current;
     return () => {
-      scheduledTimeoutsRef.current.forEach((timer) => window.clearTimeout(timer));
-      scheduledTimeoutsRef.current.clear();
+      scheduledTimeouts.forEach((timer) => window.clearTimeout(timer));
+      scheduledTimeouts.clear();
       if (audioContextRef.current && audioContextRef.current.state !== "closed") {
         void audioContextRef.current.close();
       }
