@@ -1,0 +1,91 @@
+# Gameplay Depth Overhaul — Implementation Plan
+
+**Status:** Batch 0 source audit advanced; runtime/config/accessibility/clinic verification still open  
+**Spec:** `docs/superpowers/specs/2026-11-29-gameplay-depth-overhaul.md`
+
+## Working rules
+
+- Keep each batch small enough to review and test independently.
+- Do not rewrite all engines in one change.
+- Add or update tests before changing a mechanic.
+- Preserve the current `EngineProps` boundary and GamePlayer persistence unless a separately justified migration is approved.
+- Do not merge or deploy. Stop after each PR is pushed and wait for GitHub Actions.
+- Update the audit and therapist playthrough checklist as work progresses.
+- Treat a green CI run as permission to proceed to the next reviewable batch, not as evidence that the entire redesign is complete.
+
+## Batch 0 — establish the real baseline
+
+- [x] Verify all 29 declared engine keys are registered.
+- [x] Confirm the Generic fallback is a decorative, non-config-driven activity and identify it as a silent-fallback defect.
+- [x] Confirm the GamePlayer metric serialization boundary and therapist review's trace/summary distinction.
+- [x] Inventory source-level adaptive config, recorder/metrics, and direct language handling across all engine components.
+- [ ] Generate an exact active catalog inventory from runtime `allGames`, including archive state, engine, config keys, and duplicate objectives.
+- [ ] Validate every active config against the actual engine schema and rendered task.
+- [ ] Review all child-facing EN/SQ copy, including dynamic and therapist-authored content.
+- [x] Remove age bands, developmental-stage labels, and universal response-mode claims inferred solely from difficulty; preserve only explicitly authored metadata.
+- [ ] Exercise touch, keyboard, switch, dwell, AAC, and caregiver paths for each engine.
+- [ ] Verify trace quality and persistence for every engine, not just the shared serialization boundary.
+- [ ] Check calm mode, reduced motion, sound, pause/exit, and timer behavior in rendered activities.
+- [ ] Produce a therapist playthrough checklist and complete supervised usability review.
+- [x] Record confirmed findings and remaining unknowns in `docs/gameplay/game-catalog-audit.md`.
+
+**Exit condition:** no implementation assumptions remain based only on engine names or stale plans; every active game config and user interaction has been checked against the actual runtime.
+
+## Batch 1 — shared foundations (only those justified by Batch 0)
+
+**Progress:** registry safety slice implemented; remaining shared foundations are intentionally deferred until the catalog/config audit identifies repeated needs.
+
+- [x] Replace silent GenericEngine fallback with an accessible unsupported-engine state and registry guard tests.
+- [ ] Add typed, deterministic scene-state transition helpers only where multiple pilot engines need them.
+- [ ] Define composable feedback and progression primitives that preserve each mechanic's identity.
+- [ ] Normalize optional support ladders without changing child response-mode availability.
+- [ ] Define mechanic-specific evidence adapters; distinguish scored trials from open-ended participation.
+- [x] Add registry tests for active catalog coverage and unsupported-engine non-completion.
+- [ ] Add unit tests for state transitions, one-time completion, prompt attribution, and calm/reduced-motion behavior.
+- [ ] Keep existing engines working without migration.
+
+**Exit condition:** shared systems improve consistency without forcing a universal game layout.
+
+## Batch 2 — vertical-slice pilots
+
+The first pilot targets are Building, Counting, Sorting, and Social Story. Building has a spatial-placement slice plus three authored open-construction scenes (garden, city, ocean); Counting has a three-scene picnic-preparation loop with EN/SQ copy, authored plural labels, child-reversible target quantities, and per-scene participation evidence; Sorting has contextual destinations and collection state, plus an open-ended playroom collection with child-directed placement, undo, review, and participation-only completion; Social Story now reveals authored consequences, routes choices through connected follow-up scenes without right/wrong gating, and lets a child revise a response after seeing its consequence but before continuing; route history and revisions are recorded without scoring social ability. Sorting still needs further runtime/accessibility review. Confirm this choice against the completed config audit before implementation. Each pilot must include:
+- an improved play loop with meaningful world-state changes;
+- original, varied content and clear child-facing instructions;
+- adaptive challenge/support that changes the task;
+- AAC/accessibility and calm-mode coverage;
+- honest trace/evidence and therapist-facing interpretation;
+- unit, component, catalog, and persistence regression tests;
+- a manual therapist playthrough checklist.
+
+**Exit condition:** all pilots meet the ten quality gates in the spec and the full CI workflow is green.
+
+## Batch 3 — engine-family batches
+
+Implement in focused PRs, ordered by audit severity and clinic value:
+1. visual discrimination, matching, sorting;
+2. sequencing, counting, memory, listening;
+3. construction, tracing, motor interaction;
+4. communication/AAC;
+5. social/story/flexible thinking;
+6. regulation and open-ended pretend play.
+
+The order may change based on audit findings. Protect already-strong engines with regression tests instead of rewriting them.
+
+## Batch 4 — catalog content and polish
+
+- [ ] Replace confirmed placeholder or misleading content with original, context-rich content.
+- [ ] Increase within-engine scene and objective variation.
+- [ ] Ensure SQ/EN strings and therapist prompts are complete.
+- [ ] Add catalog-wide checks for missing goals, empty content packs, unsupported config, and generic fallbacks.
+- [ ] Review visual assets for semantic clarity and consistent rendering; do not replace functional AAC symbols with decorative art.
+
+## Batch 5 — clinic validation
+
+- [ ] Create a therapist playthrough checklist covering setup, child control, support, response modes, completion, and result review.
+- [ ] Gather structured usability feedback from therapists/caregivers.
+- [ ] Separate usability/engagement observations from clinical outcome claims.
+- [ ] Prioritize fixes from observed sessions before broad rollout.
+
+## Current implementation checkpoint
+
+PR #61 is the first Social Story evidence-and-content pilot and its CI run passed. It does not complete the Social Story redesign or the catalog overhaul. Finish the remaining Batch 0 checks, then begin the focused engine pilots. Do not merge or deploy without explicit approval.
