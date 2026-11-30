@@ -55,7 +55,6 @@ function renderGame(game: GameConfig, onComplete = vi.fn()) {
 async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, container: HTMLElement) {
   switch (game.engine) {
     case "sandbox":
-    case "slide":
     case "bench": {
       if (game.config.theme === "beach") {
         fireEvent.click(screen.getByTestId("sandy-add-circle"));
@@ -71,6 +70,16 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
         if (continueButton) fireEvent.click(continueButton);
         safety += 1;
       }
+      break;
+    }
+    case "slide": {
+      fireEvent.click(screen.getByTestId("slide-wait-clear"));
+      fireEvent.click(screen.getByTestId("slide-climb-step"));
+      fireEvent.click(screen.getByTestId("slide-climb-step"));
+      fireEvent.click(screen.getByTestId("slide-climb-step"));
+      fireEvent.click(screen.getByTestId("slide-ready"));
+      fireEvent.click(screen.getByTestId("slide-descend"));
+      fireEvent.click(screen.getByTestId("slide-finish"));
       break;
     }
     case "building": {
