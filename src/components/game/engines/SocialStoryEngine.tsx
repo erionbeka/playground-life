@@ -102,7 +102,7 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
       { text: "Ask politely: 'Can I have a turn when you're done?'", emoji: "🗣️", safe: true, feedback: "Sam hears Blob's request. They agree on a turn after Sam finishes.", nextScenarioIndex: 1 },
       { text: "Show a turn card or point to the truck", emoji: "👉", safe: true, feedback: "Blob points to the truck. Sam understands what Blob is asking for, and they plan a turn.", nextScenarioIndex: 1 },
       { text: "Grab the toy away", emoji: "✋", safe: false, feedback: "Sam holds the truck close. Blob can pause, ask for a turn, or choose another toy.", nextScenarioIndex: 3 },
-      { text: "Find another fun toy to play with together", emoji: "🧸", safe: true, feedback: "Blob and Sam find another toy and start a game together.", nextScenarioIndex: 4 }
+      { text: "Find another fun toy to play with together", emoji: "🧸", safe: true, feedback: "Blob and Sam find another toy and start a game together.", nextScenarioIndex: 5 }
     ]
   },
   {
@@ -111,8 +111,8 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     emoji: "🛝",
     choices: [
       { text: "Count slowly and wait for the turn", emoji: "⏳", safe: true, feedback: "Blob waits nearby. The friends take their turns, and Blob gets a turn next.", nextScenarioIndex: 2 },
-      { text: "Push ahead in line", emoji: "🏃", safe: false, feedback: "The friends pause and make room again. Blob can wait nearby, ask when a turn is coming, or choose another activity.", nextScenarioIndex: 5 },
-      { text: "Cheer for friends going down the slide", emoji: "🙌", safe: true, feedback: "Blob cheers for a friend. When the slide is free, Blob can decide whether to take a turn.", nextScenarioIndex: 4 },
+      { text: "Push ahead in line", emoji: "🏃", safe: false, feedback: "The friends pause and make room again. Blob can wait nearby, ask when a turn is coming, or choose another activity.", nextScenarioIndex: 4 },
+      { text: "Cheer for friends going down the slide", emoji: "🙌", safe: true, feedback: "Blob cheers for a friend. When the slide is free, Blob can decide whether to take a turn.", nextScenarioIndex: 5 },
       { text: "Show a waiting card or ask how many turns are left", emoji: "🕒", safe: true, feedback: "Blob shows the waiting card. A friend points out who is next in line.", nextScenarioIndex: 2 }
     ]
   },
@@ -121,10 +121,10 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     situation: "It is time to clean up blocks and go outside, but Blob wants to keep building. What should Blob do?",
     emoji: "🧱",
     choices: [
-      { text: "Take a deep breath and help clean up", emoji: "🌬️", safe: true, feedback: "Blob helps put the blocks away. The building can be saved to continue another time.", nextScenarioIndex: 4 },
+      { text: "Take a deep breath and help clean up", emoji: "🌬️", safe: true, feedback: "Blob helps put the blocks away. The building can be saved to continue another time.", nextScenarioIndex: 5 },
       { text: "Throw the blocks on the floor", emoji: "💥", safe: false, feedback: "The blocks scatter across the floor. Blob can pause, check that everyone is okay, and ask for help or a break.", nextScenarioIndex: 3 },
-      { text: "Ask: 'Can we build this again tomorrow?'", emoji: "📅", safe: true, feedback: "Blob and a grown-up make a plan to build again tomorrow.", nextScenarioIndex: 4 },
-      { text: "Ask for one more minute or show a 'later' card", emoji: "⏸️", safe: true, feedback: "Blob asks for one more minute. The grown-up agrees on one last building step.", nextScenarioIndex: 4 }
+      { text: "Ask: 'Can we build this again tomorrow?'", emoji: "📅", safe: true, feedback: "Blob and a grown-up make a plan to build again tomorrow.", nextScenarioIndex: 5 },
+      { text: "Ask for one more minute or show a 'later' card", emoji: "⏸️", safe: true, feedback: "Blob asks for one more minute. The grown-up agrees on one last building step.", nextScenarioIndex: 5 }
     ]
   },
   {
@@ -132,9 +132,9 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     situation: "The play has paused after a tricky moment. Blob can ask a grown-up to help make a plan, give others space, or check whether everyone is okay.",
     emoji: "🤝",
     choices: [
-      { text: "Ask a grown-up to help make a plan", emoji: "🧑‍🤝‍🧑", feedback: "A grown-up helps Blob and Sam find a next step that works for both.", nextScenarioIndex: 4 },
-      { text: "Give Sam some space and choose what to do next", emoji: "🫶", feedback: "Sam has room to finish with the truck. Blob can decide whether to wait or choose something else.", nextScenarioIndex: 4 },
-      { text: "Check whether everyone is okay", emoji: "💛", feedback: "They pause together and decide what would help next.", nextScenarioIndex: 4 },
+      { text: "Ask a grown-up to help make a plan", emoji: "🧑‍🤝‍🧑", feedback: "A grown-up helps Blob and Sam find a next step that works for both.", nextScenarioIndex: 5 },
+      { text: "Give Sam some space and choose what to do next", emoji: "🫶", feedback: "Sam has room to finish with the truck. Blob can decide whether to wait or choose something else.", nextScenarioIndex: 5 },
+      { text: "Check whether everyone is okay", emoji: "💛", feedback: "They pause together and decide what would help next.", nextScenarioIndex: 5 },
     ],
   },
   {
@@ -142,9 +142,9 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     situation: "The slide is still busy. Blob can ask what happens next, wait nearby, or choose another activity.",
     emoji: "🛝",
     choices: [
-      { text: "Ask who is next and make a plan", emoji: "🗣️", feedback: "A friend explains the order, and Blob can decide whether to wait.", nextScenarioIndex: 4 },
-      { text: "Wait somewhere comfortable nearby", emoji: "🌿", feedback: "Blob finds a comfortable place nearby while the others take their turns.", nextScenarioIndex: 4 },
-      { text: "Choose another activity for now", emoji: "🧩", feedback: "Blob chooses another activity. The slide can be tried another time.", nextScenarioIndex: 4 },
+      { text: "Ask who is next and make a plan", emoji: "🗣️", feedback: "A friend explains the order, and Blob can decide whether to wait.", nextScenarioIndex: 5 },
+      { text: "Wait somewhere comfortable nearby", emoji: "🌿", feedback: "Blob finds a comfortable place nearby while the others take their turns.", nextScenarioIndex: 5 },
+      { text: "Choose another activity for now", emoji: "🧩", feedback: "Blob chooses another activity. The slide can be tried another time.", nextScenarioIndex: 5 },
     ],
   },
   {
