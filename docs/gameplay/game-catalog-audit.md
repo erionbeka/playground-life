@@ -100,7 +100,7 @@ PR #61 now reveals an authored consequence for every selected choice, advances w
 
 The engine now runs three picnic-preparation scenes with one-at-a-time object placement, undo, explicit continuation, EN/SQ copy, replayable audio instructions, and support-level quantity ranges. Its trace records additions, removals, scene continuation, and completion. It is a guided quantity activity, not a validated assessment of independent real-world counting; interpret the trace as in-game participation only.
 
-**Remaining direction:** improve item naming/plurals, keep undo available until the child explicitly continues, and verify AAC/switch/dwell/caregiver access in runtime.
+**Latest slice:** authored singular/plural labels now cover English and Albanian item names (including irregular English forms); undo remains available at the target until the child explicitly continues. Regression tests cover changing the quantity after reaching the target. **Remaining direction:** verify AAC/switch/dwell/caregiver access in runtime.
 
 ### P1 — Sorting needs flexible purposeful play
 
