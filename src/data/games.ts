@@ -6,7 +6,6 @@ export type GameCategory =
   | "sequences"
   | "sorting"
   | "tapping"
-  | "action-imitation"
   | "social"
   | "building"
   | "colors-shapes"
@@ -47,7 +46,8 @@ export type GameEngine =
   | "regulation"
   | "flexible"
   | "tracing"
-  | "social-story";
+  | "social-story"
+  | "action-imitation";
 
 export type Difficulty = "easy" | "medium" | "hard";
 
