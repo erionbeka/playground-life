@@ -108,7 +108,7 @@ The engine now runs three picnic-preparation scenes with one-at-a-time object pl
 
 The engine now presents contextual scenes and destinations that collect accepted items, with EN/SQ copy and trace events for item, destination, correctness, and delivery. Categorization remains a correct-category task; the trace describes in-game classification only.
 
-**Remaining direction:** broaden to more flexible, purposeful sorting where the context supports multiple destinations, and verify AAC/switch/dwell/caregiver access in runtime.
+**Latest slice:** the first catalog sorting activity is now an open-ended playroom collection: every item can go to any destination, the child can undo the last placement, review the finished collections, and finish with items left unplaced. Its trace is participation-only with zero scored trials. The other category-led sorting activities retain their guided correctness mechanic. **Remaining direction:** verify AAC/switch/dwell/caregiver access in runtime.
 
 ### Keep / protect — Matching and Choice Request
 
