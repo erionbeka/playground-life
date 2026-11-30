@@ -34,8 +34,8 @@ describe("Bench Buddies cooperative-play rehearsal", () => {
     expect(screen.getByTestId("bench-shared-activity")).toHaveTextContent("Look at a book");
 
     fireEvent.click(screen.getByTestId("bench-add-idea"));
-    expect(screen.getByTestId("bench-shared-activity")).toHaveTextContent("A sun");
-    expect(screen.getByTestId("bench-shared-activity")).toHaveTextContent("A cloud");
+    expect(screen.getByTestId("bench-shared-activity")).toHaveTextContent("Find an animal");
+    expect(screen.getByTestId("bench-shared-activity")).toHaveTextContent("Find a funny character");
     fireEvent.click(screen.getByTestId("bench-add-idea"));
     fireEvent.click(screen.getByTestId("bench-finish"));
 
@@ -68,7 +68,7 @@ describe("Bench Buddies cooperative-play rehearsal", () => {
     const second = renderBench();
     fireEvent.click(screen.getByTestId("bench-space"));
     expect(second.onComplete).toHaveBeenCalledTimes(1);
-    expect(second.onComplete.mock.calls[0][2].trace.events.map((event: { type: string }) => event.type)).toContain("bench_buddies_break");
+    expect(second.onComplete.mock.calls[0][2].trace.events.map((event: { type: string }) => event.type)).toContain("bench_personal_space_requested");
   });
 
   it("uses Albanian child-facing labels and accessible controls", () => {
