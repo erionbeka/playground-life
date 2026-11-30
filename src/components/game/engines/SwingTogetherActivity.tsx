@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import type { GameConfig } from "@/data/games";
 import { useLanguage } from "@/context/LanguageContext";
 import { useSensory } from "@/lib/sensory";
@@ -131,11 +132,17 @@ export default function SwingTogetherActivity({ game, onInteraction, onComplete 
       <section className="mb-4 flex min-h-36 items-center justify-center rounded-3xl border border-border bg-primary/5 p-5" aria-label={copy.watch}>
         <div className="relative h-28 w-48" aria-hidden="true">
           <div className="absolute left-5 right-5 top-2 h-2 rounded-full bg-muted-foreground" />
-          <div className={`absolute left-1/2 top-4 h-20 w-24 -translate-x-1/2 ${!calmMode && phase === "rhythm" && !paused && pace !== "still" ? "animate-[swing_2.4s_ease-in-out_infinite]" : ""}`}>
+          <motion.div
+            className="absolute left-1/2 top-4 h-20 w-24 -translate-x-1/2"
+            style={{ transformOrigin: "50% 0%" }}
+            initial={{ rotate: 0 }}
+            animate={{ rotate: !calmMode && phase === "rhythm" && !paused && pace !== "still" ? [-7, 7, -7, 0] : 0 }}
+            transition={{ duration: pace === "steady" ? 1.2 : 2.4, ease: "easeInOut", repeat: Infinity }}
+          >
             <div className="absolute left-7 top-0 h-14 w-1 rounded bg-muted-foreground" />
             <div className="absolute right-7 top-0 h-14 w-1 rounded bg-muted-foreground" />
             <div className="absolute bottom-0 left-1/2 h-3 w-20 -translate-x-1/2 rounded-md border-2 border-primary bg-primary/30" />
-          </div>
+          </motion.div>
         </div>
       </section>
 
