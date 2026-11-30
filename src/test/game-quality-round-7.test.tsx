@@ -105,6 +105,34 @@ describe("Building spatial construction", () => {
     expect(screen.getByRole("button", { name: "Finish building" })).toBeInTheDocument();
   });
 
+  it("lets a child move and remove any placed piece in open construction", () => {
+    const game = activeGames.find((item) => item.name === "Make a Garden")!;
+    const onComplete = vi.fn();
+    render(<BuildingEngine game={game} onInteraction={vi.fn()} onComplete={onComplete} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Select Tree" }));
+    fireEvent.click(screen.getByTestId("building-slot-0"));
+    fireEvent.click(screen.getByRole("button", { name: "Select placed Tree at row 1, column 1 to move or remove" }));
+    fireEvent.click(screen.getByTestId("building-slot-5"));
+
+    expect(screen.getByTestId("building-slot-0")).not.toHaveTextContent("🌲");
+    expect(screen.getByTestId("building-slot-5")).toHaveTextContent("🌲");
+
+    fireEvent.click(screen.getByRole("button", { name: "Select placed Tree at row 2, column 2 to move or remove" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove selected piece" }));
+    expect(screen.getByTestId("building-slot-5")).not.toHaveTextContent("🌲");
+    expect(onComplete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Select Plant" }));
+    fireEvent.click(screen.getByTestId("building-slot-3"));
+    fireEvent.click(screen.getByRole("button", { name: "Finish building" }));
+    const events = onComplete.mock.calls[0][2].trace.events;
+    expect(events).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "building_open_piece_moved" }),
+      expect.objectContaining({ type: "building_open_piece_removed" }),
+    ]));
+  });
+
   it("lets a child undo open construction and finish explicitly with participation-only evidence", () => {
     const game = { ...base, config: { constructionMode: "open" as const, pieceOptions: ["/\\", "[]", "o"] } };
     const onComplete = vi.fn();
