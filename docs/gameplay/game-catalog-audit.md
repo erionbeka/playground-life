@@ -218,3 +218,14 @@ A catalog regression test now asserts the activity remains archived and explains
 
 
 **Focused follow-up — Bench Buddies:** the catalog entry now routes to a dedicated cooperative-play rehearsal instead of the generic choice sequence. The child can invite a modeled friend, accept the friend's activity idea or suggest an alternative, and add ideas to a shared pretend-play activity while the modeled friend contributes a companion idea. Quiet co-presence, personal-space choice, and a break remain valid paths; the activity does not require conversation or a completed social exchange. In-app actions are traced as unscored participation. The evidence explicitly says the app did not observe a real interaction or another person's response and does not score social skill, friendship, conversation, sharing, cooperation, communication, or mastery. Child-facing controls are EN/SQ, with component, integration, and catalog smoke coverage. **Still open:** Swing Together and See-Saw Balance remain on the shared choice-flow mechanics and need purpose-matched interactions and rendered EN/SQ tests.
+
+
+### Swing Together — dedicated simulated rhythm and turn-choice routine
+
+**Implementation:** `src/components/game/engines/SwingTogetherActivity.tsx`, routed by the `swings` theme in `PlaygroundEngine.tsx`.
+
+The generic four-scene idea picker is replaced with a focused routine: choose a preferred movement pace (slow, steady, or still), start when ready, choose a gentle-push request or shared rhythm-counting option, pause/resume, stop, and optionally choose whether a modeled friend takes a turn. The swing illustration animates only during the active rhythm phase; calm mode suppresses the movement. Stopping is always available and does not require completing the routine.
+
+The component includes English and Albanian child-facing copy and records the selected pace, pause/resume, rhythm choices, stop, and modeled turn choice. Completion remains participation-only (zero scored trials, errors, accuracy, and score). Evidence explicitly states that the app does not measure or observe physical swinging, balance, coordination, force, or playground safety; it does not score motor ability, rhythm accuracy, turn-taking, communication, or mastery.
+
+**Verification boundary:** source-level component tests cover the dedicated route, pace selection, rhythm option, pause/resume, stop, modeled turn choice, early finish, and unscored completion. They do not establish usability with children, physical transfer, clinical benefit, or full runtime input-mode compatibility. See-Saw Balance remains on the legacy generic flow and is still open.
