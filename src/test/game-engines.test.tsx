@@ -63,6 +63,11 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
         fireEvent.click(screen.getByTestId("bench-finish"));
         break;
       }
+      if (game.config.theme === "seesaw") {
+        fireEvent.click(screen.getByTestId("seesaw-place-middle"));
+        fireEvent.click(screen.getByTestId("seesaw-finish"));
+        break;
+      }
       if (game.config.theme === "swings") {
         fireEvent.click(screen.getByTestId("swing-pace-slow"));
         fireEvent.click(screen.getByTestId("swing-ready"));
@@ -647,7 +652,7 @@ describe("regressions", () => {
     expect(screen.getByTestId("swing-finish-now")).toBeInTheDocument();
   });
 
-  it("keeps see-saw play as a child-led visual routine rather than claiming an action was performed", () => {
+  it("routes See-Saw Balance to a working lever model with unscored evidence", () => {
     const game: GameConfig = {
       id: "playground-seesaw-animation",
       name: "See-Saw Balance",
@@ -662,12 +667,20 @@ describe("regressions", () => {
       supportsMultiplayer: false,
       config: { theme: "seesaw" },
     };
-    renderGame(game);
+    const { onComplete } = renderGame(game);
 
-    expect(screen.getByText("Find the balance point")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByTestId("play-choice-option")[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Continue play" }));
-    expect(screen.getByText("Press down gently")).toBeInTheDocument();
+    expect(screen.getByTestId("seesaw-balance-activity")).toBeInTheDocument();
+    expect(screen.queryByTestId("play-choice-option")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("seesaw-weight-heavy"));
+    fireEvent.click(screen.getByTestId("seesaw-place-near"));
+    expect(screen.getByTestId("seesaw-balance-status")).toHaveTextContent("The seesaw is level!");
+    fireEvent.click(screen.getByTestId("seesaw-move-farther"));
+    expect(screen.getByTestId("seesaw-balance-status")).toHaveTextContent("Your side is lower.");
+    fireEvent.click(screen.getByTestId("seesaw-finish"));
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2].trials).toBe(0);
+    expect(onComplete.mock.calls[0][2].observations.join(" ")).toMatch(/does not assess physical balance/i);
   });
   it("offers real picture choices for Pick Your Favorite", () => {
     const game: GameConfig = {
