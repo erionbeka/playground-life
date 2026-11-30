@@ -51,7 +51,7 @@ describe("Slide Fun turn-taking rehearsal", () => {
 
     fireEvent.click(screen.getByTestId("slide-invite-friend"));
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onInteraction).toHaveBeenCalledTimes(10);
+    expect(onInteraction).toHaveBeenCalledTimes(11);
     const [score, socialScore, metrics] = onComplete.mock.calls[0];
     expect(score).toBe(0);
     expect(socialScore).toBeUndefined();
