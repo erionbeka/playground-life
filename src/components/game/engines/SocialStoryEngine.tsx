@@ -195,6 +195,18 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
     setCanContinue(true);
   };
 
+  const reconsiderChoice = () => {
+    if (selectedChoice === null) return;
+    onInteraction();
+    recorder.event("social_story_choice_reopened", "The child chose to review the available responses again.", {
+      scenario: currentScenario.title,
+      previousChoice: currentScenario.choices[selectedChoice]?.text,
+    });
+    setSelectedChoice(null);
+    setMessage(null);
+    setCanContinue(false);
+  };
+
   const continueStory = () => {
     if (!canContinue) return;
     onInteraction();
@@ -256,9 +268,12 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
       )}
 
       {selectedChoice !== null && (
-        <div className="mb-5 flex justify-center">
+        <div className="mb-5 flex flex-wrap justify-center gap-2">
           <button type="button" className="touch-target rounded-2xl bg-primary px-6 py-3 font-bold text-primary-foreground" onClick={continueStory}>
             {lang === "sq" ? "Vazhdo tregimin" : "Continue story"}
+          </button>
+          <button type="button" className="touch-target rounded-2xl border border-border bg-card px-5 py-3 font-semibold text-foreground" onClick={reconsiderChoice}>
+            {lang === "sq" ? "Shiko përgjigjet përsëri" : "Choose a different response"}
           </button>
         </div>
       )}
