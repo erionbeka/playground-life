@@ -108,7 +108,13 @@ describe("See-Saw Balance interactive activity", () => {
     expect(screen.queryByTestId("play-choice-option")).not.toBeInTheDocument();
     expect(screen.getByTestId("seesaw-balance-status")).toHaveTextContent("Place your character to start exploring.");
 
-    fireEvent.click(screen.getByTestId("seesaw-place-far"));
+    fireEvent.click(screen.getByTestId("seesaw-place-middle"));
+    expect(screen.getByTestId("seesaw-balance-status")).toHaveTextContent("The seesaw is level!");
+
+    fireEvent.click(screen.getByTestId("seesaw-move-farther"));
+    expect(screen.getByTestId("seesaw-balance-status")).toHaveTextContent("Your side is lower.");
+
+    fireEvent.click(screen.getByTestId("seesaw-friend-decline"));
     expect(screen.getByTestId("seesaw-balance-status")).toHaveTextContent("Your side is lower.");
 
     fireEvent.click(screen.getByTestId("seesaw-friend-accept"));
@@ -128,7 +134,7 @@ describe("See-Saw Balance interactive activity", () => {
     expect(metrics).toMatchObject({ completedSuccessfully: true, trials: 0, correctTrials: 0, errors: 0, accuracy: 0 });
     expect(metrics.observations.join(" ")).toMatch(/balanced in simulation: yes/i);
     expect(metrics.observations.join(" ")).toMatch(/does not assess physical balance/i);
-    expect(onInteraction).toHaveBeenCalledTimes(5);
+    expect(onInteraction).toHaveBeenCalledTimes(7);
   });
 
   it("uses character weight in the lever calculation and allows an early finish", () => {
