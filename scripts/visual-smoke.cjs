@@ -278,15 +278,15 @@ async function runDesktop(page) {
     );
     return activeTab?.getAttribute("aria-current") === "page";
   }, null, { timeout: 10000 });
-  // Identify the session-tools navigation by its actual action, not its
-  // accessible landmark label (which has varied with localization).
-  const sessionTools = page.locator("nav").filter({
-    has: page.getByRole("button", { name: /Plan session|Planifiko/i }),
+  // Locate the exact session action directly. The dashboard has multiple
+  // navigation landmarks, so a nested landmark filter is unnecessarily brittle.
+  const planSessionButton = page.getByRole("button", {
+    name: /^(Plan session|Planifiko)$/i,
   });
-  await sessionTools.waitFor({ state: "visible" });
+  await planSessionButton.waitFor({ state: "visible" });
   await page.screenshot({ path: path.join(outDir, "therapist-needs-review.png"), fullPage: true });
   await page.getByRole("button", { name: /Detailed Review/i }).click();
-  await sessionTools.waitFor({ state: "visible" });
+  await planSessionButton.waitFor({ state: "visible" });
   await page.screenshot({ path: path.join(outDir, "therapist-detailed-review.png"), fullPage: true });
   const reviewChecks = {
     quickReview: await page.getByText(/Therapist Activity & Review/i).first().isVisible(),
@@ -295,7 +295,6 @@ async function runDesktop(page) {
     skillEvidence: await page.getByText(/Configured skill profile/i).first().isVisible(),
   };
 
-  const planSessionButton = sessionTools.getByRole("button", { name: /Plan session|Planifiko/i });
   await planSessionButton.waitFor({ state: "visible" });
   await planSessionButton.click();
   await page.screenshot({ path: path.join(outDir, "therapist-give-work.png"), fullPage: true });
