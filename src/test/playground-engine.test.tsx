@@ -23,7 +23,7 @@ describe("Bench Buddies playground activity", () => {
     fireEvent.click(screen.getByTestId("bench-invite"));
     expect(screen.getByTestId("bench-accept")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("bench-accept"));
-    expect(screen.getByTestId("bench-shared-activity")).toHaveTextContent("Look at a book");
+    expect(screen.getByRole("heading", { name: "Our shared activity: Look at a book" })).toBeInTheDocument();
     expect(onComplete).not.toHaveBeenCalled();
   });
 
