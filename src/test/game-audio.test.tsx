@@ -31,6 +31,7 @@ function createAudioContextMock() {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   updateSensory({ soundOn: true, calmMode: false });
   delete (window as Window & { AudioContext?: typeof AudioContext }).AudioContext;
@@ -74,6 +75,44 @@ describe("game sound-effects preference", () => {
     expect(AudioContextMock).toHaveBeenCalledTimes(1);
     expect(context.createOscillator).toHaveBeenCalledTimes(1);
     expect(oscillator.start).toHaveBeenCalledWith(1);
+  });
+
+  it("does not play queued tones after sound effects are muted", () => {
+    vi.useFakeTimers();
+    const { context } = createAudioContextMock();
+    const AudioContextMock = vi.fn(function (this: AudioContext) {
+      Object.assign(this, context);
+    });
+    Object.defineProperty(window, "AudioContext", { configurable: true, value: AudioContextMock });
+    updateSensory({ soundOn: true });
+
+    const { result } = renderHook(() => useGameAudio());
+    act(() => result.current.playStartSound());
+    expect(context.createOscillator).toHaveBeenCalledTimes(1);
+
+    act(() => updateSensory({ soundOn: false }));
+    act(() => vi.advanceTimersByTime(100));
+
+    expect(context.createOscillator).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears queued tones when the audio hook unmounts", () => {
+    vi.useFakeTimers();
+    const { context } = createAudioContextMock();
+    const AudioContextMock = vi.fn(function (this: AudioContext) {
+      Object.assign(this, context);
+    });
+    Object.defineProperty(window, "AudioContext", { configurable: true, value: AudioContextMock });
+    updateSensory({ soundOn: true });
+
+    const { result, unmount } = renderHook(() => useGameAudio());
+    act(() => result.current.playStartSound());
+    expect(context.createOscillator).toHaveBeenCalledTimes(1);
+
+    unmount();
+    act(() => vi.advanceTimersByTime(100));
+
+    expect(context.createOscillator).toHaveBeenCalledTimes(1);
   });
 
   it("respects a mute change without remounting the audio hook", () => {
