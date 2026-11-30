@@ -1502,4 +1502,37 @@ describe("regressions", () => {
       trace: expect.objectContaining({ events: expect.any(Array) }),
     }));
   });
+
+  it("lets children move an earlier item between open playroom collections", () => {
+    const game = allGames.find((entry) => entry.name === "Make Your Own Playroom Collections");
+    expect(game).toBeDefined();
+    const onComplete = vi.fn();
+    const { container } = renderGame(game!, onComplete);
+
+    fireEvent.click(container.querySelector('[data-testid="sorting-category-0"]')!);
+    const placedItem = screen.getByTestId("sorting-placed-item-0");
+    const emoji = placedItem.textContent || "";
+    expect(container.querySelector('[data-testid="sorting-destination-0"]')).toHaveTextContent(emoji);
+
+    fireEvent.click(placedItem);
+    expect(screen.getByTestId("sorting-placed-item-0")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(container.querySelector('[data-testid="sorting-category-1"]')!);
+
+    expect(container.querySelector('[data-testid="sorting-destination-0"]')).not.toHaveTextContent(emoji);
+    expect(container.querySelector('[data-testid="sorting-destination-1"]')).toHaveTextContent(emoji);
+    expect(onComplete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /finish collections/i }));
+    expect(onComplete).toHaveBeenCalledWith(0, undefined, expect.objectContaining({
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      trace: expect.objectContaining({
+        events: expect.arrayContaining([
+          expect.objectContaining({ type: "sorting_open_item_moved" }),
+        ]),
+      }),
+    }));
+  });
+
 });
