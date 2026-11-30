@@ -138,6 +138,15 @@ The engine now presents contextual scenes and destinations that collect accepted
 6. Every game must allow a child to pause, stop, ask for help/break, communicate “no”, or choose an alternative where the context permits.
 7. Preserve existing result idempotency, assignment boundaries, consent, and persistence contracts. Do not modify auth or clinic boundaries as part of game-feel work.
 
+
+### Therapist reporting — measurement integrity pass
+
+- [x] Remove the combined radar chart that rescaled task scores, attention, communication counts, and separate 1–10 fields into a visually comparable 0–100 shape. These measures have different definitions and are not interchangeable.
+- [x] Present recorded app metrics in their own units and show the number of accepted results contributing to each displayed measure.
+- [x] Include transition ease as its own explicitly labelled measure rather than only in the former composite chart.
+- [ ] Continue validating metric definitions and provenance per engine. A sample count does not establish that different activities use equivalent instrumentation; compare like-for-like activity versions and support conditions only.
+- [ ] Verify report PDF and dashboard summaries against real saved sessions, including missing/partial fields and legacy results.
+
 ## Remaining Batch 0 work
 
 - [ ] Generate an exact active catalog inventory from the runtime `allGames` array, including IDs, archive state, engine, config keys, and duplicate objectives.
