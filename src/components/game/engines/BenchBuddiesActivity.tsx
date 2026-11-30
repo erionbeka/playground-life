@@ -36,6 +36,7 @@ const COPY = {
     friendTurn: "Your friend adds an idea",
     add: "Add my idea",
     ideas: ["A sun", "A flower", "A little house"],
+    friendIdeas: ["A cloud", "A butterfly", "A tree"],
     added: "You added an idea. Your friend added one too.",
     next: "Add another idea",
     finish: "Finish together",
@@ -65,6 +66,7 @@ const COPY = {
     friendTurn: "Shoku shton një ide",
     add: "Shto idenë time",
     ideas: ["Një diell", "Një lule", "Një shtëpizë"],
+    friendIdeas: ["Një re", "Një flutur", "Një pemë"],
     added: "Shtove një ide. Edhe shoku shtoi një të vetën.",
     next: "Shto një ide tjetër",
     finish: "Përfundoni bashkë",
@@ -83,7 +85,7 @@ export default function BenchBuddiesActivity({ game, onInteraction, onComplete }
   const copy = lang === "sq" ? COPY.sq : COPY.en;
   const [phase, setPhase] = useState<Phase>("invite");
   const [activity, setActivity] = useState<Activity>("drawing");
-  const [turns, setTurns] = useState<string[]>([]);
+  const [turns, setTurns] = useState<Array<{ child: string; friend: string }>>([]);
   const [quietChoice, setQuietChoice] = useState(false);
   const completedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
@@ -101,9 +103,11 @@ export default function BenchBuddiesActivity({ game, onInteraction, onComplete }
 
   const finish = (reason: "finished" | "break") => {
     if (completedRef.current) return;
+    if (reason === "break") {
+      onInteraction();
+      rec.event("bench_buddies_break", "The child chose the break option.");
+    } else onInteraction();
     completedRef.current = true;
-    if (reason === "break") act("bench_buddies_break", "The child chose the break option.");
-    else onInteraction();
     rec.event("bench_buddies_finished", copy.stopped, { phase, activity, turns, quietChoice, reason });
     const metrics: GameCompletionMetrics = withTrace(rec, {
       completedSuccessfully: true,
@@ -130,13 +134,14 @@ export default function BenchBuddiesActivity({ game, onInteraction, onComplete }
   const addIdea = () => {
     if (turns.length >= 3 || completedRef.current) return;
     const idea = copy.ideas[turns.length];
+    const friendIdea = copy.friendIdeas[turns.length];
     act("bench_child_idea_added", "The child added an idea to the modeled shared activity.", {
       activity, ideaIndex: turns.length + 1, idea,
     });
     rec.event("bench_friend_idea_added", "The modeled friend added a companion idea.", {
-      activity, afterChildTurn: turns.length + 1,
+      activity, afterChildTurn: turns.length + 1, idea: friendIdea,
     });
-    setTurns((previous) => [...previous, idea]);
+    setTurns((previous) => [...previous, { child: idea, friend: friendIdea }]);
   };
 
   return (
