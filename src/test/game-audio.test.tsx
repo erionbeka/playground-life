@@ -88,7 +88,7 @@ describe("game sound-effects preference", () => {
     act(() => result.current.playTapSound());
     expect(context.createOscillator).toHaveBeenCalledTimes(1);
 
-    updateSensory({ soundOn: false });
+    act(() => updateSensory({ soundOn: false }));
     act(() => result.current.playTapSound());
     expect(context.createOscillator).toHaveBeenCalledTimes(1);
   });
