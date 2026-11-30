@@ -17,17 +17,25 @@ describe("interactive playground adventure", () => {
   it("offers meaningful choices for every playground activity", () => {
     for (const engine of PLAYGROUND_ENGINES) {
       cleanup();
+      const game = playgroundGame(engine);
       render(
         <PlaygroundEngine
-          game={playgroundGame(engine)}
+          game={game}
           onInteraction={vi.fn()}
           onComplete={vi.fn()}
         />,
       );
 
-      expect(screen.getByText(/Scene 1 of \d/i)).toBeInTheDocument();
-      expect(screen.getAllByTestId("play-choice-option").length).toBeGreaterThanOrEqual(3);
-      expect(screen.queryByRole("button", { name: "Continue play" })).not.toBeInTheDocument();
+      if (game.config.theme === "beach") {
+        expect(screen.getByText("Make your own picture in the sand")).toBeInTheDocument();
+        expect(screen.getByTestId("sandy-add-circle")).toBeInTheDocument();
+        expect(screen.getByTestId("sandy-add-triangle")).toBeInTheDocument();
+        expect(screen.queryByTestId("play-choice-option")).not.toBeInTheDocument();
+      } else {
+        expect(screen.getByText(/Scene 1 of \\d/i)).toBeInTheDocument();
+        expect(screen.getAllByTestId("play-choice-option").length).toBeGreaterThanOrEqual(3);
+        expect(screen.queryByRole("button", { name: "Continue play" })).not.toBeInTheDocument();
+      }
       expect(screen.queryByRole("button", { name: /act out:/i })).not.toBeInTheDocument();
     }
   });
