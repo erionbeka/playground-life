@@ -29,14 +29,15 @@ const COPY = {
     accept: "Try your friend's idea",
     suggest: "Suggest something different",
     choose: "Choose an activity together",
+    friendAgrees: "Your friend is happy to try your idea.",
     activities: { drawing: "Draw a picture", book: "Look at a book", bubbles: "Imagine blowing bubbles" },
     shared: "Our shared activity",
     turnPrompt: "Add something to your shared activity. Your friend will add something too.",
     childTurn: "Your turn",
     friendTurn: "Your friend adds an idea",
     add: "Add my idea",
-    ideas: ["A sun", "A flower", "A little house"],
-    friendIdeas: ["A cloud", "A butterfly", "A tree"],
+    ideas: { drawing: ["A sun", "A flower", "A little house"], book: ["Find an animal", "Find a color", "Find a vehicle"], bubbles: ["Make a big bubble", "Make a tiny bubble", "Send bubbles up high"] },
+    friendIdeas: { drawing: ["A cloud", "A butterfly", "A tree"], book: ["Find a funny character", "Find a favorite page", "Find something round"], bubbles: ["Make two bubbles", "Make a floating bubble", "Make bubbles together"] },
     added: "You added an idea. Your friend added one too.",
     next: "Add another idea",
     finish: "Finish together",
@@ -59,14 +60,15 @@ const COPY = {
     accept: "Provo idenë e shokut",
     suggest: "Sugjero diçka tjetër",
     choose: "Zgjidhni një aktivitet bashkë",
+    friendAgrees: "Shoku yt pranon ta provojë idenë tënde.",
     activities: { drawing: "Vizatoni një figurë", book: "Shikoni një libër", bubbles: "Imagjinoni flluska sapuni" },
     shared: "Aktiviteti ynë i përbashkët",
     turnPrompt: "Shto diçka në aktivitetin tuaj. Edhe shoku do të shtojë një ide.",
     childTurn: "Radha jote",
     friendTurn: "Shoku shton një ide",
     add: "Shto idenë time",
-    ideas: ["Një diell", "Një lule", "Një shtëpizë"],
-    friendIdeas: ["Një re", "Një flutur", "Një pemë"],
+    ideas: { drawing: ["Një diell", "Një lule", "Një shtëpizë"], book: ["Gjej një kafshë", "Gjej një ngjyrë", "Gjej një automjet"], bubbles: ["Bëj një flluskë të madhe", "Bëj një flluskë të vogël", "Dërgo flluska lart"] },
+    friendIdeas: { drawing: ["Një re", "Një flutur", "Një pemë"], book: ["Gjej një personazh qesharak", "Gjej faqen e preferuar", "Gjej diçka të rrumbullakët"], bubbles: ["Bëj dy flluska", "Bëj një flluskë që pluskon", "Bëni flluska bashkë"] },
     added: "Shtove një ide. Edhe shoku shtoi një të vetën.",
     next: "Shto një ide tjetër",
     finish: "Përfundoni bashkë",
@@ -101,11 +103,11 @@ export default function BenchBuddiesActivity({ game, onInteraction, onComplete }
     rec.event(type, description, data);
   };
 
-  const finish = (reason: "finished" | "break") => {
+  const finish = (reason: "finished" | "break" | "space") => {
     if (completedRef.current) return;
-    if (reason === "break") {
+    if (reason === "break" || reason === "space") {
       onInteraction();
-      rec.event("bench_buddies_break", "The child chose the break option.");
+      rec.event(reason === "space" ? "bench_personal_space_requested" : "bench_buddies_break", reason === "space" ? "The child chose the personal-space option." : "The child chose the break option.");
     } else onInteraction();
     completedRef.current = true;
     rec.event("bench_buddies_finished", copy.stopped, { phase, activity, turns, quietChoice, reason });
@@ -133,8 +135,8 @@ export default function BenchBuddiesActivity({ game, onInteraction, onComplete }
 
   const addIdea = () => {
     if (turns.length >= 3 || completedRef.current) return;
-    const idea = copy.ideas[turns.length];
-    const friendIdea = copy.friendIdeas[turns.length];
+    const idea = copy.ideas[activity][turns.length];
+    const friendIdea = copy.friendIdeas[activity][turns.length];
     act("bench_child_idea_added", "The child added an idea to the modeled shared activity.", {
       activity, ideaIndex: turns.length + 1, idea,
     });
@@ -180,7 +182,7 @@ export default function BenchBuddiesActivity({ game, onInteraction, onComplete }
                 setQuietChoice(true);
                 setPhase("finished");
               }} className="touch-target rounded-2xl border-2 border-border px-4 py-4 font-semibold">{copy.quiet}</button>
-              <button type="button" data-testid="bench-space" onClick={() => finish("break")} className="touch-target rounded-2xl border-2 border-border px-4 py-4 font-semibold">{copy.space}</button>
+              <button type="button" data-testid="bench-space" onClick={() => finish("space")} className="touch-target rounded-2xl border-2 border-border px-4 py-4 font-semibold">{copy.space}</button>
               <button type="button" data-testid="bench-break" onClick={() => finish("break")} className="touch-target rounded-2xl border-2 border-border px-4 py-4 font-semibold">{copy.break}</button>
             </div>
           </>
@@ -200,6 +202,7 @@ export default function BenchBuddiesActivity({ game, onInteraction, onComplete }
         {phase === "create" ? (
           <>
             <h3 className="text-center text-lg font-bold">{copy.shared}: {copy.activities[activity]}</h3>
+            <p className="mt-2 text-center text-sm text-muted-foreground">{copy.friendAgrees}</p>
             <p className="mt-2 text-center text-sm text-muted-foreground">{copy.turnPrompt}</p>
             <div className="mt-4 flex min-h-24 flex-wrap items-center justify-center gap-2 rounded-2xl border border-dashed border-primary/40 bg-primary/5 p-3" data-testid="bench-shared-activity">
               {turns.length === 0 ? <span className="text-sm text-muted-foreground">{copy.childTurn}</span> : turns.map((idea, index) => (
