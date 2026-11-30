@@ -64,6 +64,21 @@ describe("game player AAC bar", () => {
     expect(screen.getByTestId("aac-strip").textContent).toBe("I");
   });
 
+  it("shows the AAC sentence strip in Albanian when the app language is Albanian", () => {
+    localStorage.setItem("playground-life-language", "sq");
+    render(
+      <ApiAppProvider>
+        <GamePlayer gameId={game.id} assignment={assignmentFor(game.id)} onComplete={vi.fn()} />
+      </ApiAppProvider>,
+    );
+
+    fireEvent.click(screen.getByText("Fillo"));
+    fireEvent.click(screen.getByRole("button", { name: "Shfaq shiritin e komunikimit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Unë" }));
+    expect(screen.getByTestId("aac-strip")).toHaveTextContent("Unë");
+    expect(screen.getByTestId("aac-strip")).not.toHaveTextContent("I");
+  });
+
   it("logs AAC word usage to the child event stream", () => {
     render(
       <ApiAppProvider>
