@@ -4,6 +4,11 @@ import { CORE_WORDS, CoreWord } from "@/lib/coreVocabulary";
 import { speak } from "@/lib/speech";
 import { useLanguage } from "@/context/LanguageContext";
 
+const SQ_CORE_WORD_LABELS: Record<string, string> = {
+  i: "Unë", want: "Dua", more: "Më shumë", go: "Shko", stop: "Ndalo", help: "Ndihmë",
+  "all-done": "Mbarova", "my-turn": "Radha ime", please: "Të lutem", yes: "Po", no: "Jo", look: "Shiko",
+};
+
 interface Props {
   /** Optional sink for AAC usage events (word tapped, message spoken). */
   onLog?: (type: string, detail?: string) => void;
@@ -81,7 +86,7 @@ export default function CoreWordBar({ onLog, className = "" }: Props) {
                   aria-live="polite"
                   className="truncate font-display text-lg font-bold text-foreground"
                 >
-                  {message.map((word) => word.label).join(" ")}
+                  {message.map((word) => lang === "sq" ? (SQ_CORE_WORD_LABELS[word.id] || word.label) : word.label).join(" ")}
                 </div>
                 {message.length === 0 ? (
                   <span className="text-xs text-muted-foreground">{lang === "sq" ? "Preke një fjalë për të ndërtuar një mesazh" : "Tap a word to build a message"}</span>
@@ -122,7 +127,7 @@ export default function CoreWordBar({ onLog, className = "" }: Props) {
                   key={word.id}
                   type="button"
                   onClick={() => addWord(word)}
-                  aria-label={lang === "sq" ? ({ i: "Unë", want: "Dua", more: "Më shumë", go: "Shko", stop: "Ndalo", help: "Ndihmë", "all-done": "Mbarova", "my-turn": "Radha ime", please: "Të lutem", yes: "Po", no: "Jo", look: "Shiko" } as Record<string, string>)[word.id] || word.label : word.label}
+                  aria-label={lang === "sq" ? SQ_CORE_WORD_LABELS[word.id] || word.label : word.label}
                   className="flex min-h-[3.25rem] flex-col items-center justify-center rounded-xl border-2 border-border bg-background px-1 py-1 transition-colors hover:border-primary touch-target"
                 >
                   <span aria-hidden="true" className="text-xl leading-none">{word.emoji}</span>
