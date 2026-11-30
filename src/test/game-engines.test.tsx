@@ -63,6 +63,13 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
         fireEvent.click(screen.getByTestId("bench-finish"));
         break;
       }
+      if (game.config.theme === "swings") {
+        fireEvent.click(screen.getByTestId("swing-pace-slow"));
+        fireEvent.click(screen.getByTestId("swing-ready"));
+        fireEvent.click(screen.getByTestId("swing-stop"));
+        fireEvent.click(screen.getByTestId("swing-finish-now"));
+        break;
+      }
       if (game.config.theme === "beach") {
         fireEvent.click(screen.getByTestId("sandy-add-circle"));
         fireEvent.click(screen.getByTestId("sandy-finish"));
@@ -614,7 +621,7 @@ describe("regressions", () => {
     expect(screen.getAllByTestId("counting-item")).toHaveLength(1);
     expect(screen.getByTestId("counting-item").textContent).toBe("🐧");
   });
-  it("keeps swing play as a child-led visual routine rather than claiming an action was performed", () => {
+  it("routes Swing Together to its dedicated pace, pause, and stop routine", () => {
     const game: GameConfig = {
       id: "playground-swing-animation",
       name: "Swing Together",
@@ -631,10 +638,13 @@ describe("regressions", () => {
     };
     renderGame(game);
 
-    expect(screen.getByText("Sit safely on the swing")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByTestId("play-choice-option")[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Continue play" }));
-    expect(screen.getByText("Count a slow push")).toBeInTheDocument();
+    expect(screen.getByTestId("swing-together-activity")).toBeInTheDocument();
+    expect(screen.getByTestId("swing-pace-slow")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("swing-ready"));
+    expect(screen.getByTestId("swing-count")).toBeInTheDocument();
+    expect(screen.getByTestId("swing-pause")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("swing-stop"));
+    expect(screen.getByTestId("swing-finish-now")).toBeInTheDocument();
   });
 
   it("keeps see-saw play as a child-led visual routine rather than claiming an action was performed", () => {
