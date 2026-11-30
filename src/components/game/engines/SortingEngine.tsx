@@ -91,7 +91,7 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
   const scene = openSorting ? { title: sq ? "Krijo koleksionet e tua" : "Make your own collections", instruction: sq ? "Vendosi gjërat aty ku mendon se përshtaten. Mund ta ndryshosh mendjen ose ta lësh një send për më vonë." : "Put each thing wherever you think it belongs. You can change your mind or leave an item for later." } : baseScene;
   const categoryLabels = categories.map((label, index) => {
     const key = normalized[index];
-    return sq ? CATEGORY_TRANSLATIONS[key] || label : label;
+    return sq ? CATEGORY_TRANSLATIONS[key] || label : label.charAt(0).toUpperCase() + label.slice(1);
   });
   const categoryVisuals = normalized.map((category) => SORT_ITEM_MAP[category]?.[0] || "🧩");
   const itemsPerCategory = personalized && supportLevel === "high" ? 2 : 4;
@@ -110,13 +110,13 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
     rec.event("replay_sorting_board_initialized", "Sorting destinations initialized.", {
       categories,
       items: nextItems.map((item) => ({ emoji: item.emoji, categoryIndex: item.categoryIndex })),
-      scene: scene.title,
+      scene: openSorting ? "open-collections" : categoriesKey,
     });
     setIndex(0);
     setErrors(0);
     setFeedback(null);
     completedRef.current = false;
-  }, [categoriesKey, itemsPerCategory, normalized, authoredMap, categories, rec, scene.title]);
+  }, [categoriesKey, itemsPerCategory, normalized, authoredMap, categories, rec]);
 
   useEffect(() => {
     rec.mark();
@@ -126,6 +126,7 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
 
   const finishOpenSorting = () => {
     if (!openSorting || completedRef.current) return;
+    onInteraction();
     completedRef.current = true;
     rec.event("sorting_open_collection_finished", "The child chose to finish an open-ended collection activity.", { placedItems: sortedItems.map((item) => ({ emoji: item.emoji, destinationIndex: item.categoryIndex, destination: categoryLabels[item.categoryIndex] })), unplacedItemCount: Math.max(0, items.length - index), totalItems: items.length });
     const metrics = withTrace(rec, { completedSuccessfully: true, trials: 0, correctTrials: 0, errors: 0, accuracy: 0, score: 0, observations: [
@@ -138,6 +139,7 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
 
   const undoOpenPlacement = () => {
     if (!openSorting || completedRef.current || sortedItems.length === 0) return;
+    onInteraction();
     const last = sortedItems[sortedItems.length - 1];
     setSortedItems((previous) => previous.slice(0, -1));
     setIndex((previous) => Math.max(0, previous - 1));
@@ -216,8 +218,16 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
     return <div className="mx-auto max-w-3xl text-center" data-testid="sorting-open-finished-state">
       <h2 className="text-2xl font-extrabold text-foreground">{sq ? "Koleksionet e tua janë gati" : "Your collections are ready"}</h2>
       <p className="mt-2 text-sm text-muted-foreground">{sq ? `${sortedItems.length} sende u vendosën. Mund ta përfundosh ose të kthehesh pas.` : `${sortedItems.length} items placed. You can finish or go back.`}</p>
-      <button type="button" onClick={finishOpenSorting} className="touch-target mt-4 rounded-xl bg-primary px-6 py-4 font-bold text-primary-foreground">{sq ? "Përfundo koleksionet" : "Finish collections"}</button>
-      <button type="button" onClick={undoOpenPlacement} disabled={sortedItems.length===0} className="touch-target ml-2 mt-4 rounded-xl border-2 border-border px-6 py-4 font-bold disabled:opacity-40">{sq ? "Hiq vendosjen e fundit" : "Undo last placement"}</button>
+      <div className="my-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+        {categories.map((label, categoryIndex) => <div key={label} className="rounded-2xl border border-border bg-card p-4">
+          <p className="font-bold">{categoryLabels[categoryIndex]}</p>
+          <div className="mt-2 flex min-h-12 flex-wrap items-center justify-center gap-1" data-testid={`sorting-finished-destination-${categoryIndex}`}>
+            {sortedItems.filter((item) => item.categoryIndex === categoryIndex).map((item, itemIndex) => <span key={`${item.emoji}-${itemIndex}`} aria-hidden="true" className="text-2xl">{item.emoji}</span>)}
+          </div>
+        </div>)}
+      </div>
+      <button type="button" onClick={finishOpenSorting} className="touch-target mt-2 rounded-xl bg-primary px-6 py-4 font-bold text-primary-foreground">{sq ? "Përfundo koleksionet" : "Finish collections"}</button>
+      <button type="button" onClick={undoOpenPlacement} disabled={sortedItems.length===0} className="touch-target ml-2 mt-2 rounded-xl border-2 border-border px-6 py-4 font-bold disabled:opacity-40">{sq ? "Hiq vendosjen e fundit" : "Undo last placement"}</button>
     </div>;
   }
 
