@@ -63,6 +63,7 @@ The following is a static source inventory of the 28 engine component files (inc
 - Only a small subset of engine components directly handles EN/SQ language. GamePlayer localizes catalog configuration, but that does not automatically translate hard-coded instructions, feedback, accessibility labels, or dynamic content inside an engine.
 - Adaptive config is absent from Playground and Social Story. Playground is exploratory and may intentionally remain non-adaptive; Social Story needs a deliberate support model rather than automatic difficulty.
 - The app provides shared AAC/input infrastructure at the GamePlayer level. That does not prove each engine's controls are usable through touch, keyboard, switch scanning, dwell, AAC, or caregiver co-play. Those paths need engine-by-engine interaction tests.
+- The persistent AAC bar now renders its sentence strip in Albanian as well as English, matching the localized word buttons and speech output; a GamePlayer regression test covers the Albanian sentence strip. This is a focused localization fix, not evidence that all engine-specific AAC or switch/dwell paths are fully validated.
 
 ### Catalog metadata integrity
 
