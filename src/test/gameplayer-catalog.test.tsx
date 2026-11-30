@@ -141,10 +141,13 @@ describe("built-in game catalog quality", () => {
     }
   });
 
-  it("keeps the action imitation activity active to preserve motor-learning coverage", () => {
-    expect(allGames.find((game) => game.id === "game-239")?.name).toBe("Action Words: Move & Copy");
-    expect(allGames.find((game) => game.id === "game-239")?.archived).not.toBe(true);
-    expect(activeGames.some((game) => game.id === "game-239")).toBe(true);
+  it("archives the action imitation activity until its engine actually supports imitation", () => {
+    const activity = allGames.find((game) => game.id === "game-239");
+    expect(activity?.name).toBe("Action Words: Move & Copy");
+    expect(activity?.engine).toBe("tapping");
+    expect(activity?.archived).toBe(true);
+    expect(activity?.archiveReason).toContain("does not present action-word choices or record real-world imitation");
+    expect(activeGames.some((game) => game.id === "game-239")).toBe(false);
   });
 
   it("archives duplicate sorting and shadow games without hiding Count Penguins", () => {
