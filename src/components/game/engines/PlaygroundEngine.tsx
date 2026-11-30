@@ -89,8 +89,8 @@ export default function PlaygroundEngine({ game, onInteraction, onComplete }: Pr
   const isLast = current + 1 >= steps.length;
 
   useEffect(() => {
-    if (step) speak(`${game.name}. ${step.prompt}`);
-  }, [game.name, step]);
+    if (step && themeKey !== "beach") speak(`${game.name}. ${step.prompt}`);
+  }, [game.name, step, themeKey]);
 
   const chooseIdea = (choice: PlayChoice) => {
     if (selected || completedRef.current) return;
