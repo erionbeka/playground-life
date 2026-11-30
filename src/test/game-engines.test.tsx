@@ -1503,7 +1503,7 @@ describe("regressions", () => {
     }));
   });
 
-  it("lets children move an earlier item between open playroom collections", () => {
+  it("lets children move an earlier item between open playroom collections, even after the last item", () => {
     const game = allGames.find((entry) => entry.name === "Make Your Own Playroom Collections");
     expect(game).toBeDefined();
     const onComplete = vi.fn();
@@ -1512,14 +1512,20 @@ describe("regressions", () => {
     fireEvent.click(container.querySelector('[data-testid="sorting-category-0"]')!);
     const placedItem = screen.getByTestId("sorting-placed-item-0");
     const emoji = placedItem.textContent || "";
-    expect(container.querySelector('[data-testid="sorting-destination-0"]')).toHaveTextContent(emoji);
 
-    fireEvent.click(placedItem);
+    let safety = 0;
+    while (container.querySelector('[data-testid="sorting-current-item"]') && safety < 20) {
+      fireEvent.click(container.querySelector('[data-testid="sorting-category-0"]')!);
+      safety += 1;
+    }
+    expect(screen.getByTestId("sorting-open-finished-state")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("sorting-placed-item-0"));
     expect(screen.getByTestId("sorting-placed-item-0")).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(container.querySelector('[data-testid="sorting-category-1"]')!);
+    fireEvent.click(screen.getByTestId("sorting-finished-category-1"));
 
-    expect(container.querySelector('[data-testid="sorting-destination-0"]')).not.toHaveTextContent(emoji);
-    expect(container.querySelector('[data-testid="sorting-destination-1"]')).toHaveTextContent(emoji);
+    expect(container.querySelector('[data-testid="sorting-finished-destination-0"]')).not.toHaveTextContent(emoji);
+    expect(container.querySelector('[data-testid="sorting-finished-destination-1"]')).toHaveTextContent(emoji);
     expect(onComplete).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /finish collections/i }));
