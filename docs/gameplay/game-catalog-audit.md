@@ -1,0 +1,157 @@
+# Game catalog audit — source-level findings and remaining validation
+
+**Date:** 2026-11-29  
+**Branch:** `feat/gameplay-depth-overhaul`  
+**Status:** Source-level audit in progress; runtime/accessibility and clinic validation remain open
+
+This audit replaces stale assumptions from earlier game-feel drafts. It distinguishes what source inspection confirms from what still needs hands-on testing. It is not a clinical validation and does not establish treatment efficacy.
+
+## Runtime architecture
+
+- `src/data/games.ts` defines the catalog and the `GameEngine` union.
+- `src/components/game/GameEngineView.tsx` has a typed registry covering all 29 declared engine keys. Three playground keys (`sandbox`, `slide`, `bench`) share the Playground engine; the remaining keys map to dedicated engine components.
+- The registry is not the same as a catalog-quality guarantee: an engine can be wired correctly while its activity is shallow, its content mismatched, or its evidence incomplete.
+- The former `GenericEngine` rendered the game description and a fixed five-symbol tap sequence without consuming the configured task or recording evidence. PR #61's follow-up now removes it from runtime routing: an unknown engine key renders a localized, accessible unavailable state and cannot complete a placeholder activity. The old component file remains as dead code pending a repository-wide reference check; it is not in the engine registry.
+- The catalog has an archive mechanism in `src/data/gameArchive.ts`. Archived entries must be excluded from active-game claims and from new catalog-quality acceptance checks, while their replacement links/reasons should remain valid.
+
+## Evidence path — confirmed boundaries
+
+- Engines that pass `GameCompletionMetrics` use `withTrace` / `gameMetrics` to attach trial/event traces and derived summaries.
+- `GamePlayer.handleGameComplete` serializes the structured metric fields and trace into the result passed to `completeGame`. The app's result submission therefore has a supported path for trace-bearing results.
+- `HomeworkReview` distinguishes results with a replay trace from summary-only results and exposes an “Open evidence” path for trace-bearing sessions. This is a real therapist-facing review path, not just an engine-local recorder.
+- This does **not** prove that every engine emits meaningful or correctly attributed evidence. A recorder can exist while capturing weak stimuli, omitting support/prompt information, or scoring an exploratory activity inappropriately. Each engine still needs a mechanic-specific evidence review.
+- Older saved results may legitimately have no trace; review must continue to support summary-only records.
+
+## Cross-engine source inventory
+
+The following is a static source inventory of the 28 engine component files (including the fallback). “Recorder + metrics” means the component contains a session recorder and structured completion-metric path; it does not certify evidence quality. “Language-aware” means the component directly uses language context or explicit localized copy; it does not certify complete EN/SQ coverage.
+
+| Engine component | Adaptive config | Recorder + metrics | Direct language handling | Source-level note |
+|---|---:|---:|---:|---|
+| Building | Yes | Yes | Yes | Spatial piece placement with undo and trace; current goals remain model-led rather than fully open-ended |
+| Choice Request | Yes | Yes | Yes | Strong modality/request foundation; preserve and deepen real-world scenarios |
+| Comment | Yes | Yes | Yes | Preserve open-ended comments and “no thank you” options; audit content variety |
+| Counting | Yes | Yes | Yes | Three picnic-preparation scenes with object placement; participation trace is deliberately unscored |
+| Echoic | Yes | Yes | No | Imitation activity; audit sound choices, opt-out, and non-vocal participation boundaries |
+| Face Builder | Yes | Yes | No | Inspect whether facial-part matching is framed as play rather than normative appearance |
+| Flexible Thinking | Yes | Yes | No | Archived content concerns exist; inspect each active prompt/answer pairing before expanding |
+| Unsupported engine state | No | No | Yes | Localized blocking state; no interaction or completion path |
+| Intraverbal | Yes | Yes | No | Audit spoken-response assumptions and alternative response paths |
+| Listen | Yes | Yes | No | Audit instruction replay, listening burden, and visual/gesture access |
+| Magic Toys | Yes | Yes | No | Open-ended toy play; preserve exploration and avoid turning it into a scored quiz |
+| Matching | Yes | Yes | No | Multiple variants; audit variant-specific rules, visual clarity, and authored content |
+| Memory | Yes | Yes | No | Audit timing, preview/replay supports, and whether challenge adapts without pressure |
+| Odd One Out | Yes | Yes | No | Reasoning task; multiple defensible answers/content ambiguity need review |
+| Pattern Next | Yes | Yes | No | Audit whether patterns are unambiguous and difficulty changes task complexity |
+| Playground | No | Yes | No | Exploratory multi-step play; no adaptive config may be appropriate, not automatically a defect |
+| Recognition | Yes | Yes | No | Audit naming/recognition claims against actual target sets and response modes |
+| Regulation | Yes | Yes | No | Protect child agency; do not reward compliance or treat calmness as a required outcome |
+| Sentence Builder | Yes | Yes | No | Audit grammar/content flexibility and acceptability of alternate sentence forms |
+| Sequence | Yes | Yes | No | Current repeat-the-sequence loop; inspect real-world sequence validity and support choices |
+| Situation Feelings | Yes | Yes | Yes | Audit emotion examples for context and avoid inferring internal state from a picture |
+| Social | Yes | Yes | No | Unscored exploratory choices are directionally sound; story copy and consequences need depth |
+| Social Story | No | Yes | Yes | Every authored choice reveals a consequence and records the selected branch; story is still a short linear sequence, not an interconnected graph |
+| Sorting | Yes | Yes | Yes | Contextual destinations collect accepted items and alter the scene; categorization is still the core mechanic |
+| Sound Memory | Yes | Yes | No | Audit volume, replay control, sound sensitivity, and visual equivalents |
+| Tapping | Yes | Yes | No | Audit target motion, speed adaptation, motor access, and avoidance of reaction-pressure |
+| Tracing | Yes | Yes | No | Audit path tolerances, pointer/switch alternatives, and whether accuracy is over-weighted |
+| What's Missing | Yes | Yes | No | Audit memory/visual scan load and whether “missing” items are unambiguous |
+
+### What this inventory does and does not say
+
+- All 27 actual activity engine components now have source-level recorder/metrics integration. This does not certify evidence quality; the unsupported-engine state is not an activity and intentionally has no recorder.
+- Only a small subset of engine components directly handles EN/SQ language. GamePlayer localizes catalog configuration, but that does not automatically translate hard-coded instructions, feedback, accessibility labels, or dynamic content inside an engine.
+- Adaptive config is absent from Playground and Social Story. Playground is exploratory and may intentionally remain non-adaptive; Social Story needs a deliberate support model rather than automatic difficulty.
+- The app provides shared AAC/input infrastructure at the GamePlayer level. That does not prove each engine's controls are usable through touch, keyboard, switch scanning, dwell, AAC, or caregiver co-play. Those paths need engine-by-engine interaction tests.
+
+### Catalog metadata integrity
+
+The catalog previously inferred age bands directly from difficulty ("easy" became ages 0–4, "medium" 3–6, and "hard" 5–8), and injected a universal list of response modes plus developmental-stage labels into every game. Difficulty is not an age-suitability assessment, and a shared GamePlayer input layer does not prove that every engine supports every listed response mode. The enhancer now preserves only explicitly authored metadata and does not invent these claims. Age suitability and per-engine access modes remain to be documented from actual content and interaction testing.
+
+## Confirmed priority findings
+
+### P0 — prevent silent fallback to a fake activity
+
+**Source:** `src/components/game/GameEngineView.tsx`, `src/components/game/engines/GenericEngine.tsx`
+
+The typed registry covers all declared engine keys. The runtime previously fell back to GenericEngine when a key was absent, producing a five-tap decorative interaction unrelated to the game's config or stated learning goal. The follow-up now renders a localized accessible unavailable state, displays the unsupported key for troubleshooting, and exposes no completion control. A regression test verifies all active catalog engines are registered and an unknown key cannot complete a fake game.
+
+**Remaining:** confirm the old GenericEngine component has no remaining imports before deleting the orphan file. No diagnostic telemetry service was found during this pass, so the UI exposes the engine key without inventing a new analytics pipeline.
+
+### P1 — Building needs more open-ended construction
+
+**Source:** `BuildingEngine.tsx`
+
+The child places pieces into a responsive spatial board; the latest slice adds undo and records placement/undo events. Completion metrics and trace now reach the shared GamePlayer boundary. The engine now supports an explicitly configured open-building mode: children can place any available piece in any open cell, undo the latest placement, and choose when to finish. That path is deliberately unscored and records the child's construction choices. The default guided mode remains model-led with authored target positions.
+
+**Catalog slice added:** Make a Garden, Design a City, and Create an Ocean World are now explicitly configured as open construction activities. Each has a distinct purpose prompt and scene-specific piece tray; children can compose without a target model and decide when to finish. Tests verify the catalog configuration and a child can place a piece in the last board cell. These are original guided-play activities informed by open-ended block play, not standardized assessments.\n\n**Remaining direction:** verify switch/dwell/AAC and caregiver co-play at runtime, and consider a richer canvas with move/remove controls beyond last-action undo. Keep the trace descriptive and do not equate a placement error with poor ability or character.
+
+### P1 — Social Story needs deeper interconnected branches
+
+**Source:** `SocialStoryEngine.tsx`
+
+PR #61 now reveals an authored consequence for every selected choice, advances without right/wrong gating, and records the selected branch without social-ability scoring. Choices include communication, waiting, choosing another activity, asking for help/time, and other realistic responses.
+
+**Latest slice:** authored choices now route to different follow-up scenes. Asking for a turn leads to the waiting scene; grabbing the toy or pushing ahead leads to a repair conversation; choosing another activity can move directly to a shared-play scene. The route is recorded as the sequence of visited scenes, and terminal choices include shared play, parallel play, or a break. Outcomes remain possibilities for discussion, not rules about what a child must do. Children can now change their selected response after seeing its consequence and before continuing; the trace records that a response was revised and which earlier choice it replaced. This preserves the child's ability to reconsider without treating the first selection as a commitment. **Remaining direction:** review caregiver co-play and alternative response access at runtime; keep evidence descriptive and do not report social mastery from story choices.
+
+### P1 — Counting needs richer object-based quantity play
+
+**Source:** `CountingEngine.tsx`
+
+The engine now runs three picnic-preparation scenes with one-at-a-time object placement, undo, explicit continuation, EN/SQ copy, replayable audio instructions, and support-level quantity ranges. Its trace records additions, removals, scene continuation, and completion. It is a guided quantity activity, not a validated assessment of independent real-world counting; interpret the trace as in-game participation only.
+
+**Latest slice:** authored singular/plural labels now cover English and Albanian item names (including irregular English forms); undo remains available at the target until the child explicitly continues. Regression tests cover changing the quantity after reaching the target. **Remaining direction:** verify AAC/switch/dwell/caregiver access in runtime.
+
+### P1 — Sorting needs flexible purposeful play
+
+**Source:** `SortingEngine.tsx`
+
+The engine now presents contextual scenes and destinations that collect accepted items, with EN/SQ copy and trace events for item, destination, correctness, and delivery. Categorization remains a correct-category task; the trace describes in-game classification only.
+
+**Latest slice:** the first catalog sorting activity is now an open-ended playroom collection: every item can go to any destination, the child can undo the last placement, review the finished collections, and finish with items left unplaced. Its trace is participation-only with zero scored trials. The other category-led sorting activities retain their guided correctness mechanic. **Remaining direction:** verify AAC/switch/dwell/caregiver access in runtime.
+
+### Keep / protect — Matching and Choice Request
+
+**Sources:** `MatchingEngine.tsx`, `ChoiceRequestEngine.tsx`
+
+- Matching already has multiple variants, authored content, adaptive configuration, a recorder, and metrics. Audit each variant and its content before rewriting.
+- Choice Request already has everyday scenarios, adaptive configuration, request ladders, multiple communication strategies/modalities, a recorder, and localization handling. Preserve modality equivalence, access to “stop” and “break”, and child agency. Improve scenario realism rather than replacing its communication model.
+
+### P1/P2 — other engine families requiring focused review
+
+- **Social / open-ended play:** keep exploratory choice and unscored participation. Add consequence and richer scene variation without turning the activities into compliance tests.
+- **Regulation:** child chooses whether and how to participate. A regulation choice or break is not a failed round; do not infer emotional state from a selection.
+- **Echoic / intraverbal / listen:** inspect speech/listening assumptions and provide equivalent non-vocal or visual participation where the activity objective allows it.
+- **Face Builder / Situation Feelings:** avoid normative appearance or emotion-labeling claims. A face picture is not proof of a child's or another person's internal state.
+- **Memory / sound memory / sequence:** inspect timing, replay, and sensory load. Timers must not create urgency or punish slower processing.
+- **Tracing / tapping:** inspect motor tolerance, switch/dwell/keyboard alternatives, target size, speed, and reduced-motion behavior.
+- **Flexible Thinking / Odd One Out / Pattern Next:** validate every prompt and answer set for ambiguity and more than one defensible solution before adding volume.
+
+## Evidence and design rules for all future work
+
+1. Do not turn all activities into multiple-choice quizzes. Open-ended play, regulation, communication, and pretend play need different success models.
+2. Distinguish task completion, accepted task responses, exploratory participation, and clinical goal progress. They are not interchangeable.
+3. Record observable actions and support offered; do not infer diagnosis, motivation, emotional state, social competence, or treatment response.
+4. Keep AAC, gesture, pointing, switch, dwell, keyboard, touch, and caregiver-supported routes equivalent where appropriate to the objective.
+5. No leaderboards, competitive rankings, punitive failure states, pressure timers, or shaming feedback.
+6. Every game must allow a child to pause, stop, ask for help/break, communicate “no”, or choose an alternative where the context permits.
+7. Preserve existing result idempotency, assignment boundaries, consent, and persistence contracts. Do not modify auth or clinic boundaries as part of game-feel work.
+
+## Remaining Batch 0 work
+
+- [ ] Generate an exact active catalog inventory from the runtime `allGames` array, including IDs, archive state, engine, config keys, and duplicate objectives.
+- [ ] Validate every active config against the actual engine schema and rendered task; flag unused config keys and fallback content.
+- [ ] Review all child-facing EN/SQ copy in rendered screens, including dynamic and therapist-authored content.
+- [ ] Exercise touch, keyboard, switch, dwell, AAC, and caregiver paths per engine; shared wrappers alone are not sufficient evidence.
+- [ ] Verify the full trace path for each engine: event/trial quality → GamePlayer result serialization → API save → HomeworkReview replay.
+- [ ] Check calm mode, reduced motion, sound controls, pause/exit, and no-timer behavior in actual rendered activities.
+- [ ] Produce a therapist playthrough checklist and complete supervised usability review before clinic claims.
+
+### Batch 1 progress — registry safety
+
+- [x] Remove the silent GenericEngine runtime fallback.
+- [x] Render a localized accessible unavailable state for unknown engine keys; do not allow a fake completion.
+- [x] Add tests for active catalog registry coverage and unsupported-engine behavior.
+- [ ] Confirm no remaining imports of the old GenericEngine file, then remove the orphan.
+
+Do not mark Batch 0 complete until the above checks have evidence. The source inventory narrows the work; it does not replace the remaining runtime and clinic review.
