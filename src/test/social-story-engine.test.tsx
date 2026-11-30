@@ -51,13 +51,14 @@ describe("SocialStoryEngine", () => {
     expect(screen.getByRole("button", { name: "Continue story" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
 
-    expect(screen.getByRole("heading", { name: "Waiting Patiently" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Push ahead in line/i }));
-    expect(screen.getByRole("status")).toHaveTextContent(/The friends pause and make room again/i);
+    expect(screen.getByRole("heading", { name: "Repairing a Mix-Up" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Ask a grown-up to help make a plan/i }));
+    expect(screen.getByRole("status")).toHaveTextContent(/helps Blob and Sam find a next step/i);
     fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
 
-    fireEvent.click(screen.getByRole("button", { name: /Ask for one more minute/i }));
-    expect(screen.getByRole("status")).toHaveTextContent(/one last building step/i);
+    expect(screen.getByRole("heading", { name: "Finding Another Way to Play" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Take a quiet break/i }));
+    expect(screen.getByRole("status")).toHaveTextContent(/game can be continued another time/i);
     fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
 
     expect(onComplete).toHaveBeenCalledTimes(1);
@@ -75,6 +76,21 @@ describe("SocialStoryEngine", () => {
       expect.objectContaining({ type: "social_story_choice" }),
       expect.objectContaining({ type: "social_story_scene_continued" }),
     ]));
+    expect(metrics.observations.join(" ")).toMatch(/Sharing at Play → Repairing a Mix-Up → Finding Another Way to Play/);
     expect(metrics.observations.join(" ")).toMatch(/does not score social ability/i);
+  });
+
+  it("keeps the supported communication route connected to the waiting scene", () => {
+    render(
+      <SocialStoryEngine
+        game={makeGame()}
+        onInteraction={vi.fn()}
+        onComplete={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Ask politely/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue story" }));
+    expect(screen.getByRole("heading", { name: "Waiting Patiently" })).toBeInTheDocument();
+    expect(screen.getByText("Scene 2")).toBeInTheDocument();
   });
 });

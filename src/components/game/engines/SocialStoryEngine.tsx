@@ -3,7 +3,6 @@ import { GameConfig } from "@/data/games";
 import { useLanguage } from "@/context/LanguageContext";
 import { speak } from "@/lib/speech";
 import LearningLabel from "../LearningLabel";
-import RoundProgress from "../RoundProgress";
 import { useGameAudio } from "../useGameAudio";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
 import { withTrace, type GameCompletionMetrics } from "../gameCompletion";
@@ -25,6 +24,8 @@ interface StoryScenario {
     /** Legacy custom content compatibility; new stories should use safe. */
     correct?: boolean;
     feedback: string;
+    /** Explicit next scene; null ends this story path. Omitted keeps legacy linear progression. */
+    nextScenarioIndex?: number | null;
   }[];
 }
 
@@ -61,7 +62,23 @@ const SQ_SOCIAL_COPY: Record<string, string> = {
   "A picture or a point can show what you want too.": "Edhe një figurë ose tregimi me gisht mund të tregojë çfarë dëshiron.",
   "A card, a question, or waiting can help you know what comes next.": "Një kartë, një pyetje ose pritja mund të të ndihmojë të kuptosh çfarë vjen më pas.",
   "Asking for more time is another way to make a plan.": "Të kërkosh edhe pak kohë është një mënyrë tjetër për të bërë plan.",
-  "Blob's Social Adventure": "Aventura shoqërore e Blob-it"
+  "Blob's Social Adventure": "Aventura shoqërore e Blob-it",
+  "Repairing a Mix-Up": "Rregullojmë një keqkuptim",
+  "Sam still has the truck. Blob can ask a grown-up to help make a plan, give Sam space, or check whether everyone is okay.": "Sam ende e ka kamionin. Blob mund t’i kërkojë një të rrituri ndihmë për të bërë një plan, t’i japë Sam-it hapësirë ose të kontrollojë nëse të gjithë janë mirë.",
+  "Ask a grown-up to help make a plan": "Kërko ndihmën e një të rrituri për të bërë një plan",
+  "Give Sam some space and choose what to do next": "Jepi Sam-it pak hapësirë dhe zgjidh çfarë të bësh më pas",
+  "Check whether everyone is okay": "Kontrollo nëse të gjithë janë mirë",
+  "A grown-up helps Blob and Sam find a next step that works for both.": "Një i rritur i ndihmon Blob-in dhe Sam-in të gjejnë një hap të radhës që u përshtatet të dyve.",
+  "Sam has room to finish with the truck. Blob can decide whether to wait or choose something else.": "Sam ka hapësirë ta përfundojë lojën me kamionin. Blob mund të vendosë nëse do të presë apo të zgjedhë diçka tjetër.",
+  "They pause together and decide what would help next.": "Ata ndalen së bashku dhe vendosin çfarë do t’i ndihmonte më pas.",
+  "Finding Another Way to Play": "Gjejmë një mënyrë tjetër për të luajtur",
+  "Blob and a friend have a few choices. They can build together, play side by side, or take a quiet break.": "Blob dhe një shok kanë disa mundësi. Mund të ndërtojnë së bashku, të luajnë pranë njëri-tjetrit ose të bëjnë një pushim të qetë.",
+  "Build something together": "Ndërtoni diçka së bashku",
+  "Play side by side with different toys": "Luani pranë njëri-tjetrit me lodra të ndryshme",
+  "Take a quiet break": "Bëni një pushim të qetë",
+  "They choose an idea and make the game their own.": "Ata zgjedhin një ide dhe e krijojnë lojën sipas dëshirës së tyre.",
+  "They enjoy their own activities while staying near each other.": "Ata shijojnë aktivitetet e tyre duke qëndruar pranë njëri-tjetrit.",
+  "Blob takes a break. The game can be continued another time.": "Blob bën një pushim. Loja mund të vazhdojë një herë tjetër."
 };
 function socialText(value: string, lang: "en" | "sq"): string {
   return lang === "sq" ? SQ_SOCIAL_COPY[value] || value : value;
@@ -73,10 +90,10 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     situation: "Blob wants to play with the red fire truck, but Sam is already holding it. What should Blob do?",
     emoji: "🚒",
     choices: [
-      { text: "Ask politely: 'Can I have a turn when you're done?'", emoji: "🗣️", safe: true, feedback: "Sam hears Blob's request. They agree on a turn after Sam finishes." },
-      { text: "Show a turn card or point to the truck", emoji: "👉", safe: true, feedback: "Blob points to the truck. Sam understands what Blob is asking for, and they plan a turn." },
-      { text: "Grab the toy away", emoji: "✋", safe: false, feedback: "Sam holds the truck close. Blob can pause, ask for a turn, or choose another toy." },
-      { text: "Find another fun toy to play with together", emoji: "🧸", safe: true, feedback: "Blob and Sam find another toy and start a game together." }
+      { text: "Ask politely: 'Can I have a turn when you're done?'", emoji: "🗣️", safe: true, feedback: "Sam hears Blob's request. They agree on a turn after Sam finishes.", nextScenarioIndex: 1 },
+      { text: "Show a turn card or point to the truck", emoji: "👉", safe: true, feedback: "Blob points to the truck. Sam understands what Blob is asking for, and they plan a turn.", nextScenarioIndex: 1 },
+      { text: "Grab the toy away", emoji: "✋", safe: false, feedback: "Sam holds the truck close. Blob can pause, ask for a turn, or choose another toy.", nextScenarioIndex: 3 },
+      { text: "Find another fun toy to play with together", emoji: "🧸", safe: true, feedback: "Blob and Sam find another toy and start a game together.", nextScenarioIndex: 4 }
     ]
   },
   {
@@ -84,10 +101,10 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     situation: "Blob is standing in line for the slide, but there are two friends ahead. What should Blob do?",
     emoji: "🛝",
     choices: [
-      { text: "Count slowly and wait for the turn", emoji: "⏳", safe: true, feedback: "Blob waits nearby. The friends take their turns, and Blob gets a turn next." },
-      { text: "Push ahead in line", emoji: "🏃", safe: false, feedback: "The friends pause and make room again. Blob can wait nearby, ask when a turn is coming, or choose another activity." },
-      { text: "Cheer for friends going down the slide", emoji: "🙌", safe: true, feedback: "Blob cheers for a friend. When the slide is free, Blob can decide whether to take a turn." },
-      { text: "Show a waiting card or ask how many turns are left", emoji: "🕒", safe: true, feedback: "Blob shows the waiting card. A friend points out who is next in line." }
+      { text: "Count slowly and wait for the turn", emoji: "⏳", safe: true, feedback: "Blob waits nearby. The friends take their turns, and Blob gets a turn next.", nextScenarioIndex: 2 },
+      { text: "Push ahead in line", emoji: "🏃", safe: false, feedback: "The friends pause and make room again. Blob can wait nearby, ask when a turn is coming, or choose another activity.", nextScenarioIndex: 3 },
+      { text: "Cheer for friends going down the slide", emoji: "🙌", safe: true, feedback: "Blob cheers for a friend. When the slide is free, Blob can decide whether to take a turn.", nextScenarioIndex: 4 },
+      { text: "Show a waiting card or ask how many turns are left", emoji: "🕒", safe: true, feedback: "Blob shows the waiting card. A friend points out who is next in line.", nextScenarioIndex: 2 }
     ]
   },
   {
@@ -95,12 +112,32 @@ const SOCIAL_SCENARIOS: StoryScenario[] = [
     situation: "It is time to clean up blocks and go outside, but Blob wants to keep building. What should Blob do?",
     emoji: "🧱",
     choices: [
-      { text: "Take a deep breath and help clean up", emoji: "🌬️", safe: true, feedback: "Blob helps put the blocks away. The building can be saved to continue another time." },
-      { text: "Throw the blocks on the floor", emoji: "💥", safe: false, feedback: "The blocks scatter across the floor. Blob can pause, check that everyone is okay, and ask for help or a break." },
-      { text: "Ask: 'Can we build this again tomorrow?'", emoji: "📅", safe: true, feedback: "Blob and a grown-up make a plan to build again tomorrow." },
-      { text: "Ask for one more minute or show a 'later' card", emoji: "⏸️", safe: true, feedback: "Blob asks for one more minute. The grown-up agrees on one last building step." }
+      { text: "Take a deep breath and help clean up", emoji: "🌬️", safe: true, feedback: "Blob helps put the blocks away. The building can be saved to continue another time.", nextScenarioIndex: 4 },
+      { text: "Throw the blocks on the floor", emoji: "💥", safe: false, feedback: "The blocks scatter across the floor. Blob can pause, check that everyone is okay, and ask for help or a break.", nextScenarioIndex: 3 },
+      { text: "Ask: 'Can we build this again tomorrow?'", emoji: "📅", safe: true, feedback: "Blob and a grown-up make a plan to build again tomorrow.", nextScenarioIndex: 4 },
+      { text: "Ask for one more minute or show a 'later' card", emoji: "⏸️", safe: true, feedback: "Blob asks for one more minute. The grown-up agrees on one last building step.", nextScenarioIndex: 4 }
     ]
-  }
+  },
+  {
+    title: "Repairing a Mix-Up",
+    situation: "Sam still has the truck. Blob can ask a grown-up to help make a plan, give Sam space, or check whether everyone is okay.",
+    emoji: "🤝",
+    choices: [
+      { text: "Ask a grown-up to help make a plan", emoji: "🧑‍🤝‍🧑", feedback: "A grown-up helps Blob and Sam find a next step that works for both.", nextScenarioIndex: 4 },
+      { text: "Give Sam some space and choose what to do next", emoji: "🫶", feedback: "Sam has room to finish with the truck. Blob can decide whether to wait or choose something else.", nextScenarioIndex: 4 },
+      { text: "Check whether everyone is okay", emoji: "💛", feedback: "They pause together and decide what would help next.", nextScenarioIndex: 4 },
+    ],
+  },
+  {
+    title: "Finding Another Way to Play",
+    situation: "Blob and a friend have a few choices. They can build together, play side by side, or take a quiet break.",
+    emoji: "🧸",
+    choices: [
+      { text: "Build something together", emoji: "🧱", feedback: "They choose an idea and make the game their own.", nextScenarioIndex: null },
+      { text: "Play side by side with different toys", emoji: "🪁", feedback: "They enjoy their own activities while staying near each other.", nextScenarioIndex: null },
+      { text: "Take a quiet break", emoji: "🌿", feedback: "Blob takes a break. The game can be continued another time.", nextScenarioIndex: null },
+    ],
+  },
 ];
 
 export default function SocialStoryEngine({ game, onInteraction, onComplete }: Props) {
@@ -111,6 +148,7 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
   }, [game.config.scenarios]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [visitedScenarioIndexes, setVisitedScenarioIndexes] = useState<number[]>([0]);
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const recorder = useMemo(() => createSessionRecorder(game.id), [game.id]);
@@ -144,8 +182,12 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
       scenario: currentScenario.title,
       choice: currentScenario.choices[selectedChoice ?? -1]?.text,
     });
-    if (currentIndex + 1 < scenarios.length) {
-      setCurrentIndex((prev) => prev + 1);
+    const selected = currentScenario.choices[selectedChoice ?? -1];
+    const requestedNext = selected?.nextScenarioIndex;
+    const nextIndex = requestedNext === undefined ? currentIndex + 1 : requestedNext;
+    if (nextIndex !== null && Number.isInteger(nextIndex) && scenarios[nextIndex]) {
+      setCurrentIndex(nextIndex);
+      setVisitedScenarioIndexes((previous) => [...previous, nextIndex]);
       setSelectedChoice(null);
       setMessage(null);
       setCanContinue(false);
@@ -159,7 +201,7 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
       errors: 0,
       accuracy: 0,
       observations: [
-        `Explored ${scenarios.length} everyday story scenes.`,
+        `Visited story scenes: ${visitedScenarioIndexes.map((index) => scenarios[index]?.title ?? "unknown").join(" → ")}.`,
         "The record contains selected story responses and scene navigation only; it does not score social ability, compliance, or real-world behavior.",
         "Multiple ways to respond were available, including communication, waiting, asking for help, choosing another activity, or pausing.",
       ],
@@ -171,7 +213,9 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
     <div className="mx-auto max-w-xl px-4 py-3 relative">
       <div className="mb-4 flex items-center justify-between">
         <LearningLabel game={game} />
-        <RoundProgress current={currentIndex} total={scenarios.length} />
+        <p aria-live="polite" className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+          {lang === "sq" ? `Skena ${visitedScenarioIndexes.length}` : `Scene ${visitedScenarioIndexes.length}`}
+        </p>
       </div>
 
       <div className="mb-6 rounded-3xl bg-card border border-border p-6 text-center shadow-lg relative overflow-hidden">

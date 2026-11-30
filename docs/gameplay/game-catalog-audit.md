@@ -92,7 +92,7 @@ The child places pieces into a responsive spatial board; the latest slice adds u
 
 PR #61 now reveals an authored consequence for every selected choice, advances without right/wrong gating, and records the selected branch without social-ability scoring. Choices include communication, waiting, choosing another activity, asking for help/time, and other realistic responses.
 
-**Remaining direction:** deepen the narrative into connected multi-scene branches, add caregiver co-play where useful, and make consequences open to child/adult discussion rather than presenting every authored outcome as inevitable. Keep evidence descriptive; do not report social mastery from story choices.
+**Latest slice:** authored choices now route to different follow-up scenes. Asking for a turn leads to the waiting scene; grabbing the toy or pushing ahead leads to a repair conversation; choosing another activity can move directly to a shared-play scene. The route is recorded as the sequence of visited scenes, and terminal choices include shared play, parallel play, or a break. Outcomes remain possibilities for discussion, not rules about what a child must do. **Remaining direction:** review caregiver co-play and alternative response access at runtime; keep evidence descriptive and do not report social mastery from story choices.
 
 ### P1 — Counting needs richer object-based quantity play
 
