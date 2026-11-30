@@ -9,7 +9,13 @@ function playgroundGame() {
   return { ...game, config: { ...game.config, theme: "bench" } };
 }
 
-function seesawGame() {\n  const game = allGames.find((candidate) => candidate.name === "See-Saw Balance");\n  if (!game) throw new Error("no See-Saw Balance catalog game");\n  return { ...game, config: { ...game.config, theme: "seesaw" } };\n}\n\nfunction swingGame() {
+function seesawGame() {
+  const game = allGames.find((candidate) => candidate.name === "See-Saw Balance");
+  if (!game) throw new Error("no See-Saw Balance catalog game");
+  return { ...game, config: { ...game.config, theme: "seesaw" } };
+}
+
+function swingGame() {
   const game = allGames.find((candidate) => candidate.name === "Swing Together");
   if (!game) throw new Error("no Swing Together catalog game");
   return { ...game, config: { ...game.config, theme: "swings" } };
