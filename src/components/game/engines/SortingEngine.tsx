@@ -88,7 +88,7 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
   const normalized = useMemo(() => categories.map(normalizeCategory), [categories]);
   const categoriesKey = normalized.join("|");
   const baseScene = sceneFor(normalized, sq);
-  const scene = openSorting ? { title: sq ? "Krijo koleksionet e tua" : "Make your own collections", instruction: sq ? "Vendosi gjërat aty ku mendon se përshtaten. Mund ta ndryshosh mendjen ose ta lësh një send për më vonë." : "Put each thing wherever you think it belongs. You can change your mind or leave an item for later." } : baseScene;
+  const scene = openSorting ? { title: sq ? "Krijo koleksionet e tua" : "Make your own collections", instruction: sq ? "Vendosi gjërat aty ku mendon se përshtaten. Mund ta ndryshosh mendjen ose ta përfundosh kur të duash." : "Put each thing wherever you think it belongs. You can change your mind or finish whenever you like." } : baseScene;
   const categoryLabels = categories.map((label, index) => {
     const key = normalized[index];
     return sq ? CATEGORY_TRANSLATIONS[key] || label : label.charAt(0).toUpperCase() + label.slice(1);
@@ -110,13 +110,13 @@ export default function SortingEngine({ game, onInteraction, onComplete }: Props
     rec.event("replay_sorting_board_initialized", "Sorting destinations initialized.", {
       categories,
       items: nextItems.map((item) => ({ emoji: item.emoji, categoryIndex: item.categoryIndex })),
-      scene: openSorting ? "open-collections" : categoriesKey,
+      scene: categoriesKey,
     });
     setIndex(0);
     setErrors(0);
     setFeedback(null);
     completedRef.current = false;
-  }, [categoriesKey, itemsPerCategory, normalized, authoredMap, categories, rec]);
+  }, [categoriesKey, itemsPerCategory, normalized, authoredMap, categories, rec, openSorting]);
 
   useEffect(() => {
     rec.mark();
