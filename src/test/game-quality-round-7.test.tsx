@@ -4,7 +4,7 @@ import BuildingEngine from "@/components/game/engines/BuildingEngine";
 import CountingEngine from "@/components/game/engines/CountingEngine";
 import { getBuildGridDimensions, getBuildLayout, getBuildTemplate } from "@/components/game/engines/buildingUtils";
 import MatchingEngine from "@/components/game/engines/MatchingEngine";
-import { GameConfig } from "@/data/games";
+import { activeGames, GameConfig } from "@/data/games";
 
 const base: GameConfig = {
   id: "round-seven-game",
@@ -29,6 +29,30 @@ afterEach(() => {
 });
 
 describe("Building spatial construction", () => {
+  it("publishes distinct open-ended garden, city, and ocean construction activities", () => {
+    const openActivities = activeGames.filter((game) => game.config.constructionMode === "open");
+    expect(openActivities.map((game) => game.name)).toEqual([
+      "Make a Garden",
+      "Design a City",
+      "Create an Ocean World",
+    ]);
+    for (const game of openActivities) {
+      expect(game.config.objective).toEqual(expect.any(String));
+      expect(game.config.pieceOptions).toEqual(expect.arrayContaining(["*"]));
+      expect(game.description).not.toMatch(/right piece|correct arrangement|match the model/i);
+    }
+  });
+
+  it("lets a child start an authored open-ended catalog activity", () => {
+    const game = activeGames.find((item) => item.name === "Make a Garden")!;
+    render(<BuildingEngine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />);
+    expect(screen.getByText("Create a garden. Add plants, paths, water, or anything else you imagine.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Select Tree" }));
+    fireEvent.click(screen.getByTestId("building-slot-15"));
+    expect(screen.getByTestId("building-slot-15")).toHaveTextContent("🌲");
+    expect(screen.getByRole("button", { name: "Finish building" })).toBeInTheDocument();
+  });
+
   it("places a selected piece into a chosen board position and records the action", () => {
     const onComplete = vi.fn();
     render(<BuildingEngine game={{ ...base, config: { template: ["/\\", "[]", "/\\"], pieceOptions: ["/\\", "[]", "o"] } }} onInteraction={vi.fn()} onComplete={onComplete} />);

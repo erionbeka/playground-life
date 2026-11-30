@@ -326,21 +326,50 @@ function makeGames(): GameConfig[] {
     });
   });
 
+  const openBuildActivities: Record<string, { name: string; description: string; objective: string; pieceOptions: string[] }> = {
+    Garden: {
+      name: "Make a Garden",
+      description: "Design a garden with plants, paths, water, and places for visitors.",
+      objective: "Create a garden. Add plants, paths, water, or anything else you imagine.",
+      pieceOptions: ["Y", "T", "o", "X", "~", "*", "[]"],
+    },
+    City: {
+      name: "Design a City",
+      description: "Create a city with buildings, roads, green spaces, and places to visit.",
+      objective: "Make a city. Place buildings, roads, trees, and places people might visit.",
+      pieceOptions: ["[]", "=", "||", "+", "->", "Y", "T", "X", "*"],
+    },
+    "Ocean Scene": {
+      name: "Create an Ocean World",
+      description: "Make an underwater world with sea life, coral, rocks, and open water.",
+      objective: "Create an underwater world. Add sea life, coral, rocks, or anything you imagine.",
+      pieceOptions: ["~", "><>", "o", "T", "X", "*", "^"],
+    },
+  };
   const buildThemes = ["House", "Garden", "Spaceship", "Castle", "Farm", "City", "Ocean Scene", "Forest", "Kitchen", "Classroom", "Hospital", "Fire Station"];
   buildThemes.forEach((theme, index) => {
+    const openActivity = openBuildActivities[theme];
     games.push({
       id: gid(),
-      name: `Build a ${theme}`,
+      name: openActivity?.name || `Build a ${theme}`,
       emoji: "🏗️",
       category: "building",
       engine: "building",
-      description: `Place items to build a ${theme.toLowerCase()}`,
+      description: openActivity?.description || `Place items to build a ${theme.toLowerCase()}`,
       skills: ["creativity", "planning"],
       difficulty: index < 4 ? "easy" : index < 8 ? "medium" : "hard",
       estimatedMinutes: 6,
       supportsShared: true,
       supportsMultiplayer: true,
-      config: { scene: theme.toLowerCase(), pieces: 10 },
+      config: {
+        scene: theme.toLowerCase(),
+        pieces: 10,
+        ...(openActivity ? {
+          constructionMode: "open",
+          objective: openActivity.objective,
+          pieceOptions: openActivity.pieceOptions,
+        } : {}),
+      },
     });
   });
 

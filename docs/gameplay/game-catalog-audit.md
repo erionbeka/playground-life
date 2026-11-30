@@ -84,7 +84,7 @@ The typed registry covers all declared engine keys. The runtime previously fell 
 
 The child places pieces into a responsive spatial board; the latest slice adds undo and records placement/undo events. Completion metrics and trace now reach the shared GamePlayer boundary. The engine now supports an explicitly configured open-building mode: children can place any available piece in any open cell, undo the latest placement, and choose when to finish. That path is deliberately unscored and records the child's construction choices. The default guided mode remains model-led with authored target positions.
 
-**Remaining direction:** author suitable open-mode activities in the catalog, verify switch/dwell/AAC and caregiver co-play at runtime, and consider a richer canvas with move/remove controls beyond last-action undo. Keep the trace descriptive and do not equate a placement error with poor ability or character.
+**Catalog slice added:** Make a Garden, Design a City, and Create an Ocean World are now explicitly configured as open construction activities. Each has a distinct purpose prompt and scene-specific piece tray; children can compose without a target model and decide when to finish. Tests verify the catalog configuration and a child can place a piece in the last board cell. These are original guided-play activities informed by open-ended block play, not standardized assessments.\n\n**Remaining direction:** verify switch/dwell/AAC and caregiver co-play at runtime, and consider a richer canvas with move/remove controls beyond last-action undo. Keep the trace descriptive and do not equate a placement error with poor ability or character.
 
 ### P1 — Social Story needs deeper interconnected branches
 
