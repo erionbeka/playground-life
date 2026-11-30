@@ -165,3 +165,15 @@ The engine now presents contextual scenes and destinations that collect accepted
 - [ ] Confirm no remaining imports of the old GenericEngine file, then remove the orphan.
 
 Do not mark Batch 0 complete until the above checks have evidence. The source inventory narrows the work; it does not replace the remaining runtime and clinic review.
+
+### P1 — action-imitation activity did not implement imitation
+
+**Catalog entry:** `game-239`, “Action Words: Move & Copy”  
+**Configured engine:** `tapping`  
+**Sources:** `src/data/games.ts`, `src/components/game/engines/TappingEngine.tsx`
+
+The catalog description and therapist prompt say the child selects action words and copies actions with their body. The configured TappingEngine does not implement that loop: it spawns moving visual targets and records taps, target omissions, and decoy selections. The “move and copy” theme changes the target icon/background only; it does not provide action-word choices, an imitation response, caregiver modeling, or evidence that a real-world action was attempted. Keeping this active would overstate what the activity does and what its trace can support.
+
+**Disposition:** archived `game-239` until a dedicated action-imitation activity is designed with a real action-word / adult-model / child-choice loop, optional non-vocal participation, clear opt-out, and evidence limited to observable in-app selections plus explicitly adult-recorded observations. Do not infer movement quality or successful real-world imitation from a tap.
+
+A catalog regression test now asserts the activity remains archived and explains the engine mismatch. This is a source/config finding; it does not replace runtime review of the remaining active catalog.
