@@ -286,6 +286,28 @@ async function runDesktop(page) {
   await planSessionButton.waitFor({ state: "visible" });
   await page.screenshot({ path: path.join(outDir, "therapist-needs-review.png"), fullPage: true });
   await page.getByRole("button", { name: /Detailed Review/i }).click();
+  console.log("[visual-smoke] after Detailed Review", JSON.stringify(await page.evaluate(() => ({
+    url: location.href,
+    navs: [...document.querySelectorAll("nav")].map((nav) => ({
+      label: nav.getAttribute("aria-label"),
+      text: nav.innerText,
+      buttons: [...nav.querySelectorAll("button")].map((button) => ({
+        text: button.innerText,
+        ariaLabel: button.getAttribute("aria-label"),
+        hidden: button.getAttribute("aria-hidden"),
+        display: getComputedStyle(button).display,
+        visibility: getComputedStyle(button).visibility,
+      })),
+    })),
+    matchingPlanButtons: [...document.querySelectorAll("button")].filter((button) =>
+      /^(Plan session|Planifiko)$/.test(button.innerText.trim())
+    ).map((button) => ({
+      text: button.innerText,
+      parent: button.parentElement?.outerHTML.slice(0, 500),
+      display: getComputedStyle(button).display,
+      visibility: getComputedStyle(button).visibility,
+    })),
+  }))));
   await planSessionButton.waitFor({ state: "visible" });
   await page.screenshot({ path: path.join(outDir, "therapist-detailed-review.png"), fullPage: true });
   const reviewChecks = {
