@@ -264,10 +264,14 @@ async function runDesktop(page) {
 
   await seedNeedsReviewAttempt(page);
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: /Sessions/i }).waitFor({ state: "visible" });
-  await page.getByRole("button", { name: /Sessions/i }).click();
+  const sessionsTab = page.getByRole("button", { name: /Sessions/i });
+  await sessionsTab.waitFor({ state: "visible" });
+  await sessionsTab.click();
+  const sessionTools = page.getByRole("navigation", { name: /Session tools|Lloji i seancës/i });
+  await sessionTools.waitFor({ state: "visible" });
   await page.screenshot({ path: path.join(outDir, "therapist-needs-review.png"), fullPage: true });
   await page.getByRole("button", { name: /Detailed Review/i }).click();
+  await sessionTools.waitFor({ state: "visible" });
   await page.screenshot({ path: path.join(outDir, "therapist-detailed-review.png"), fullPage: true });
   const reviewChecks = {
     quickReview: await page.getByText(/Therapist Activity & Review/i).first().isVisible(),
@@ -276,8 +280,6 @@ async function runDesktop(page) {
     skillEvidence: await page.getByText(/Configured skill profile/i).first().isVisible(),
   };
 
-  const sessionTools = page.getByRole("navigation", { name: /Session tools|Lloji i seancës/i });
-  await sessionTools.waitFor({ state: "visible" });
   const planSessionButton = sessionTools.getByRole("button", { name: /Plan session|Planifiko/i });
   await planSessionButton.waitFor({ state: "visible" });
   await planSessionButton.click();
