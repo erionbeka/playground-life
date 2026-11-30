@@ -82,7 +82,7 @@ export default function BuildingEngine({ game, onInteraction, onComplete }: Prop
   };
 
   const handlePlace = (slotIndex: number) => {
-    if (!selectedPiece || completedRef.current || placed[slotIndex] || slotIndex >= template.length) return;
+    if (!selectedPiece || completedRef.current || placed[slotIndex] || (!openBuildMode && slotIndex >= template.length)) return;
     onInteraction();
     const nextAttempts = attempts + 1;
     setAttempts(nextAttempts);
