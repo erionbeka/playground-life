@@ -20,8 +20,7 @@ An original, child-directed digital play activity that makes a simple lever rela
 - All actions are ordinary labelled buttons; no drag-only interaction is required.
 - Touch, keyboard activation, switch scanning, and assistive-technology activation use the same native button controls.
 - The diagram has an accessible name and a live text description of which side is lower or whether the beam is level.
-- Calm mode holds the beam visually still while keeping the state description accurate.
-- CSS transitions are disabled under the operating system's reduced-motion preference.
+- The beam updates directly to the new angle rather than running a continuous swing animation; calm mode holds it level while keeping the text description accurate. This avoids requiring motion for the core feedback.
 - English and Albanian child-facing copy is provided in the component.
 - Undo and reset preserve child agency; finishing is always available, including before placing a character.
 
