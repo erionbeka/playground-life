@@ -177,8 +177,8 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
   const currentScenario = scenarios[currentIndex];
 
   const handleSelect = (index: number, choice: typeof currentScenario.choices[0]) => {
-    if (selectedChoice !== null) return;
     onInteraction();
+    const previousChoice = selectedChoice === null ? undefined : currentScenario.choices[selectedChoice]?.text;
     setSelectedChoice(index);
     const feedback = socialText(choice.feedback, lang);
     setMessage(feedback);
@@ -189,22 +189,12 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
       consequence: choice.feedback,
       choiceIndex: index,
       choiceCount: currentScenario.choices.length,
+      revisedPreviousChoice: previousChoice,
+      isRevision: previousChoice !== undefined,
       nextScenarioIndex: choice.nextScenarioIndex === undefined ? currentIndex + 1 : choice.nextScenarioIndex,
     });
     playTapSound();
     setCanContinue(true);
-  };
-
-  const reconsiderChoice = () => {
-    if (selectedChoice === null) return;
-    onInteraction();
-    recorder.event("social_story_choice_reopened", "The child chose to review the available responses again.", {
-      scenario: currentScenario.title,
-      previousChoice: currentScenario.choices[selectedChoice]?.text,
-    });
-    setSelectedChoice(null);
-    setMessage(null);
-    setCanContinue(false);
   };
 
   const continueStory = () => {
@@ -268,12 +258,9 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
       )}
 
       {selectedChoice !== null && (
-        <div className="mb-5 flex flex-wrap justify-center gap-2">
+        <div className="mb-5 flex justify-center">
           <button type="button" className="touch-target rounded-2xl bg-primary px-6 py-3 font-bold text-primary-foreground" onClick={continueStory}>
             {lang === "sq" ? "Vazhdo tregimin" : "Continue story"}
-          </button>
-          <button type="button" className="touch-target rounded-2xl border border-border bg-card px-5 py-3 font-semibold text-foreground" onClick={reconsiderChoice}>
-            {lang === "sq" ? "Shiko përgjigjet përsëri" : "Choose a different response"}
           </button>
         </div>
       )}
@@ -286,7 +273,7 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
             if (isSelected) {
               btnStyle = "border-primary bg-primary/10 text-foreground font-bold";
             } else {
-              btnStyle = "border-border bg-card opacity-50";
+              btnStyle = "border-border bg-card";
             }
           }
 
@@ -294,7 +281,6 @@ export default function SocialStoryEngine({ game, onInteraction, onComplete }: P
             <button
               key={idx}
               onClick={() => handleSelect(idx, choice)}
-              disabled={selectedChoice !== null}
               className={`w-full touch-target flex items-center gap-4 rounded-3xl border-2 p-5 text-left transition-all shadow-sm ${btnStyle}`}
             >
               <span className="text-3xl flex-shrink-0">{choice.emoji}</span>
