@@ -111,7 +111,7 @@ export default function SituationFeelingsEngine({ game, onInteraction, onComplet
       completedScenes: selections.length,
     });
     const metrics: GameCompletionMetrics = withTrace(rec, {
-      completedSuccessfully: false,
+      completedSuccessfully: !stopped,
       trials: 0,
       correctTrials: 0,
       errors: 0,
