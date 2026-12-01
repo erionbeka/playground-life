@@ -25,8 +25,6 @@ describe("multimodal direction activity evidence", () => {
     expect(speak).toHaveBeenCalledTimes(1);
 
     for (let round = 0; round < 3; round += 1) {
-      const optionGroup = screen.getByTestId("listen-options");
-      const options = Array.from(optionGroup.querySelectorAll("button"));
       const directionText = screen.getByText(/Find the/i).textContent || "";
       const answer = directionText.includes("ball") ? "ball" : directionText.includes("dog") ? "dog" : "apple";
       fireEvent.click(screen.getByTestId(`listen-option-${answer}`));
