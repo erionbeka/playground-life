@@ -48,7 +48,7 @@ const SQ_MATCH_LABELS: Record<string, string> = {
   hat: "kapelë", gloves: "doreza", socks: "çorape", dress: "fustan", shoes: "këpucë", coat: "pallto",
   cat: "mace", dog: "qen", bird: "zog", cow: "lopë", pig: "derr", tractor: "traktor",
   bus: "autobus", train: "tren", apple: "mollë", bread: "bukë", milk: "qumësht",
-  farm: "fermë", city: "qytet", wet: "i/e lagur", dry: "i/e thatë", toys: "lodra", tools: "vegla",
+  farm: "fermë", city: "qytet", wet: "i/e lagur", dry: "i/e thatë", toys: "lodra",
   sky: "qiell", land: "tokë", water: "ujë", fruits: "fruta", vegetables: "perime", sweets: "ëmbëlsira",
 };
 type PairVariant = "open" | "flip" | "shadow";
