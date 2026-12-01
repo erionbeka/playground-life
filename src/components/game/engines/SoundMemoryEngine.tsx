@@ -105,6 +105,7 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
     const timers: number[] = [];
     const schedule = (callback: () => void, delay: number) => timers.push(window.setTimeout(callback, delay));
     const playStep = () => {
+      if (completedRef.current) return;
       if (index >= sequence.length) {
         setLitBell(null);
         setPhase("repeat");
