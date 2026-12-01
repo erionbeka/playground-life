@@ -263,11 +263,12 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
     }
     case "memory": {
       await advance(2500);
+      fireEvent.click(screen.getByRole("button", { name: /hide pictures now/i }));
       let safety = 0;
-      while (!onComplete.mock.calls.length && safety < 6) {
-        const available = screen.getAllByRole("button").filter((button) => !(button as HTMLButtonElement).disabled);
-        if (!available.length) break;
-        fireEvent.click(available[0]);
+      while (!onComplete.mock.calls.length && safety < 8) {
+        const choices = screen.queryAllByRole("button", { name: /^choose /i }).filter((button) => !(button as HTMLButtonElement).disabled);
+        if (!choices.length) break;
+        fireEvent.click(choices[0]);
         safety += 1;
       }
       break;
@@ -524,16 +525,18 @@ describe("game engine smoke coverage", () => {
     renderGame(game, onComplete);
 
     await advance(2000);
-    fireEvent.click(screen.getByRole("button", { name: "bell 2" }));
-    fireEvent.click(screen.getByRole("button", { name: "bell 2" }));
-    fireEvent.click(screen.getByRole("button", { name: "bell 2" }));
-
-    expect(onComplete).not.toHaveBeenCalled();
-    expect(screen.getByText(/Listen…/)).toBeInTheDocument();
-
-    await advance(2000);
     expect(screen.getByText(/Your turn/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Bell 2" }));
+    expect(screen.getByRole("status")).toHaveTextContent(/different tune/i);
     expect(onComplete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Play melody again" }));
+    expect(screen.getByText(/Listen to the tune/i)).toBeInTheDocument();
+    await advance(2000);
+    expect(screen.getByText(/Your turn/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Stop for now" }));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({ trials: 0, accuracy: 0, errors: 0, completedSuccessfully: false }));
   });
 
   it("keeps memory choices stable, allows a retry, and records the actual attempts", async () => {
@@ -555,15 +558,15 @@ describe("game engine smoke coverage", () => {
     renderGame(game, onComplete);
     await advance(2000);
 
-    const firstOptions = screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
-    const wrong = screen.getAllByRole("button").find((button) => button.getAttribute("aria-label") !== "Choose rabbit");
+    const firstOptions = screen.getAllByRole("button", { name: /^choose /i }).map((button) => button.getAttribute("aria-label"));
+    const wrong = screen.getAllByRole("button", { name: /^choose /i }).find((button) => button.getAttribute("aria-label") !== "Choose rabbit");
     expect(wrong).toBeDefined();
     fireEvent.click(wrong!);
 
     expect(onComplete).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).toHaveTextContent(/try another picture/i);
     expect(wrong).toBeDisabled();
-    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(firstOptions);
+    expect(screen.getAllByRole("button", { name: /^choose /i }).map((button) => button.getAttribute("aria-label"))).toEqual(firstOptions);
 
     fireEvent.click(screen.getByRole("button", { name: "Choose rabbit" }));
     expect(onComplete).toHaveBeenCalledTimes(1);
@@ -1301,6 +1304,7 @@ describe("regressions", () => {
       expect(screen.getByLabelText("libër")).toBeInTheDocument();
 
       await advance(1800);
+      fireEvent.click(screen.getByRole("button", { name: "Fshihi figurat" }));
       expect(screen.getByText("Cila figurë ishte në pozicionin 3?")).toBeInTheDocument();
       expect(screen.getByText("Zgjidh figurën që mban mend.")).toBeInTheDocument();
 
