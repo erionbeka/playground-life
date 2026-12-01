@@ -70,7 +70,9 @@ export default function MemoryEngine({ game, onInteraction, onComplete }: Props)
     () => (Array.isArray(game.config.cardItems) ? (game.config.cardItems as string[]) : memoryThemes[theme] || memoryThemes.default),
     [game.config.cardItems, theme]
   );
-  const itemCount = difficulty === "easy" || supportLevel === "high" ? 3 : difficulty === "medium" ? 4 : 5;
+  const adaptiveCount = difficulty === "easy" || supportLevel === "high" ? 3 : difficulty === "medium" ? 4 : 5;
+  const configuredCount = Number(game.config.items || 0);
+  const itemCount = Math.min(adaptiveCount, configuredCount > 0 ? configuredCount : adaptiveCount, items.length);
   const visibleItems = useMemo(() => items.slice(0, itemCount), [itemCount, items]);
   const answerIndex = difficulty === "hard" && supportLevel === "light" ? visibleItems.length - 1 : Math.min(2, visibleItems.length - 1);
   const answer = visibleItems[answerIndex];
