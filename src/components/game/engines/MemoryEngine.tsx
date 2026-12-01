@@ -16,7 +16,7 @@ const memoryThemes: Record<string, string[]> = {
   faces: ["😊", "😮", "😐", "😄", "🙂"],
   objects: ["🧸", "⚽", "📘", "🪁", "🎨"],
   words: ["CAT", "SUN", "TREE", "BALL", "BIRD"],
-  sounds: ["🔔", "🥁", "👏", "📯", "🎵"],
+  "music symbols": ["🔔", "🥁", "👏", "📯", "🎵"],
   positions: ["⬆️", "➡️", "⬇️", "⬅️", "⏺️"],
   stories: ["🌱", "🌧️", "🌿", "🌸", "🍎"],
   sequences: ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣"],
