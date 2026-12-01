@@ -82,7 +82,7 @@ export default function FaceBuilderEngine({ game, onInteraction, onComplete }: P
       mouthChanges: changes,
     });
     const metrics: GameCompletionMetrics = withTrace(rec, {
-      completedSuccessfully: false,
+      completedSuccessfully: !stopped,
       trials: 0,
       correctTrials: 0,
       errors: 0,
