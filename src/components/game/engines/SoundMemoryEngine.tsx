@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { GameConfig } from "@/data/games";
+import { useLanguage } from "@/context/LanguageContext";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
 import { withTrace } from "../gameCompletion";
@@ -64,6 +65,8 @@ const participationMetrics = (finished: boolean, rounds: number, notes: number, 
 });
 
 export default function SoundMemoryEngine({ game, onInteraction, onComplete }: Props) {
+  const { lang } = useLanguage();
+  const sq = lang === "sq";
   const theme = String(game.config.theme || "rainbow");
   const set = BELL_SETS[theme] || BELL_SETS.rainbow;
   const { difficulty, supportLevel } = getAdaptiveGameConfig(game);
@@ -173,13 +176,13 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
     setFeedback("");
   };
 
-  const sq = false;
+  const setLabel = sq ? (theme === "animals" ? "Këmbanat e kafshëve" : theme === "night" ? "Tinguj nate" : "Këmbanat ylber") : set.label;
   return (
     <div className="mx-auto max-w-lg">
       <div className="mb-3 rounded-2xl bg-muted/70 p-3 text-center">
-        <p className="text-xs font-black uppercase tracking-[0.2em] text-primary">{set.label}</p>
+        <p className="text-xs font-black uppercase tracking-[0.2em] text-primary">{setLabel}</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Melody {roundIndex + 1} of {sequences.length} · {sequence.length} notes
+          {sq ? `Melodia ${roundIndex + 1} nga ${sequences.length} · ${sequence.length} nota` : `Melody ${roundIndex + 1} of ${sequences.length} · ${sequence.length} notes`}
         </p>
       </div>
 
@@ -194,7 +197,7 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
                 whileTap={{ scale: 0.94 }}
                 onClick={() => handleBellTap(index)}
                 disabled={phase === "listen"}
-                aria-label={`Bell ${index + 1}`}
+                aria-label={sq ? `Këmbana ${index + 1}` : `Bell ${index + 1}`}
                 className={`touch-target h-24 rounded-3xl border border-white/60 text-2xl font-bold text-white shadow-[inset_0_-8px_16px_rgba(0,0,0,0.08)] transition-all ${bell.color} ${lit ? "brightness-150 scale-[1.03] ring-4 ring-white/80" : "opacity-85 hover:opacity-100"} disabled:cursor-default disabled:opacity-75`}
               >
                 {["♪", "♫", "♬", "♩"][index]}
@@ -204,15 +207,15 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
         </div>
 
         <p role="status" aria-live="polite" className="mt-5 min-h-10 text-center text-sm font-semibold text-muted-foreground">
-          {phase === "listen" ? "Listen to the tune…" : feedback || "Your turn — play the tune on the bells."}
+          {phase === "listen" ? (sq ? "Dëgjo melodinë…" : "Listen to the tune…") : feedback || (sq ? "Radha jote — luaje melodinë me këmbana." : "Your turn — play the tune on the bells.")}
         </p>
 
         <div className="mt-4 flex flex-wrap justify-center gap-3">
           <button type="button" onClick={replay} disabled={phase === "listen"} className="touch-target rounded-xl border border-border bg-card px-4 py-3 font-semibold disabled:opacity-50">
-            Play melody again
+            {sq ? "Dëgjo melodinë përsëri" : "Play melody again"}
           </button>
           <button type="button" onClick={() => finish(false)} className="touch-target rounded-xl border border-border bg-card px-4 py-3 font-semibold">
-            Stop for now
+            {sq ? "Ndalo për tani" : "Stop for now"}
           </button>
         </div>
       </div>
