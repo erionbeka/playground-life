@@ -644,8 +644,12 @@ function makeGames(): GameConfig[] {
       engine: theme.engine,
       description: theme.engine === "intraverbal"
         ? "Explore question words and rhyming phrases through visible word choices and optional audio playback."
-        : `Practice ${theme.name.toLowerCase()} skills`,
-      skills: theme.engine === "intraverbal" ? ["phrase-completion", "word-awareness", "choice-making"] : ["language", "communication", "vocabulary"],
+        : theme.engine === "listen"
+          ? "Explore words and follow visual directions, with optional audio playback."
+          : `Practice ${theme.name.toLowerCase()} skills`,
+      skills: theme.engine === "intraverbal"
+        ? ["phrase-completion", "word-awareness", "choice-making"]
+        : theme.engine === "listen" ? ["direction-following", "word-recognition", "choice-making"] : ["language", "communication", "vocabulary"],
       difficulty: index < 4 ? "easy" : index < 8 ? "medium" : "hard",
       estimatedMinutes: 5,
       supportsShared: true,
@@ -660,6 +664,13 @@ function makeGames(): GameConfig[] {
           autismSupports: ["visible phrase and word choices", "optional audio replay", "no forced spoken response", "no correctness or mastery score", "child-paced transitions"],
           successCriteria: ["Explores phrase options", "Chooses whether to replay the phrase", "Completes or pauses the activity at their own pace"],
           responseMode: "visual-choice",
+        } : {}),
+        ...(theme.engine === "listen" ? {
+          learningGoal: "Explore familiar words and follow directions with words and pictures visible.",
+          adultPrompt: "Give time to look at the displayed direction and choices. Audio is optional; do not interpret a correct selection as proof of auditory comprehension.",
+          autismSupports: ["visible written direction", "visible picture choices", "optional audio replay", "one-step directions at higher support", "no timed response requirement"],
+          successCriteria: ["Explores the word or direction", "Selects a visible symbol for a step", "Requests audio replay or partner support when useful"],
+          responseMode: "multimodal-visual-choice",
         } : {}),
       },
     });
