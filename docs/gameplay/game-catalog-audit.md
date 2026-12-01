@@ -111,12 +111,16 @@ The engine now presents contextual scenes and destinations that collect accepted
 
 **Latest slice:** the first catalog sorting activity is now an open-ended playroom collection: every item can go to any destination, the child can undo the last placement, select and move any earlier placement to another collection (including after reaching the review screen), review the finished collections, and finish with items left unplaced. Move selections are recorded as participation events, not scored trials. Placed-item controls expose a stable, localized accessible name and selected state; a regression test exercises selecting and moving an item through the destination controls. Its trace is participation-only with zero scored trials. The other category-led sorting activities retain their guided correctness mechanic. **Remaining direction:** verify AAC/switch/dwell/caregiver access in runtime.
 
-### Keep / protect — Matching and Choice Request
+### Matching and Recognition — focused source improvements
 
-**Sources:** `MatchingEngine.tsx`, `ChoiceRequestEngine.tsx`
+**Sources:** `MatchingEngine.tsx`, `RecognitionEngine.tsx`, `games.ts`
 
-- Matching already has multiple variants, authored content, adaptive configuration, a recorder, and metrics. Audit each variant and its content before rewriting.
-- Choice Request already has everyday scenarios, adaptive configuration, request ladders, multiple communication strategies/modalities, a recorder, and localization handling. Preserve modality equivalence, access to “stop” and “break”, and child agency. Improve scenario realism rather than replacing its communication model.
+- Matching category and pair variants now use the app language for their child-facing category/item names, card accessible names, and progress labels where catalog labels have known Albanian equivalents. Category controls and item names have a rendered Albanian regression test. Unknown therapist-authored labels remain unchanged rather than being mistranslated; catalog content still needs a complete EN/SQ audit.
+- Recognition prompts, feedback, support-cue explanation, audio-control accessible name, and supported text-item accessible names now follow the app language. The Albanian spoken prompt uses the translated target.
+- Recognition evidence now records visual discrimination only; it no longer claims listener responding merely because the child selected a picture after a visual/text prompt.
+- The former “Learn Emotions” catalog item is now “Face Picture Search”. It asks the child to find face pictures and does not label or assess the emotions of the person represented.
+- The engine-level tests cover Albanian category labels, recognition prompt, accessible audio control, and spoken prompt. Pair-variant playthroughs, every catalog theme, AAC/switch/dwell runtime access, and end-to-end saved trace review remain open.
+- Choice Request remains unchanged: preserve modality equivalence, access to “stop” and “break”, and child agency. Improve scenario realism rather than replacing its communication model.
 
 ### P1/P2 — other engine families requiring focused review
 
