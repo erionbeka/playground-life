@@ -29,6 +29,12 @@ const SQ_ITEMS: Record<string, string> = {
   Red: "E kuqe", Orange: "Portokalli", Yellow: "E verdhë", Green: "E gjelbër", Blue: "E kaltër",
   Book: "Libër", Triangle: "Trekëndësh", Square: "Katror", Circle: "Rreth", Diamond: "Romb",
   Tree: "Pemë", Car: "Makinë", Fish: "Peshk", Leaf: "Gjethe", Purple: "Vjollcë",
+  "🐶": "Qen", "🐱": "Mace", "🐸": "Bretkosë", "🐰": "Lepur", "🍎": "Mollë", "🚗": "Makinë",
+  "🍓": "Luleshtrydhe", "🌹": "Trëndafil", "🫐": "Boronicë", "🐟": "Peshk", "🍋": "Limon",
+  "⚽": "Top", "🟡": "Rreth i verdhë", "🍪": "Biskotë", "📘": "Libër", "🧱": "Tullë", "🔺": "Trekëndësh",
+  "🟦": "Katror blu", "⬜": "Katror i bardhë", "📦": "Kuti", "🍊": "Portokall", "🌙": "Hënë",
+  "😊": "Fytyrë 1", "😮": "Fytyrë 2", "😢": "Fytyrë 3", "😡": "Fytyrë 4",
+  "🔴": "Rreth i kuq", "🔵": "Rreth i kaltër", "🟢": "Rreth i gjelbër", "🌼": "Lule",
 };
 const themeTargets: Record<string, { target: string; items: string[]; correctItems: string[] }> = {
   "red things": { target: "Pick the red things", items: ["🍎", "🚗", "🍓", "🔵", "🌹", "🟢"], correctItems: ["🍎", "🚗", "🍓", "🌹"] },
