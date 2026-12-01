@@ -101,15 +101,6 @@ export default function MemoryEngine({ game, onInteraction, onComplete }: Props)
     const positionIndex = choices.indexOf(item);
     const isCorrect = item === answer;
     rec.event("replay_memory_choice", "Memory choice selected", { item, positionIndex, correct: isCorrect });
-    rec.trial({
-      stimulus: `memory-position:${answerIndex + 1}`,
-      correct: isCorrect,
-      positionIndex,
-      choiceCount: choices.length,
-      prompted: false,
-      options: choices,
-    });
-
     if (!isCorrect) {
       setErrors((value) => value + 1);
       setWrongPicks((current) => [...current, item]);
