@@ -267,3 +267,13 @@ The archived `game-239` now uses a dedicated `action-imitation` engine rather th
 The trace marks caregiver model confirmation as a caregiver event and child responses as child events. “I tried it” is only a child-selected response; the app does not observe movement. Completion remains unscored and explicitly disclaims imitation accuracy, motor ability, coordination, physical movement, and real-world transfer. English and Albanian copy, calm/reduced-motion behavior, native accessible controls, and a manual therapist checklist are included in `docs/gameplay/action-imitation-design.md`.
 
 **Verification status:** component tests and CI are pending. The checklist is authored but has not been executed with a therapist or child.
+
+### P1 — Intraverbal phrase choices must not be reported as spoken language
+
+**Source:** `IntraverbalEngine.tsx`, `games.ts`
+
+The former engine automatically spoke every prompt, accepted only visual word choices, and recorded those choices as correct/incorrect intraverbal trials. That evidence could not establish whether a child spoke, used AAC, pointed, or selected a visible option. Replaying the prompt was also incorrectly labelled as a model prompt.
+
+**Current slice:** the activity is presented as phrase exploration. Audio playback is child-requested rather than automatic. Visible selections are recorded as child events, not scored trials; completion carries zero trials and no mastery threshold. Catalog guidance explicitly avoids requiring speech and states that the app does not verify spoken or spontaneous language.
+
+**Remaining:** validate authored prompt quality and Albanian content, confirm how AAC activations are represented in the actual GamePlayer runtime, and conduct therapist/caregiver playthroughs. If a caregiver needs to document hearing a spoken response, that should be a separate, explicitly attributed caregiver observation—not inferred from a child selection.
