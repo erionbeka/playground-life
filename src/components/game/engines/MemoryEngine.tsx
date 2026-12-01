@@ -91,15 +91,9 @@ export default function MemoryEngine({ game, onInteraction, onComplete }: Props)
   };
 
   useEffect(() => {
-    rec.event("replay_memory_board_initialized", "Memory board captured", { items: visibleItems, choices, answerIndex });
+    rec.event("replay_memory_board_initialized", "Memory picture board shown", { items: visibleItems, choices, answerIndex, previewCount });
     rec.mark();
-    const timer = window.setTimeout(() => {
-      rec.mark();
-      rec.event("replay_memory_phase", "Memory quiz began", { phase: "quiz", previewCount });
-      setPhase("quiz");
-    }, supportLevel === "high" ? 2400 : supportLevel === "light" ? 1400 : 1800);
-    return () => window.clearTimeout(timer);
-  }, [rec, supportLevel, visibleItems, choices, answerIndex, previewCount]);
+  }, [rec, visibleItems, choices, answerIndex, previewCount]);
 
   const handleSelect = (item: string) => {
     if (finishedRef.current || phase !== "quiz" || wrongPicks.includes(item)) return;
