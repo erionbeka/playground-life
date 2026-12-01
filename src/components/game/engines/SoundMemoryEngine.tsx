@@ -5,7 +5,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
 import { withTrace } from "../gameCompletion";
-import { GameCompletionMetrics } from "../gameCompletion";
+import type { GameCompletionMetrics } from "../gameCompletion";
 import { useGameAudio } from "../useGameAudio";
 
 interface Props {
@@ -130,7 +130,7 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
     rec.event(finished ? "sound_memory_finished" : "child_requested_stop", finished ? "Sound exploration finished" : "Child chose to stop sound exploration", {
       roundsExplored: roundIndex + (finished ? 1 : 0), selectedNotes, replayCount, restartCount,
     });
-    onComplete(0, undefined, withTrace(rec, participationMetrics(finished, roundIndex + (finished ? 1 : 0), selectedNotes, restartCount)));
+    onComplete(0, undefined, withTrace(rec, participationMetrics(finished, roundIndex + (finished || selectedNotes > 0 ? 1 : 0), selectedNotes, restartCount)));
   }, [onComplete, rec, replayCount, restartCount, roundIndex, selectedNotes]);
 
   const nextRound = useCallback(() => {
@@ -162,7 +162,7 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
     }
     setRestartCount((value) => value + 1);
     setInputIndex(0);
-    setFeedback("That made a different tune. Listen again, or have another go.");
+    setFeedback(sq ? "Kjo krijoi një melodi tjetër. Dëgjoje përsëri ose provo sërish." : "That made a different tune. Listen again, or have another go.");
     rec.event("sound_memory_sequence_restarted", "Child's selected pattern differed; sequence remained available to replay", {
       round: roundIndex + 1, position: inputIndex + 1,
     });
