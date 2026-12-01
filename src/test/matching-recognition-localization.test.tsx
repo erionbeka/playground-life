@@ -4,6 +4,7 @@ import { allGames } from "@/data/games";
 import { LanguageProvider } from "@/context/LanguageContext";
 import MatchingEngine from "@/components/game/engines/MatchingEngine";
 import RecognitionEngine from "@/components/game/engines/RecognitionEngine";
+import { speak } from "@/lib/speech";
 
 vi.mock("@/lib/speech", () => ({ speak: vi.fn() }));
 
@@ -51,6 +52,9 @@ describe("matching and recognition Albanian child experience", () => {
     expect(screen.getByText("Gjej figurat me fytyra")).toBeTruthy();
     expect(screen.getByText("Zgjedhja e figurave")).toBeTruthy();
     expect(screen.queryByText(/ABLLS-R|Listener Responding/i)).toBeNull();
-    expect(screen.getByRole("button", { name: "Dëgjo udhëzimin" })).toBeTruthy();
+    const audioButton = screen.getByRole("button", { name: "Dëgjo udhëzimin" });
+    expect(audioButton).toBeTruthy();
+    fireEvent.click(audioButton);
+    expect(speak).toHaveBeenCalledWith("Gjej figurat me fytyra");
   });
 });
