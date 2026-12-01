@@ -6,7 +6,7 @@ import { speak } from "@/lib/speech";
 import { shuffleItems } from "@/lib/shuffle";
 import LearningLabel from "../LearningLabel";
 import RoundProgress from "../RoundProgress";
-import { buildCompletionMetrics, GameCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
+import { buildCompletionMetrics, GameCompletionMetrics, withTrace } from "../gameCompletion";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
 
 interface Props {
@@ -98,9 +98,7 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
   const optionLimit = supportLevel === "high" ? 2 : supportLevel === "moderate" ? 3 : 4;
 
   const [roundIndex, setRoundIndex] = useState(0);
-  const [errors, setErrors] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [modelRepeated, setModelRepeated] = useState(false);
   const completedRef = useRef(false);
   const transitionLockedRef = useRef(false);
   const transitionTimerRef = useRef<number | null>(null);
@@ -124,74 +122,56 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
   useEffect(() => {
     if (!prompt || completedRef.current) return;
     rec.mark();
-    rec.event("intraverbal_prompt", prompt.prompt);
-    const spoken = prompt.prompt.replace(/___/g, "hmm");
-    speak(spoken);
+    rec.event("phrase_prompt_shown", prompt.prompt);
   }, [prompt, rec]);
 
-  const finish = (finalErrors: number) => {
+  const finish = () => {
     if (completedRef.current) return;
     completedRef.current = true;
     const metrics = buildCompletionMetrics({
-      trials: roundCount + finalErrors,
-      correctTrials: roundCount,
-      errors: finalErrors,
-      masteryThreshold: masteryForSupport(supportLevel),
-      attemptsBySkill: {
-        intraverbalResponses: roundCount + finalErrors,
-        phraseCompletions: roundCount,
-      },
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      attemptsBySkill: { phraseChoiceSelections: roundCount },
       observations: [
-        "Forced-choice phrase completion after a spoken and displayed prompt.",
-        finalErrors > 0
-          ? "Completed " + roundCount + " phrases after " + finalErrors + " incorrect selections."
-          : "Completed every phrase without an incorrect selection.",
-        "Selecting a phrase ending does not establish spontaneous or generalized conversational language.",
-        "A correct response after the phrase is repeated is recorded as model-prompted.",
+        "The child selected visible word options to explore phrase completion.",
+        "The app did not capture or verify spoken language, spontaneous language, or conversational ability.",
+        "A selected option may reflect touch, AAC activation, partner support, or another access method; the engine does not infer which method was used.",
+        "No correctness, fluency, expressive-language, or mastery score is assigned in this activity.",
       ],
     });
-    onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
+    onComplete(0, undefined, withTrace(rec, metrics));
   };
 
   const handleOption = (option: IntraverbalOption) => {
     if (!prompt || completedRef.current || transitionLockedRef.current) return;
     onInteraction();
-    const isCorrect = option.label === prompt.answer;
-    rec.trial({
-      stimulus: prompt.prompt,
-      correct: isCorrect,
-      positionIndex: options.findIndex((entry) => entry.label === option.label),
-      choiceCount: options.length,
-      prompted: modelRepeated,
-      promptLevel: modelRepeated ? "model" : "independent",
-      options: options.map((entry) => entry.label),
-    });
+    const isExpectedChoice = option.label === prompt.answer;
+    rec.event(
+      isExpectedChoice ? "child_selected_phrase_completion" : "child_explored_phrase_option",
+      option.label,
+      { prompt: prompt.prompt, expectedOption: isExpectedChoice },
+    );
 
-    if (!isCorrect) {
-      setErrors((value) => value + 1);
-      setModelRepeated(true);
-      setFeedback("Good try. Let's hear the phrase again.");
-      speak(`Good try. ${prompt.prompt.replace(/___/g, "hmm")}`);
+    if (!isExpectedChoice) {
+      setFeedback("That word is another possibility to explore.");
       return;
     }
 
     transitionLockedRef.current = true;
     setTransitionPending(true);
-    setFeedback(`Yes! ${prompt.answer}.`);
-    speak(`Yes! ${prompt.answer}.`);
-
+    setFeedback("You completed the phrase!");
     transitionTimerRef.current = window.setTimeout(() => {
       transitionTimerRef.current = null;
       setFeedback(null);
       if (roundIndex + 1 >= roundCount) {
-        finish(errors);
+        finish();
       } else {
         setRoundIndex((value) => value + 1);
-        setModelRepeated(false);
         transitionLockedRef.current = false;
         setTransitionPending(false);
       }
-    }, supportLevel === "high" ? 1400 : 1000);
+    }, supportLevel === "high" ? 1300 : 900);
   };
 
   if (!prompt) return null;
@@ -200,7 +180,7 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
     <div className="mx-auto max-w-lg" data-testid="intraverbal-engine" data-game-engine={game.engine}>
       <div className="mb-2 flex flex-col items-center gap-1 text-center">
         <LearningLabel game={game} />
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">Fill in the phrase</p>
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">Phrase explorer</p>
         <RoundProgress current={roundIndex} total={roundCount} />
       </div>
 
@@ -210,18 +190,17 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
           type="button"
           onClick={() => {
             rec.mark();
-            rec.event("instruction_replayed", prompt.prompt);
-            setModelRepeated(true);
+            rec.event("child_requested_phrase_prompt_replay", prompt.prompt);
             speak(prompt.prompt.replace(/___/g, "hmm"));
             onInteraction();
           }}
           className="mt-3 rounded-full border-2 border-primary/40 bg-primary/5 px-4 py-2 text-sm font-bold text-primary touch-target"
           data-testid="intraverbal-hear-again"
         >
-          Hear it again
+          Hear the phrase
         </button>
         <p aria-live="polite" className="mt-2 min-h-[1.25rem] text-sm font-semibold text-muted-foreground">
-          {feedback || " "}
+          {feedback || "Choose a word, or listen again."}
         </p>
       </div>
 
@@ -242,6 +221,7 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
           </motion.button>
         ))}
       </div>
+      <p className="mt-3 text-center text-xs text-muted-foreground">Choosing a word is one way to join in. This game does not check whether a word was spoken.</p>
     </div>
   );
 }
