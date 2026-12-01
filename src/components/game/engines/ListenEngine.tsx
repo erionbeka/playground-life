@@ -27,26 +27,45 @@ export interface ListenDirection {
 }
 
 const FALLBACK_DIRECTIONS: ListenDirection[] = [
-  {
-    say: "Touch the ball",
-    steps: ["ball"],
-    options: [{ label: "ball", emoji: "⚽" }, { label: "cup", emoji: "🥤" }, { label: "shoe", emoji: "👟" }],
-  },
-  {
-    say: "Touch the cup, then the apple",
-    steps: ["cup", "apple"],
-    options: [{ label: "cup", emoji: "🥤" }, { label: "apple", emoji: "🍎" }, { label: "book", emoji: "📘" }],
-  },
-  {
-    say: "Touch the dog, then the cat",
-    steps: ["dog", "cat"],
-    options: [{ label: "dog", emoji: "🐶" }, { label: "cat", emoji: "🐱" }, { label: "fish", emoji: "🐟" }],
-  },
+  { say: "Find the ball", steps: ["ball"], options: [{ label: "ball", emoji: "⚽" }, { label: "cup", emoji: "🥤" }, { label: "shoe", emoji: "👟" }] },
+  { say: "Find the cup, then the apple", steps: ["cup", "apple"], options: [{ label: "cup", emoji: "🥤" }, { label: "apple", emoji: "🍎" }, { label: "book", emoji: "📘" }] },
+  { say: "Find the dog, then the cat", steps: ["dog", "cat"], options: [{ label: "dog", emoji: "🐶" }, { label: "cat", emoji: "🐱" }, { label: "fish", emoji: "🐟" }] },
 ];
 
+const FIRST_WORD_DIRECTIONS: ListenDirection[] = [
+  { say: "Find the ball", steps: ["ball"], options: [{ label: "ball", emoji: "⚽" }, { label: "cup", emoji: "🥤" }, { label: "shoe", emoji: "👟" }] },
+  { say: "Find the dog", steps: ["dog"], options: [{ label: "dog", emoji: "🐶" }, { label: "cat", emoji: "🐱" }, { label: "fish", emoji: "🐟" }] },
+  { say: "Find the apple", steps: ["apple"], options: [{ label: "apple", emoji: "🍎" }, { label: "banana", emoji: "🍌" }, { label: "bread", emoji: "🍞" }] },
+];
+
+const ACTION_WORD_DIRECTIONS: ListenDirection[] = [
+  { say: "Find the word for jumping", steps: ["jump"], options: [{ label: "jump", emoji: "🦘" }, { label: "sleep", emoji: "😴" }, { label: "eat", emoji: "🍽️" }] },
+  { say: "Find the word for waving", steps: ["wave"], options: [{ label: "wave", emoji: "👋" }, { label: "clap", emoji: "👏" }, { label: "sit", emoji: "🪑" }] },
+  { say: "Find the word for dancing", steps: ["dance"], options: [{ label: "dance", emoji: "💃" }, { label: "read", emoji: "📖" }, { label: "drink", emoji: "🥤" }] },
+];
+
+function isValidDirection(entry: unknown): entry is ListenDirection {
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+  const candidate = entry as Partial<ListenDirection>;
+  return typeof candidate.say === "string" && candidate.say.trim().length > 0 && candidate.say.length <= 240
+    && Array.isArray(candidate.steps) && candidate.steps.length >= 1 && candidate.steps.length <= 4
+    && candidate.steps.every((step) => typeof step === "string" && step.trim().length > 0 && step.length <= 80)
+    && Array.isArray(candidate.options) && candidate.options.length >= 2 && candidate.options.length <= 8
+    && candidate.options.every((option) => Boolean(option)
+      && typeof option.label === "string" && option.label.trim().length > 0 && option.label.length <= 80
+      && typeof option.emoji === "string" && option.emoji.trim().length > 0)
+    && candidate.steps.every((step) => candidate.options!.some((option) => option.label === step));
+}
+
 function readDirections(game: GameConfig): ListenDirection[] {
-  const authored = Array.isArray(game.config.directions) ? (game.config.directions as ListenDirection[]) : [];
-  return authored.length > 0 ? authored : FALLBACK_DIRECTIONS;
+  const authored = Array.isArray(game.config.directions)
+    ? (game.config.directions as unknown[]).filter(isValidDirection)
+    : [];
+  if (authored.length > 0) return authored;
+  const theme = String(game.config.theme || "").toLowerCase();
+  if (theme === "first words") return FIRST_WORD_DIRECTIONS;
+  if (theme === "action words") return ACTION_WORD_DIRECTIONS;
+  return FALLBACK_DIRECTIONS;
 }
 
 export default function ListenEngine({ game, onInteraction, onComplete }: Props) {
@@ -65,7 +84,6 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
   const [errors, setErrors] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [lastChoice, setLastChoice] = useState<string | null>(null);
-  const [instructionReplayed, setInstructionReplayed] = useState(false);
   const completedRef = useRef(false);
   const transitionLockedRef = useRef(false);
   const transitionTimerRef = useRef<number | null>(null);
@@ -93,8 +111,7 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
   useEffect(() => {
     if (!direction || completedRef.current) return;
     rec.mark();
-    rec.event("direction_started", direction.say);
-    speak(direction.say);
+    rec.event("direction_shown", direction.say);
   }, [direction, rec]);
 
   const finish = (finalErrors: number) => {
@@ -107,16 +124,17 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
       errors: finalErrors,
       masteryThreshold: masteryForSupport(supportLevel),
       attemptsBySkill: {
-        listening: totalSteps + finalErrors,
+        multimodalDirectionChoices: totalSteps + finalErrors,
         directionSteps: totalSteps,
         directions: roundCount,
       },
       observations: [
-        "Receptive direction activity; the child selects named symbols in order.",
+        "The child selects visible symbols in response to a direction shown as text, with optional audio playback.",
+        "Because text and visual choices remain visible, this activity does not isolate auditory comprehension or listening ability.",
         finalErrors > 0
           ? "Completed " + totalSteps + " direction steps after " + finalErrors + " incorrect selections."
           : "Completed every direction step without an incorrect selection.",
-        "Responses after an explicit direction replay are recorded as model-prompted.",
+        "Instruction replays are recorded as separate events; replaying a direction is not classified as a model prompt.",
       ],
     });
     onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
@@ -138,8 +156,8 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
         correct: false,
         positionIndex: options.findIndex((entry) => entry.label === option.label),
         choiceCount: options.length,
-        prompted: instructionReplayed,
-        promptLevel: instructionReplayed ? "model" : "independent",
+        prompted: false,
+        promptLevel: "independent",
         options: options.map((entry) => entry.label),
       });
       feedbackTimerRef.current = window.setTimeout(() => {
@@ -155,8 +173,8 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
       positionIndex: options.findIndex((entry) => entry.label === option.label),
       choiceCount: options.length,
       options: options.map((entry) => entry.label),
-      prompted: instructionReplayed,
-      promptLevel: instructionReplayed ? "model" : "independent",
+      prompted: false,
+      promptLevel: "independent",
     });
     transitionLockedRef.current = true;
     setTransitionPending(true);
@@ -177,14 +195,12 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
           setRoundIndex((value) => value + 1);
           setStepIndex(0);
           setLastChoice(null);
-          setInstructionReplayed(false);
           transitionLockedRef.current = false;
           setTransitionPending(false);
         }
       } else {
         setStepIndex(nextStep);
         setLastChoice(null);
-        setInstructionReplayed(false);
         transitionLockedRef.current = false;
         setTransitionPending(false);
       }
@@ -197,7 +213,7 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
     <div className="mx-auto max-w-lg" data-testid="listen-engine" data-game-engine={game.engine}>
       <div className="mb-2 flex flex-col items-center gap-1 text-center">
         <LearningLabel game={game} />
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">Listen & choose</p>
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-primary">Follow the direction</p>
         <RoundProgress current={roundIndex} total={roundCount} />
       </div>
 
@@ -210,15 +226,14 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
           type="button"
           onClick={() => {
             rec.mark();
-            rec.event("instruction_replayed", direction.say);
-            setInstructionReplayed(true);
+            rec.event("child_requested_direction_audio", direction.say);
             speak(direction.say);
             onInteraction();
           }}
           className="mt-3 rounded-full border-2 border-primary/40 bg-primary/5 px-4 py-2 text-sm font-bold text-primary touch-target"
           data-testid="listen-hear-again"
         >
-          Hear it again
+          Hear direction
         </button>
         <p aria-live="polite" className="mt-2 min-h-[1.25rem] text-sm font-semibold text-muted-foreground">
           {feedback || (lastChoice ? `Chosen: ${lastChoice}` : " ")}
@@ -243,7 +258,10 @@ export default function ListenEngine({ game, onInteraction, onComplete }: Props)
         ))}
       </div>
       <p className="mt-3 text-center text-xs text-muted-foreground">
-        {difficulty === "easy" ? "One direction at a time. Take your time." : "Listen for the order of the steps."}
+        {difficulty === "easy" ? "One direction at a time. Take your time." : "Use the words, pictures, or optional audio to follow each step."}
+      </p>
+      <p className="mt-2 text-center text-xs text-muted-foreground">
+        Words and pictures stay visible. This activity does not test listening on its own.
       </p>
     </div>
   );
