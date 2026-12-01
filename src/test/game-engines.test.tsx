@@ -516,7 +516,7 @@ describe("game engine smoke coverage", () => {
     }));
   });
 
-  it("replays sound memory after repeated errors instead of marking an unplayed melody complete", async () => {
+  it("offers child-requested Sound Memory replay after a mismatch and allows stopping", async () => {
     const game: GameConfig = {
       id: "sound-memory-replay",
       name: "Rainbow Sound Memory",
