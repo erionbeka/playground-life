@@ -18,9 +18,9 @@ import { ENGINE_COMPONENTS } from "@/components/game/GameEngineView";
 import { scanGuardedText } from "@/lib/contentGuard";
 
 describe("game alignment registry", () => {
-  it("keeps all 242 built-in IDs aligned and archive-safe", () => {
-    expect(allGames).toHaveLength(242);
-    expect(activeGames).toHaveLength(151);
+  it("keeps all 243 built-in IDs aligned and archive-safe", () => {
+    expect(allGames).toHaveLength(243);
+    expect(activeGames).toHaveLength(152);
     expect(archivedGames()).toHaveLength(91);
     expect(archivedGameIds()).toHaveLength(91);
 
