@@ -16,8 +16,8 @@ interface Props {
 const SOCIAL_UI_SQ: Record<string, string> = {
   "Our story": "Tregimi ynë",
   "Story progress": "Përparimi i tregimit",
-  "{socialUi("What could happen next?", lang)}": "Çfarë mund të ndodhë më pas?",
-  "{socialUi("There can be more than one good way. Choose an idea, or make up your own.", lang)}": "Mund të ketë më shumë se një mënyrë të mirë. Zgjidh një ide ose krijo tënden.",
+  "What could happen next?": "Çfarë mund të ndodhë më pas?",
+  "There can be more than one good way. Choose an idea, or make up your own.": "Mund të ketë më shumë se një mënyrë të mirë. Zgjidh një ide ose krijo tënden.",
   "Explore another idea": "Eksploro një ide tjetër",
   "Continue story": "Vazhdo tregimin",
   "Finish our story": "Përfundo tregimin",
@@ -132,7 +132,7 @@ export default function SocialEngine({ game, onInteraction, onComplete }: Props)
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         className="mb-4 overflow-hidden rounded-3xl border border-border bg-card shadow-sm"
-        aria-label="Story scene"
+        aria-label={lang === "sq" ? "Skena e tregimit" : "Story scene"}
       >
         <div className="flex items-center justify-center gap-5 bg-primary/5 px-5 py-5" aria-hidden="true">
           <span className="grid h-16 w-16 place-items-center rounded-2xl bg-background text-4xl shadow-sm">🧒</span>
@@ -140,9 +140,9 @@ export default function SocialEngine({ game, onInteraction, onComplete }: Props)
           <span className="grid h-16 w-16 place-items-center rounded-2xl bg-background text-4xl shadow-sm">🧑</span>
         </div>
         <div className="p-5 text-center">
-          <p className="mb-2 text-xs font-black uppercase tracking-[0.16em] text-primary">What could happen next?</p>
+          <p className="mb-2 text-xs font-black uppercase tracking-[0.16em] text-primary">{socialUi("What could happen next?", lang)}</p>
           <h2 className="font-display text-xl font-bold leading-snug text-foreground">{scenario.situation}</h2>
-          <p className="mt-3 text-sm text-muted-foreground">There can be more than one good way. Choose an idea, or make up your own.</p>
+          <p className="mt-3 text-sm text-muted-foreground">{socialUi("There can be more than one good way. Choose an idea, or make up your own.", lang)}</p>
         </div>
       </motion.section>
 
@@ -162,7 +162,7 @@ export default function SocialEngine({ game, onInteraction, onComplete }: Props)
               onClick={() => setFeedback(null)}
               className="touch-target flex-1 rounded-2xl border border-border px-4 py-3 text-sm font-semibold text-foreground hover:bg-muted"
             >
-              Explore another idea
+              {socialUi("Explore another idea", lang)}
             </button>
             <button
               type="button"
