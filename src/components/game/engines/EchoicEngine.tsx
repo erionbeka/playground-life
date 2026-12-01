@@ -137,7 +137,13 @@ export default function EchoicEngine({ game, onInteraction, onComplete }: Props)
     setAttemptHeard(false);
   };
 
-  const requestAdultModel = () => {\n    if (!selectedModel || completedRef.current) return;\n    onInteraction();\n    recorder.event("child_requested_caregiver_model", selectedModel.say, { modelIndex: selectedIndex });\n  };\n\n  const confirmAdultModel = () => {
+  const requestAdultModel = () => {
+    if (!selectedModel || completedRef.current) return;
+    onInteraction();
+    recorder.event("child_requested_caregiver_model", selectedModel.say, { modelIndex: selectedIndex });
+  };
+
+  const confirmAdultModel = () => {
     if (!selectedModel || modelConfirmed || completedRef.current) return;
     recorder.event("caregiver_confirmed_sound_model", selectedModel.say, { modelIndex: selectedIndex });
     setModelConfirmed(true);
@@ -209,7 +215,8 @@ export default function EchoicEngine({ game, onInteraction, onComplete }: Props)
           <div className="grid gap-3 sm:grid-cols-2">
             <button type="button" onClick={() => childResponse("try")} className="touch-target rounded-2xl bg-primary px-5 py-4 text-base font-black text-primary-foreground" data-testid="echoic-tried">{copy.tried}</button>
             <button type="button" onClick={() => childResponse("listen")} className="touch-target rounded-2xl border-2 border-border bg-card px-5 py-4 text-base font-bold text-foreground" data-testid="echoic-listen-only">{copy.watch}</button>
-            <button type="button" onClick={() => childResponse("another")} className="touch-target rounded-2xl border-2 border-border bg-card px-4 py-3 text-sm font-bold text-foreground" data-testid="echoic-another">{copy.another}</button>\n            <button type="button" onClick={requestAdultModel} className="touch-target rounded-2xl border-2 border-border bg-card px-4 py-3 text-sm font-bold text-foreground" data-testid="echoic-ask-adult">{copy.askAdult}</button>
+            <button type="button" onClick={() => childResponse("another")} className="touch-target rounded-2xl border-2 border-border bg-card px-4 py-3 text-sm font-bold text-foreground" data-testid="echoic-another">{copy.another}</button>
+            <button type="button" onClick={requestAdultModel} className="touch-target rounded-2xl border-2 border-border bg-card px-4 py-3 text-sm font-bold text-foreground" data-testid="echoic-ask-adult">{copy.askAdult}</button>
           </div>
           <div className="mt-4 rounded-2xl border border-dashed border-border p-4 text-left">
             <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{lang === "sq" ? "Opsionale për të rriturin" : "Optional for a grown-up"}</p>
