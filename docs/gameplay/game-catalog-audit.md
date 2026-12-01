@@ -288,3 +288,12 @@ The previous engine automatically spoke each direction while also showing the fu
 **Current slice:** audio is now optional and child-requested. Replays are recorded as separate child events, not as model prompts. Evidence is described as multimodal direction choices, not listening. The catalog now states that written directions and pictures remain visible and does not claim to isolate auditory comprehension. First Words and Action Words receive theme-specific vocabulary sets, and authored directions are validated before use.
 
 **Remaining:** review all authored direction packs for age-appropriate vocabulary and unambiguous steps; add Albanian prompt/label coverage; test with screen readers, AAC, switch/dwell and caregiver co-play; and validate the interaction in a real therapist playthrough. A correct visual selection must not be interpreted as proof that the child heard or understood speech.
+
+
+### Social and Regulation — evidence and agency follow-up
+
+**Social:** revised choices are now recorded as revisions within the same scene, so the final selected strategy is not inflated by ideas the child explored and then changed. The child can stop the activity at any point. Completion remains participation-only and does not establish real-world social performance. The engine's interface labels now follow the app language; authored scenario packs and dynamic scenario text still need a complete Albanian content pass.
+
+**Regulation:** removed the automatic praise speech and the completion path that reported 100% success, scored every stage as correct, and populated regulation/interoception/executive-function skill metrics. Choices are now recorded as child-selected events with zero scored trials and no mastery claim. The app explicitly states that it does not observe body state, strategy use, or whether a selected strategy changed how the child felt. First/then options no longer include a sticker reward, and a child can stop at any point. Core child-facing prompts, options, and accessible names now have Albanian translations.
+
+**Remaining:** review the authored social scenario packs for realistic, non-prescriptive alternatives; complete Albanian translation of all scenario content; validate screen-reader and AAC/switch/dwell interaction; and complete supervised therapist/caregiver playthroughs. These source changes do not establish clinical effectiveness or real-world transfer.
