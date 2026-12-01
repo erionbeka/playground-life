@@ -594,7 +594,7 @@ describe("game engine smoke coverage", () => {
     };
     const onComplete = vi.fn();
     renderGame(game, onComplete);
-    await advance(2000);
+    fireEvent.click(screen.getByRole("button", { name: "Hide pictures now" }));
     fireEvent.click(screen.getByRole("button", { name: "Show pictures again" }));
     expect(screen.getByText("Remember these items")).toBeInTheDocument();
     await advance(2000);
