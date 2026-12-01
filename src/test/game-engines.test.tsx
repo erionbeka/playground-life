@@ -215,6 +215,22 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       fireEvent.click(screen.getByTestId("action-imitation-finish"));
       break;
     }
+    case "face-builder": {
+      fireEvent.click(screen.getByRole("button", { name: /finish face/i }));
+      break;
+    }
+    case "situation-feelings": {
+      let safety = 0;
+      while (!onComplete.mock.calls.length && safety < 8) {
+        const choice = screen.queryByRole("button", { name: "Happy" });
+        if (choice) fireEvent.click(choice);
+        const advance = screen.queryByRole("button", { name: /next situation|finish/i });
+        if (!advance) break;
+        fireEvent.click(advance);
+        safety += 1;
+      }
+      break;
+    }
     case "social": {
       let safety = 0;
       while (!onComplete.mock.calls.length && safety < 8) {
