@@ -621,9 +621,9 @@ describe("game engine smoke coverage", () => {
       accuracy: 0,
       observations: expect.arrayContaining([expect.stringContaining("not a measure of memory ability")]),
       trace: expect.objectContaining({
-        trials: expect.arrayContaining([
-          expect.objectContaining({ correct: false, prompted: false }),
-          expect.objectContaining({ correct: true, prompted: false }),
+        trials: [],
+        events: expect.arrayContaining([
+          expect.objectContaining({ type: "replay_memory_choice" }),
         ]),
       }),
     }));
