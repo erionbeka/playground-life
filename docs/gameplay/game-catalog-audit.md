@@ -277,3 +277,14 @@ The former engine automatically spoke every prompt, accepted only visual word ch
 **Current slice:** the activity is presented as phrase exploration. Audio playback is child-requested rather than automatic. Visible selections are recorded as child events, not scored trials; completion carries zero trials and no mastery threshold. Catalog guidance explicitly avoids requiring speech and states that the app does not verify spoken or spontaneous language.
 
 **Remaining:** validate authored prompt quality and Albanian content, confirm how AAC activations are represented in the actual GamePlayer runtime, and conduct therapist/caregiver playthroughs. If a caregiver needs to document hearing a spoken response, that should be a separate, explicitly attributed caregiver observation—not inferred from a child selection.
+
+
+### P1 — Listen activities must not claim auditory comprehension from visible-choice tasks
+
+**Source:** `ListenEngine.tsx`, `games.ts`
+
+The previous engine automatically spoke each direction while also showing the full written direction and visual choices. It recorded symbol selections as listening trials, and replaying the same instruction was incorrectly labelled as a model prompt. In addition, First Words and Action Words fell through to generic object-direction content.
+
+**Current slice:** audio is now optional and child-requested. Replays are recorded as separate child events, not as model prompts. Evidence is described as multimodal direction choices, not listening. The catalog now states that written directions and pictures remain visible and does not claim to isolate auditory comprehension. First Words and Action Words receive theme-specific vocabulary sets, and authored directions are validated before use.
+
+**Remaining:** review all authored direction packs for age-appropriate vocabulary and unambiguous steps; add Albanian prompt/label coverage; test with screen readers, AAC, switch/dwell and caregiver co-play; and validate the interaction in a real therapist playthrough. A correct visual selection must not be interpreted as proof that the child heard or understood speech.
