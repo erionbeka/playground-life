@@ -50,6 +50,9 @@ const SQ_MATCH_LABELS: Record<string, string> = {
   bus: "autobus", train: "tren", apple: "mollë", bread: "bukë", milk: "qumësht",
   farm: "fermë", city: "qytet", wet: "i/e lagur", dry: "i/e thatë", toys: "lodra",
   sky: "qiell", land: "tokë", water: "ujë", fruits: "fruta", vegetables: "perime", sweets: "ëmbëlsira",
+  "🐶": "qen", "🐱": "mace", "🐰": "lepur", "🐸": "bretkosë", "🦊": "dhelpër", "🐼": "panda", "🐨": "koalë", "🦁": "luan",
+  "🍎": "mollë", "🍌": "banane", "🍕": "picë", "🍦": "akullore", "🧁": "kek", "🍩": "donut", "🥕": "karotë", "🍇": "rrush",
+  "🚗": "makinë", "🚌": "autobus", "🚀": "raketë", "✈️": "aeroplan", "🚂": "tren", "🏍️": "motor", "🚲": "biçikletë", "⛵": "varkë",
 };
 type PairVariant = "open" | "flip" | "shadow";
 type PairGroup = [string, string];
