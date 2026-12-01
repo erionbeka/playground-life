@@ -557,6 +557,10 @@ describe("game engine smoke coverage", () => {
     const onComplete = vi.fn();
     renderGame(game, onComplete);
     await advance(2000);
+    fireEvent.click(screen.getByRole("button", { name: "Show pictures again" }));
+    expect(screen.getByText("Remember these items")).toBeInTheDocument();
+    await advance(2000);
+    fireEvent.click(screen.getByRole("button", { name: "Hide pictures now" }));
 
     const firstOptions = screen.getAllByRole("button", { name: /^choose /i }).map((button) => button.getAttribute("aria-label"));
     const wrong = screen.getAllByRole("button", { name: /^choose /i }).find((button) => button.getAttribute("aria-label") !== "Choose rabbit");
@@ -572,10 +576,12 @@ describe("game engine smoke coverage", () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(onComplete.mock.calls[0][1]).toBeUndefined();
     expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
-      trials: 2,
-      correctTrials: 1,
-      errors: 1,
-      accuracy: 50,
+      completedSuccessfully: true,
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
+      observations: expect.arrayContaining([expect.stringContaining("not a measure of memory ability")]),
       trace: expect.objectContaining({
         trials: expect.arrayContaining([
           expect.objectContaining({ correct: false, prompted: false }),
