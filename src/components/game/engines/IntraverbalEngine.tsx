@@ -128,6 +128,7 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
   const finish = () => {
     if (completedRef.current) return;
     completedRef.current = true;
+    rec.event("activity_finished", "Phrase exploration finished");
     const metrics: GameCompletionMetrics = {
       completedSuccessfully: false,
       trials: 0,
