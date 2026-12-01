@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { allGames, GameConfig } from "@/data/games";
 import RegulationEngine from "@/components/game/engines/RegulationEngine";
+import { LanguageProvider } from "@/context/LanguageContext";
 
 const regulationGames = allGames.filter((game) => game.engine === "regulation");
 
@@ -40,6 +41,20 @@ describe("regulation engine", () => {
     cleanup();
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("renders core regulation prompts and choices in Albanian", () => {
+    localStorage.setItem("playground-life-language", "sq");
+    const game = regulationGames.find((entry) => entry.config.theme === "first-then") ?? regulationGames[0];
+    render(
+      <LanguageProvider>
+        <RegulationEngine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />
+      </LanguageProvider>,
+    );
+    expect(screen.getByText("Plani im, zgjedhja ime")).toBeInTheDocument();
+    expect(screen.getByText("Së pari, zgjidh çfarë dëshiron të bësh. Çdo zgjedhje është në rregull.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Ha një mesvakt zgjedhje/i })).toBeInTheDocument();
+    localStorage.removeItem("playground-life-language");
   });
 
   it("has the six planned catalog entries and a regulation plan behind each", () => {
