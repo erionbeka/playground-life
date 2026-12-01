@@ -130,7 +130,7 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
     rec.event(finished ? "sound_memory_finished" : "child_requested_stop", finished ? "Sound exploration finished" : "Child chose to stop sound exploration", {
       roundsExplored: roundIndex + (finished ? 1 : 0), selectedNotes, replayCount, restartCount,
     });
-    onComplete(0, undefined, withTrace(rec, participationMetrics(finished, roundIndex + (finished || selectedNotes > 0 ? 1 : 0), selectedNotes, restartCount)));
+    onComplete(0, undefined, withTrace(rec, participationMetrics(finished, roundIndex + 1, selectedNotes, restartCount)));
   }, [onComplete, rec, replayCount, restartCount, roundIndex, selectedNotes]);
 
   const nextRound = useCallback(() => {
