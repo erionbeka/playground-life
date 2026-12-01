@@ -98,7 +98,6 @@ export default function MemoryEngine({ game, onInteraction, onComplete }: Props)
   const handleSelect = (item: string) => {
     if (finishedRef.current || phase !== "quiz" || wrongPicks.includes(item)) return;
     onInteraction();
-    const positionIndex = choices.indexOf(item);
     const isCorrect = item === answer;
     rec.event("replay_memory_choice", "Memory choice selected", { item, positionIndex, correct: isCorrect });
     if (!isCorrect) {
