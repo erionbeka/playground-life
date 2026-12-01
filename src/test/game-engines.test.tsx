@@ -549,6 +549,34 @@ describe("game engine smoke coverage", () => {
     expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({ trials: 0, accuracy: 0, errors: 0, completedSuccessfully: false }));
   });
 
+  it("allows a child to stop Memory during the preview without creating a score", () => {
+    const game: GameConfig = {
+      id: "memory-stop-preview",
+      name: "Object Memory",
+      emoji: "🧠",
+      category: "memory",
+      engine: "memory",
+      description: "",
+      skills: ["visual recall"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "objects" },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+    fireEvent.click(screen.getByRole("button", { name: "Stop for now" }));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      completedSuccessfully: false,
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
+    }));
+  });
+
   it("keeps memory choices stable, allows a retry, and records the actual attempts", async () => {
     const game: GameConfig = {
       id: "memory-retry",
