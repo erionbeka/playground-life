@@ -311,7 +311,7 @@ export default function RegulationEngine({ game, onInteraction, onComplete }: Pr
               key={option.label}
               type="button"
               onClick={() => handleOption(option)}
-              aria-label={`${regulationText(option.label, lang)} option`}
+              aria-label={`${regulationText(option.label, lang)} ${lang === "sq" ? "zgjedhje" : "option"}`}
               className="touch-target flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-primary bg-card p-3 text-center shadow-lg transition hover:border-secondary"
             >
               <span aria-hidden="true" className="text-4xl">{option.emoji}</span>
