@@ -44,9 +44,9 @@ const SQ_COPY: Record<string, string> = {
   "Your face is your creation.": "Kjo fytyrë është krijimi yt.",
 };
 
-function FaceSvg({ mouth }: { mouth: MouthStyle | null }) {
+function FaceSvg({ mouth, label }: { mouth: MouthStyle | null; label: string }) {
   return (
-    <svg viewBox="0 0 80 80" className="h-44 w-44 drop-shadow-md" role="img" aria-label="A face with a customizable mouth">
+    <svg viewBox="0 0 80 80" className="h-44 w-44 drop-shadow-md" role="img" aria-label={label}>
       <circle cx="40" cy="40" r="32" fill="#FDE68A" stroke="#F59E0B" strokeWidth="2.5" />
       <circle cx="29" cy="31" r="3" fill="#1F2937" />
       <circle cx="51" cy="31" r="3" fill="#1F2937" />
@@ -114,7 +114,7 @@ export default function FaceBuilderEngine({ game, onInteraction, onComplete }: P
       <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-primary">{copy("Make a face", lang)}</p>
       <div className="rounded-[2rem] border border-border bg-gradient-to-br from-rose-50/80 to-amber-50/70 p-6 shadow-sm">
         <p className="mb-4 text-sm font-semibold text-foreground">{copy("Choose any mouth shape. There is no right or wrong face.", lang)}</p>
-        <FaceSvg mouth={selected} />
+        <FaceSvg mouth={selected} label={lang === "sq" ? "Fytyrë me gojë të ndryshueshme" : "A face with a customizable mouth"} />
         <p className="mt-2 min-h-6 text-sm text-muted-foreground">
           {selected ? (lang === "sq" ? SQ_MOUTHS[selected.label] : selected.label) : copy("No mouth chosen yet", lang)}
         </p>
