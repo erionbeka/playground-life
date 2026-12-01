@@ -1,12 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { GameConfig } from "@/data/games";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
-import { emojiFor } from "@/lib/gameAssets";
 import { speak } from "@/lib/speech";
-import TokenStrip from "../TokenStrip";
 import LearningLabel from "../LearningLabel";
-import { buildCompletionMetrics, GameCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
+import { GameCompletionMetrics, withTrace } from "../gameCompletion";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
   game: GameConfig;
@@ -179,6 +178,7 @@ function planFor(game: GameConfig) {
 
 export default function RegulationEngine({ game, onInteraction, onComplete }: Props) {
   const { supportLevel } = getAdaptiveGameConfig(game);
+  const { lang } = useLanguage();
   const plan = useMemo(() => planFor(game), [game]);
   const stages = plan.stages;
 
@@ -188,42 +188,42 @@ export default function RegulationEngine({ game, onInteraction, onComplete }: Pr
   const [choices, setChoices] = useState<string[]>([]);
   const [done, setDone] = useState(false);
   const [feedback, setFeedback] = useState(stages[0]?.heading || "");
+  const completedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
 
   const stage = done ? null : stages[Math.min(stageIndex, stages.length - 1)];
   const options = stage ? stage.options.slice(0, optionLimit) : [];
 
   const finish = (safeExit: boolean) => {
-    const bodySignals = choices.filter((choice) => choice.startsWith("[body]"));
-    const strategies = choices.filter((choice) => choice.startsWith("[strategy]"));
-    onComplete(100, undefined, withTrace(rec, buildCompletionMetrics({
-      trials: stages.length,
-      correctTrials: stages.length,
+    if (completedRef.current) return;
+    completedRef.current = true;
+    rec.event(safeExit ? "child_requested_stop" : "activity_finished", safeExit ? "The child chose to stop" : "The child finished exploring the plan");
+    const metrics: GameCompletionMetrics = withTrace(rec, {
+      completedSuccessfully: false,
+      trials: 0,
+      correctTrials: 0,
       errors: 0,
-      masteryThreshold: masteryForSupport(supportLevel),
-      attemptsBySkill: {
-        regulation: stages.length,
-        interoception: bodySignals.length,
-        "executive-function": stages.filter((entry) => entry.kind === "first" || entry.kind === "then").length,
-      },
+      accuracy: 0,
       observations: [
-        `Made ${stages.length} regulation choices${safeExit ? " and then chose a safe stop" : ""}.`,
-        safeExit ? "Child practiced an in-game safe exit ('I need to stop')." : "No in-game safe-exit requested.",
-        "No strategy was ever marked wrong.",
+        `The child selected ${choices.length} option(s) in a self-directed regulation activity.`,
+        "Selections are child-reported choices only. The app did not observe the child's body state, whether a strategy was used, or whether it changed how the child felt.",
+        "No regulation, interoception, executive-function, calmness, or mastery score is assigned.",
+        safeExit ? "The child chose to stop; stopping is a valid outcome." : "The child chose to finish exploring; this does not imply a regulation goal was achieved.",
       ],
-    })));
+    });
+    onComplete(0, undefined, metrics);
   };
 
   const handleOption = (option: RegOption) => {
     if (done || !stage) return;
     onInteraction();
-    speak(`${option.label}. Good choice.`);
     const nextChoices = [...choices, `[${stage.kind}] ${option.label}`];
+    rec.event("child_selected_regulation_option", option.label, { stage: stage.kind, stageIndex });
     setChoices(nextChoices);
     const nextStage = stageIndex + 1;
     if (nextStage >= stages.length) {
       setDone(true);
-      setFeedback("Nice choices. You planned your routine all by yourself.");
+      setFeedback(lang === "sq" ? "Zgjodhe si dëshiron të vazhdosh. Mund të ndalesh kur të duash." : "You chose how you want to continue. You can stop whenever you like.");
       finish(false);
     } else {
       setStageIndex(nextStage);
@@ -234,7 +234,7 @@ export default function RegulationEngine({ game, onInteraction, onComplete }: Pr
   const handleStop = () => {
     if (done) return;
     onInteraction();
-    speak("That is okay. We can stop anytime.");
+    rec.event("child_requested_stop", "The child chose to stop before the plan was finished");
     setDone(true);
     setFeedback("Stopping is always okay.");
     finish(true);
@@ -245,12 +245,11 @@ export default function RegulationEngine({ game, onInteraction, onComplete }: Pr
       <LearningLabel game={game} />
       <div className="mb-4 rounded-2xl bg-muted/70 p-4 text-center">
         <div className="mb-3 flex items-center justify-between">
-          <span className="text-xs font-black uppercase tracking-[0.2em] text-primary">My plan, my choice</span>
-          <TokenStrip earned={stageIndex} total={stages.length} token="💛" />
+          <span className="text-xs font-black uppercase tracking-[0.2em] text-primary">{lang === "sq" ? "Plani im, zgjedhja ime" : "My plan, my choice"}</span>
         </div>
         <p className="mt-1 text-sm font-semibold text-foreground">{feedback}</p>
         <p className="mt-2 text-xs text-muted-foreground">
-          {done ? "You are all done — well planned." : `Step ${stageIndex + 1} of ${stages.length}`}
+          {done ? (lang === "sq" ? "Mund të vazhdosh kur të jesh gati." : "You can continue when you are ready.") : (lang === "sq" ? `Hapi ${stageIndex + 1} nga ${stages.length}` : `Step ${stageIndex + 1} of ${stages.length}`)}
         </p>
       </div>
 
@@ -277,10 +276,10 @@ export default function RegulationEngine({ game, onInteraction, onComplete }: Pr
         <button
           type="button"
           onClick={handleStop}
-          aria-label="I need to stop"
+          aria-label={lang === "sq" ? "Dua të ndalem" : "I need to stop"}
           className="rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-muted-foreground transition hover:border-primary hover:text-foreground"
         >
-          🛑 I need to stop
+          {lang === "sq" ? "🛑 Dua të ndalem" : "🛑 I need to stop"}
         </button>
       </div>
     </div>
