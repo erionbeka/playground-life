@@ -2,13 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { GameConfig } from "@/data/games";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
-import { speak } from "@/lib/speech";
-import TokenStrip from "../TokenStrip";
-import { ComboBadge, useWobble } from "../Juice";
-import { useGameAudio } from "../useGameAudio";
-import LearningLabel from "../LearningLabel";
-import { buildCompletionMetrics, GameCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
+import { withTrace } from "../gameCompletion";
+import { GameCompletionMetrics } from "../gameCompletion";
+import { useGameAudio } from "../useGameAudio";
 
 interface Props {
   game: GameConfig;
@@ -53,7 +50,18 @@ const BELL_SETS: Record<string, { label: string; bells: Bell[] }> = {
 
 type Phase = "listen" | "repeat";
 
-const EMPTY_SEQUENCE: number[] = [];
+const participationMetrics = (finished: boolean, rounds: number, notes: number, errors: number): GameCompletionMetrics => ({
+  completedSuccessfully: finished,
+  trials: 0,
+  correctTrials: 0,
+  errors: 0,
+  accuracy: 0,
+  observations: [
+    `Explored ${rounds} sound sequence${rounds === 1 ? "" : "s"} and selected ${notes} bell response${notes === 1 ? "" : "s"}.`,
+    `${errors} sequence restart request${errors === 1 ? "" : "s"} were recorded as interaction events, not scored errors.`,
+    "This activity records interaction with a digital tone pattern; it is not a standardized auditory or memory assessment.",
+  ],
+});
 
 export default function SoundMemoryEngine({ game, onInteraction, onComplete }: Props) {
   const theme = String(game.config.theme || "rainbow");
@@ -61,181 +69,152 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
   const { difficulty, supportLevel } = getAdaptiveGameConfig(game);
   const startLevel = String(game.config.startLevel || "") as "easy" | "medium" | "hard" | "";
   const roundCount = supportLevel === "high" ? 3 : difficulty === "easy" ? 4 : difficulty === "medium" ? 5 : 6;
-
   const sequences = useMemo(
-    () =>
-      Array.from({ length: roundCount }, (_, round) => {
-        const tierBoost = startLevel === "hard" ? 1 : startLevel === "easy" ? -1 : 0;
-        const length = Math.min(
-          Math.max(2, 2 + Math.floor(round / 1.5) + (difficulty === "hard" ? 1 : 0) + tierBoost),
-          set.bells.length
-        );
-        return Array.from({ length }, () => Math.floor(Math.random() * set.bells.length));
-      }),
-    [difficulty, roundCount, set.bells.length, startLevel]
+    () => Array.from({ length: roundCount }, (_, round) => {
+      const tierBoost = startLevel === "hard" ? 1 : startLevel === "easy" ? -1 : 0;
+      const length = Math.min(Math.max(2, 2 + Math.floor(round / 1.5) + (difficulty === "hard" ? 1 : 0) + tierBoost), set.bells.length);
+      return Array.from({ length }, () => Math.floor(Math.random() * set.bells.length));
+    }),
+    [difficulty, roundCount, set.bells.length, startLevel],
   );
 
   const [roundIndex, setRoundIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>("listen");
   const [inputIndex, setInputIndex] = useState(0);
   const [litBell, setLitBell] = useState<number | null>(null);
-  const [totalErrors, setTotalErrors] = useState(0);
   const [replayCount, setReplayCount] = useState(0);
-  const [errorsThisRound, setErrorsThisRound] = useState(0);
-  const [combo, setCombo] = useState(0);
-  const comboRef = useRef(0);
+  const [restartCount, setRestartCount] = useState(0);
+  const [selectedNotes, setSelectedNotes] = useState(0);
+  const [feedback, setFeedback] = useState("");
   const completedRef = useRef(false);
   const roundCompletedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
-  const { playTone, playHitSound, playMissSound } = useGameAudio();
-  const { controls, wobble } = useWobble();
-
-  const sequence = sequences[roundIndex] ?? EMPTY_SEQUENCE;
+  const { playTone } = useGameAudio();
+  const sequence = sequences[roundIndex] ?? [];
 
   useEffect(() => {
-    if (!sequence.length) return;
+    if (!sequence.length || completedRef.current) return;
     roundCompletedRef.current = false;
     setPhase("listen");
     setInputIndex(0);
-    setErrorsThisRound(0);
-
+    setFeedback("");
     let index = 0;
     const timers: number[] = [];
-    const schedule = (callback: () => void, delay: number) => {
-      timers.push(window.setTimeout(callback, delay));
-    };
-    const stepMs = supportLevel === "high" ? 750 : 600;
+    const schedule = (callback: () => void, delay: number) => timers.push(window.setTimeout(callback, delay));
     const playStep = () => {
       if (index >= sequence.length) {
         setLitBell(null);
         setPhase("repeat");
-        speak("Now you play it.");
-        rec.mark();
+        rec.event("sound_memory_ready", "Tone sequence finished playing", { round: roundIndex + 1, notes: sequence.length });
         return;
       }
-      setLitBell(sequence[index]);
-      playTone({ frequency: set.bells[sequence[index]].frequency, duration: 0.28, volume: 0.05, type: "triangle" });
+      const bellIndex = sequence[index];
+      setLitBell(bellIndex);
+      playTone({ frequency: set.bells[bellIndex].frequency, duration: 0.28, volume: 0.045, type: "triangle" });
       index += 1;
-      schedule(playStep, stepMs);
+      schedule(playStep, supportLevel === "high" ? 850 : 700);
     };
-    speak("Listen to " + sequence.length + " notes.");
-    rec.mark();
-    schedule(playStep, 500);
-
+    rec.event(replayCount > 0 ? "sound_memory_replayed" : "sound_memory_sequence_played", "Digital tone sequence played", {
+      round: roundIndex + 1, replay: replayCount, noteCount: sequence.length,
+    });
+    schedule(playStep, 450);
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [rec, replayCount, roundIndex, sequence, set.bells, supportLevel, playTone]);
 
-  const finishSequence = useCallback(() => {
+  const finish = useCallback((finished: boolean) => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    rec.event(finished ? "sound_memory_finished" : "child_requested_stop", finished ? "Sound exploration finished" : "Child chose to stop sound exploration", {
+      roundsExplored: roundIndex + (finished ? 1 : 0), selectedNotes, replayCount, restartCount,
+    });
+    onComplete(0, undefined, withTrace(rec, participationMetrics(finished, roundIndex + (finished ? 1 : 0), selectedNotes, restartCount)));
+  }, [onComplete, rec, replayCount, restartCount, roundIndex, selectedNotes]);
+
+  const nextRound = useCallback(() => {
     if (roundCompletedRef.current || completedRef.current) return;
     roundCompletedRef.current = true;
-    comboRef.current += 1;
-    setCombo(comboRef.current);
+    rec.event("sound_memory_round_completed", "Child completed a tone-pattern round", { round: roundIndex + 1, noteCount: sequence.length });
     if (roundIndex + 1 >= sequences.length) {
-      if (completedRef.current) return;
-      completedRef.current = true;
-      const totalNotes = sequences.reduce((sum, melody) => sum + melody.length, 0);
-      const metrics = buildCompletionMetrics({
-        trials: totalNotes + totalErrors,
-        correctTrials: totalNotes,
-        errors: totalErrors,
-        masteryThreshold: masteryForSupport(supportLevel),
-        attemptsBySkill: { "auditory-memory": totalNotes, sequencing: sequences.length },
-        observations: [
-          "Replayed " + sequences.length + " tone melodies containing " + totalNotes + " notes in total (longest " + Math.max(...sequences.map((s) => s.length)) + " notes).",
-          totalErrors > 0 ? "Made " + totalErrors + " incorrect note attempts across the melodies." : "Replayed every melody without an incorrect note attempt.",
-        ],
-      });
-      onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
-      return;
+      finish(true);
+    } else {
+      setRoundIndex((value) => value + 1);
+      setReplayCount(0);
+      setInputIndex(0);
     }
-    setRoundIndex((value) => value + 1);
-  }, [onComplete, rec, roundIndex, sequences, supportLevel, totalErrors]);
+  }, [finish, rec, roundIndex, sequence.length, sequences.length]);
 
   const handleBellTap = (bellIndex: number) => {
     if (phase !== "repeat" || roundCompletedRef.current || completedRef.current) return;
     onInteraction();
     setLitBell(bellIndex);
-    playTone({ frequency: set.bells[bellIndex].frequency, duration: 0.24, volume: 0.05, type: "triangle" });
+    playTone({ frequency: set.bells[bellIndex].frequency, duration: 0.24, volume: 0.045, type: "triangle" });
     window.setTimeout(() => setLitBell(null), 220);
-
+    setSelectedNotes((value) => value + 1);
+    rec.event("sound_memory_bell_selected", "Child selected a bell", { round: roundIndex + 1, position: inputIndex + 1, bell: bellIndex + 1 });
     if (sequence[inputIndex] === bellIndex) {
-      rec.trial({
-        stimulus: `melody:${theme}#${roundIndex}:note${inputIndex + 1}`,
-        correct: true,
-        prompted: false,
-      });
-      rec.event("note", `${inputIndex + 1}/${sequence.length}`);
       const next = inputIndex + 1;
-      if (next >= sequence.length) {
-        playHitSound(comboRef.current + 1);
-        finishSequence();
-      } else {
-        setInputIndex(next);
-      }
+      if (next >= sequence.length) nextRound();
+      else setInputIndex(next);
       return;
     }
-
-    rec.trial({
-      stimulus: `melody:${theme}#${roundIndex}:note${inputIndex + 1}`,
-      correct: false,
-      prompted: false,
-    });
-    wobble();
-    playMissSound();
-    const nextErrors = errorsThisRound + 1;
-    setErrorsThisRound(nextErrors);
-    setTotalErrors((value) => value + 1);
+    setRestartCount((value) => value + 1);
     setInputIndex(0);
-    if (nextErrors >= 3) {
-      rec.event("sequence_replayed", "The tone sequence was replayed after three incorrect attempts.");
-      speak("Listen to the melody again.");
-      setReplayCount((value) => value + 1);
-    } else {
-      speak("Listen again in your head, then try my melody with me.");
-    }
+    setFeedback("That made a different tune. Listen again, or have another go.");
+    rec.event("sound_memory_sequence_restarted", "Child's selected pattern differed; sequence remained available to replay", {
+      round: roundIndex + 1, position: inputIndex + 1,
+    });
   };
 
+  const replay = () => {
+    if (completedRef.current) return;
+    onInteraction();
+    setReplayCount((value) => value + 1);
+    setInputIndex(0);
+    setFeedback("");
+  };
+
+  const sq = false;
   return (
     <div className="mx-auto max-w-lg">
-      <LearningLabel game={game} />
       <div className="mb-3 rounded-2xl bg-muted/70 p-3 text-center">
-        <p className="text-xs font-black uppercase tracking-[0.2em] text-primary">Sound Memory · {set.label}</p>
+        <p className="text-xs font-black uppercase tracking-[0.2em] text-primary">{set.label}</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Melody {roundIndex + 1} of {sequences.length} · {sequence.length} notes
+        </p>
       </div>
 
       <div className="relative rounded-[2rem] border border-border bg-gradient-to-br from-indigo-50/80 to-white/70 p-6 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            Melody {roundIndex + 1} of {sequences.length} · {sequence.length} notes
-          </span>
-          <TokenStrip earned={roundIndex} total={sequences.length} token="🎵" />
-        </div>
-        <ComboBadge combo={combo} />
-
-        <motion.div animate={controls} className={`grid gap-4 ${phase === "listen" ? "" : ""}`}>
+        <div className="grid grid-cols-2 gap-4">
           {set.bells.map((bell, index) => {
             const lit = litBell === index;
             return (
               <motion.button
                 key={index}
+                type="button"
                 whileTap={{ scale: 0.94 }}
                 onClick={() => handleBellTap(index)}
                 disabled={phase === "listen"}
-                aria-label={`bell ${index + 1}`}
-                className={`touch-target h-20 rounded-3xl border border-white/60 shadow-[inset_0_-8px_16px_rgba(0,0,0,0.08)] transition-all ${
-                  bell.color
-                } ${lit ? "brightness-150 scale-[1.03] ring-4 ring-white/80" : "opacity-85 hover:opacity-100"} ${
-                  phase === "listen" ? "cursor-default" : ""
-                }`}
+                aria-label={`Bell ${index + 1}`}
+                className={`touch-target h-24 rounded-3xl border border-white/60 text-2xl font-bold text-white shadow-[inset_0_-8px_16px_rgba(0,0,0,0.08)] transition-all ${bell.color} ${lit ? "brightness-150 scale-[1.03] ring-4 ring-white/80" : "opacity-85 hover:opacity-100"} disabled:cursor-default disabled:opacity-75`}
               >
-                <span className="sr-only">{`bell ${index + 1}`}</span>
+                {["♪", "♫", "♬", "♩"][index]}
               </motion.button>
             );
           })}
-        </motion.div>
+        </div>
 
-        <p className="mt-5 text-center text-xs font-semibold text-muted-foreground">
-          {phase === "listen" ? "👂 Listen…" : "🎶 Your turn — tap the melody"}
+        <p role="status" aria-live="polite" className="mt-5 min-h-10 text-center text-sm font-semibold text-muted-foreground">
+          {phase === "listen" ? "Listen to the tune…" : feedback || "Your turn — play the tune on the bells."}
         </p>
+
+        <div className="mt-4 flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={replay} disabled={phase === "listen"} className="touch-target rounded-xl border border-border bg-card px-4 py-3 font-semibold disabled:opacity-50">
+            Play melody again
+          </button>
+          <button type="button" onClick={() => finish(false)} className="touch-target rounded-xl border border-border bg-card px-4 py-3 font-semibold">
+            Stop for now
+          </button>
+        </div>
       </div>
     </div>
   );
