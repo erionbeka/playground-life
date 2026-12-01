@@ -93,7 +93,7 @@ export default function SoundMemoryEngine({ game, onInteraction, onComplete }: P
   const roundCompletedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const { playTone } = useGameAudio();
-  const sequence = sequences[roundIndex] ?? [];
+  const sequence = useMemo(() => sequences[roundIndex] ?? [], [sequences, roundIndex]);
 
   useEffect(() => {
     if (!sequence.length || completedRef.current) return;
