@@ -261,6 +261,16 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       }
       break;
     }
+    case "sound-memory": {
+      let safety = 0;
+      while (!onComplete.mock.calls.length && safety < 80) {
+        const bell = screen.queryByRole("button", { name: "Bell 1" });
+        if (bell && !(bell as HTMLButtonElement).disabled) fireEvent.click(bell);
+        else await advance(2500);
+        safety += 1;
+      }
+      break;
+    }
     case "memory": {
       await advance(2500);
       fireEvent.click(screen.getByRole("button", { name: /hide pictures now/i }));
