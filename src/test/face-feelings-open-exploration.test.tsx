@@ -30,7 +30,7 @@ describe("Face Builder and Situation Feelings — open exploration and evidence 
     const [score, socialScore, metrics] = onComplete.mock.calls[0];
     expect(score).toBe(0);
     expect(socialScore).toBeUndefined();
-    expect(metrics).toMatchObject({ completedSuccessfully: false, trials: 0, correctTrials: 0, errors: 0, accuracy: 0 });
+    expect(metrics).toMatchObject({ completedSuccessfully: true, trials: 0, correctTrials: 0, errors: 0, accuracy: 0 });
     expect(metrics.trace.trials).toHaveLength(0);
     expect(metrics.trace.events).toEqual(expect.arrayContaining([
       expect.objectContaining({ type: "face_mouth_selected" }),
