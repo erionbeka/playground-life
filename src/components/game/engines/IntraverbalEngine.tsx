@@ -6,7 +6,7 @@ import { speak } from "@/lib/speech";
 import { shuffleItems } from "@/lib/shuffle";
 import LearningLabel from "../LearningLabel";
 import RoundProgress from "../RoundProgress";
-import { buildCompletionMetrics, GameCompletionMetrics, withTrace } from "../gameCompletion";
+import { GameCompletionMetrics, withTrace } from "../gameCompletion";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
 
 interface Props {
@@ -128,10 +128,12 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
   const finish = () => {
     if (completedRef.current) return;
     completedRef.current = true;
-    const metrics = buildCompletionMetrics({
+    const metrics: GameCompletionMetrics = {
+      completedSuccessfully: false,
       trials: 0,
       correctTrials: 0,
       errors: 0,
+      accuracy: 0,
       attemptsBySkill: { phraseChoiceSelections: roundCount },
       observations: [
         "The child selected visible word options to explore phrase completion.",
@@ -139,7 +141,7 @@ export default function IntraverbalEngine({ game, onInteraction, onComplete }: P
         "A selected option may reflect touch, AAC activation, partner support, or another access method; the engine does not infer which method was used.",
         "No correctness, fluency, expressive-language, or mastery score is assigned in this activity.",
       ],
-    });
+    };
     onComplete(0, undefined, withTrace(rec, metrics));
   };
 
