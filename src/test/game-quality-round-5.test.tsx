@@ -48,7 +48,7 @@ afterEach(() => {
 });
 
 describe("Listen & choose evidence", () => {
-  it("counts incorrect choices and successful retries as separate attempts without calling a retry an adult prompt", async () => {
+  it("counts multimodal direction selections without inferring auditory comprehension", async () => {
     const game = makeGame("listen", {
       rounds: 1,
       directions: [{
@@ -97,8 +97,8 @@ describe("Listen & choose evidence", () => {
   });
 });
 
-describe("Intraverbal evidence", () => {
-  it("counts retries accurately and locks a completed phrase against duplicate taps", async () => {
+describe("Intraverbal phrase exploration evidence", () => {
+  it("records phrase selections without language-scoring trials and locks duplicate taps", async () => {
     const game = makeGame("intraverbal", {
       rounds: 1,
       prompts: [{
@@ -134,8 +134,8 @@ describe("Intraverbal evidence", () => {
     }));
     expect(metrics.trace.trials).toHaveLength(0);
     expect(metrics.trace.events).toEqual(expect.arrayContaining([
-      expect.objectContaining({ type: "child_explored_phrase_option", value: "cup" }),
-      expect.objectContaining({ type: "child_selected_phrase_completion", value: "tree" }),
+      expect.objectContaining({ type: "child_explored_phrase_option", detail: "cup" }),
+      expect.objectContaining({ type: "child_selected_phrase_completion", detail: "tree" }),
       expect.objectContaining({ type: "activity_finished" }),
     ]));
     expect(metrics.observations).toEqual(expect.arrayContaining([
