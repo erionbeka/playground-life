@@ -98,6 +98,37 @@ describe("regulation engine", () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
+  it("records regulation choices as unscored participation, not mastery", async () => {
+    const game = regulationGames.find((entry) => entry.config.theme === "calm-strategy") ?? regulationGames[0];
+    const onComplete = vi.fn();
+    renderRegulationGame(game, onComplete);
+
+    let safety = 0;
+    while (!onComplete.mock.calls.length && safety < 8) {
+      const options = screen.getAllByRole("button").filter((button) => !/stop/i.test(button.textContent || ""));
+      fireEvent.click(options[0]);
+      safety += 1;
+    }
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(0);
+    const metrics = onComplete.mock.calls[0][2];
+    expect(metrics).toMatchObject({
+      completedSuccessfully: false,
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
+    });
+    expect(metrics.trace.trials).toHaveLength(0);
+    expect(metrics.trace.events).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "child_selected_regulation_option" }),
+      expect.objectContaining({ type: "activity_finished" }),
+    ]));
+    expect(metrics.observations.join(" ")).toMatch(/did not observe the child's body state/i);
+    expect(metrics.observations.join(" ")).toMatch(/no regulation.*mastery score/i);
+  });
+
   it("never times out on its own and keeps options available", async () => {
     const game = regulationGames[0];
     const onComplete = vi.fn();
