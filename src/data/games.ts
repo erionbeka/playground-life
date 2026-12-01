@@ -585,7 +585,7 @@ function makeGames(): GameConfig[] {
     });
   });
 
-  const memoryThemes = ["Faces", "Objects", "Words", "Sounds", "Positions", "Stories", "Sequences", "Colors", "Shapes", "Animals"];
+  const memoryThemes = ["Faces", "Objects", "Words", "Music Symbols", "Positions", "Stories", "Sequences", "Colors", "Shapes", "Animals"];
   memoryThemes.forEach((theme, index) => {
     games.push({
       id: gid(),
