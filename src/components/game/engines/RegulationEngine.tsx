@@ -167,6 +167,7 @@ const REGULATION_PLANS: Record<string, { stages: RegulationStage[] }> = {
 const REGULATION_COPY_SQ: Record<string, string> = {
   "First, choose what you want to do. Any choice works.": "Së pari, zgjidh çfarë dëshiron të bësh. Çdo zgjedhje është në rregull.",
   "Then, choose what you would like to do next. Any choice is okay.": "Pastaj zgjidh çfarë dëshiron të bësh. Çdo zgjedhje është në rregull.",
+  "Then choose what you would like to do next. Any choice is okay.": "Pastaj zgjidh çfarë dëshiron të bësh. Çdo zgjedhje është në rregull.",
   "First, choose what you will do to get ready. Any choice works.": "Së pari, zgjidh çfarë do të bësh për t'u përgatitur. Çdo zgjedhje është në rregull.",
   "How does your body feel right now? Any answer is right for you.": "Si ndihet trupi yt tani? Çdo përgjigje është në rregull.",
   "How does your body feel? Any answer is right for you.": "Si ndihet trupi yt? Çdo përgjigje është në rregull.",
@@ -267,7 +268,7 @@ export default function RegulationEngine({ game, onInteraction, onComplete }: Pr
   };
 
   const handleOption = (option: RegOption) => {
-    if (done || !stage) return;
+    if (done || completedRef.current || !stage) return;
     onInteraction();
     const nextChoices = [...choices, `[${stage.kind}] ${option.label}`];
     rec.event("child_selected_regulation_option", option.label, { stage: stage.kind, stageIndex });
@@ -284,7 +285,7 @@ export default function RegulationEngine({ game, onInteraction, onComplete }: Pr
   };
 
   const handleStop = () => {
-    if (done) return;
+    if (done || completedRef.current) return;
     onInteraction();
     setDone(true);
     setFeedback(lang === "sq" ? "Është gjithmonë në rregull të ndalesh." : "Stopping is always okay.");
