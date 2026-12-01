@@ -50,5 +50,7 @@ describe("social engine clinical integrity", () => {
     });
     expect(metrics.attemptsBySkill).toBeUndefined();
     expect(metrics.observations.join(" ")).toMatch(/not scored for correctness/i);
+    expect(metrics.trace.events.some((event: { type: string }) => event.type === "social_choice_revised")).toBe(true);
+    expect(metrics.observations.join(" ")).toMatch(/my own plan/i);
   });
 });
