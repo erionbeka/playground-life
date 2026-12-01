@@ -338,13 +338,9 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       break;
     }
     case "echoic": {
-      let safety = 0;
-      while (!onComplete.mock.calls.length && safety < 40) {
-        const button = container.querySelector('[data-testid="echoic-copied"]');
-        if (button) fireEvent.click(button);
-        await advance(1800);
-        safety += 1;
-      }
+      fireEvent.click(screen.getByTestId("echoic-choice-0"));
+      fireEvent.click(screen.getByTestId("echoic-listen-only"));
+      fireEvent.click(screen.getByTestId("echoic-finish"));
       break;
     }
     case "magic-toys":
