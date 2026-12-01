@@ -307,4 +307,5 @@ export const GAME_ALIGNMENT: Record<string, GameAlignment> = {
   "game-240": {"ablls":["requests","social-interaction","cooperation"],"aac":{"matrixLevel":5,"functions":["request","choice"],"access":["touch","gesture","vocal","switch-scan","dwell"],"representation":"symbol","fieldSize":4,"competencies":["linguistic","social","operational"]}},
   "game-241": {"ablls":["requests","social-interaction","cooperation"],"aac":{"matrixLevel":5,"functions":["request","choice"],"access":["switch-scan","dwell"],"representation":"symbol","fieldSize":2,"competencies":["operational","linguistic"]}},
   "game-242": {"ablls":["labeling","social-interaction"],"aac":{"matrixLevel":5,"functions":["comment","social","joint-attention"],"access":["touch","switch-scan","dwell"],"representation":"symbol","fieldSize":4,"competencies":["social","linguistic"]}},
+  "game-243": {"ablls":["play-leisure"],"aac":{"matrixLevel":3,"functions":["choice"],"access":["touch"],"representation":"symbol","fieldSize":4,"competencies":["operational"]}},
 };
