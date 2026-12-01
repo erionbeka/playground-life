@@ -603,21 +603,48 @@ function makeGames(): GameConfig[] {
     });
   });
 
-  const emotionThemes = ["Happy Face", "Sad Face", "Angry Face", "Scared Face", "Surprised Face", "Calm Breathing", "Feeling Thermometer", "Emotion Charades", "Mood Match", "Feeling Stories", "Emotion Detective", "Calm Down Corner"];
+  const emotionThemes = ["Make a Face", "Sad Face", "Angry Face", "Scared Face", "Surprised Face", "Calm Breathing", "Feeling Thermometer", "Emotion Charades", "Mood Match", "Feeling Stories", "Emotion Detective", "Calm Down Corner"];
   emotionThemes.forEach((theme, index) => {
+    const engine: GameEngine = index === 0 ? "face-builder" : index === 9 ? "situation-feelings" : "social";
+    const isFaceCreation = engine === "face-builder";
+    const isSituationExploration = engine === "situation-feelings";
     games.push({
       id: gid(),
       name: theme,
-      emoji: "😊",
+      emoji: isFaceCreation ? "🎨" : "😊",
       category: "emotions",
-      engine: "social",
-      description: `Identify and express ${theme.toLowerCase()}`,
-      skills: ["emotional-awareness", "self-regulation"],
+      engine,
+      description: isFaceCreation
+        ? "Create a face by choosing and changing visual mouth shapes; no emotion label is assigned."
+        : isSituationExploration
+          ? "Explore different ways someone might feel in everyday situations; no answer is scored."
+          : `Explore ${theme.toLowerCase()} through flexible, supported story choices`,
+      skills: isFaceCreation
+        ? ["creative-choice", "visual-exploration"]
+        : isSituationExploration
+          ? ["perspective-exploration", "choice-making"]
+          : ["emotional-awareness", "self-regulation"],
       difficulty: index < 4 ? "easy" : index < 8 ? "medium" : "hard",
       estimatedMinutes: 5,
       supportsShared: true,
-      supportsMultiplayer: true,
-      config: { theme: theme.toLowerCase(), scenarios: 4 },
+      supportsMultiplayer: false,
+      config: isFaceCreation
+        ? {
+            theme: "open-face-creation",
+            learningGoal: "Explore visual composition by choosing and revising a face's mouth shape.",
+            adultPrompt: "Offer the mouth shapes and accept any choice, including changing or leaving the face unfinished. Do not label the face with an emotion or infer the child's internal state.",
+            autismSupports: ["unlimited choice time", "change or clear a choice", "no right or wrong face", "stop at any time"],
+            successCriteria: ["Explores, changes, or declines a visual shape at the child's own pace"],
+          }
+        : isSituationExploration
+          ? {
+              theme: "open-situation-exploration",
+              learningGoal: "Explore that different people may have different feelings in the same everyday situation.",
+              adultPrompt: "Offer every response as a possibility. Accept something else, not sure, revisions, or stopping. Never identify a correct feeling or infer the child's actual emotional state.",
+              autismSupports: ["multiple possible responses", "something else and not sure choices", "change a response", "no time limit", "stop at any time"],
+              successCriteria: ["Explores any possible response, including something else or not sure"],
+            }
+          : { theme: theme.toLowerCase(), scenarios: 4 },
     });
   });
 
