@@ -168,18 +168,10 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       break;
     }
     case "sequence": {
-      const length = Number(game.config.length || game.config.steps || 4);
-      let buttons = screen.queryAllByRole("button");
-      let safety = 0;
-      while (buttons.length === 0 && safety < 12) {
-        await advance(700);
-        buttons = screen.queryAllByRole("button");
-        safety += 1;
-      }
-      expect(buttons.length).toBeGreaterThan(0);
-      for (let index = 0; index < length; index += 1) {
-        fireEvent.click(buttons[index % buttons.length]);
-      }
+      const firstStep = screen.queryByTestId("sequence-available-item");
+      if (firstStep) fireEvent.click(firstStep);
+      const finish = screen.queryByRole("button", { name: /finish sequence/i });
+      if (finish) fireEvent.click(finish);
       break;
     }
     case "sorting": {
@@ -1525,7 +1517,7 @@ describe("regressions", () => {
     }
   });
 
-  it("localizes sequence instructions, labels, support details, and feedback in Albanian", async () => {
+  it("localizes sequence-building instructions, step labels, and controls in Albanian", () => {
     const previousLanguage = localStorage.getItem("playground-life-language");
     localStorage.setItem("playground-life-language", "sq");
     try {
@@ -1538,47 +1530,78 @@ describe("regressions", () => {
         </LanguageProvider>,
       );
 
-      expect(screen.getByText("Shiko sekuencën")).toBeInTheDocument();
-      expect(screen.getByText("Mbështetja: i mesëm · Faza: ndërtim")).toBeInTheDocument();
+      expect(screen.getByText("Krijo një sekuencë")).toBeInTheDocument();
+      expect(screen.getByText("Zgjidh hapat dhe vendosi sipas një renditjeje që ka kuptim për ty.")).toBeInTheDocument();
       expect(screen.getByText("Pranverë")).toBeInTheDocument();
       expect(screen.getByText("Verë")).toBeInTheDocument();
       expect(screen.getByText("Vjeshtë")).toBeInTheDocument();
       expect(screen.getByText("Dimër")).toBeInTheDocument();
-
-      for (let step = 0; step < 5; step += 1) await advance(700);
-      await advance(500);
-      fireEvent.click(screen.getByRole("button", { name: /Pranverë/ }));
-      expect(screen.getByTestId("sequence-feedback")).toHaveTextContent("Shumë mirë! Vazhdo të kujtosh.");
+      expect(screen.getByRole("button", { name: "Përfundo sekuencën" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Ndalu për tani" })).toBeInTheDocument();
     } finally {
       if (previousLanguage === null) localStorage.removeItem("playground-life-language");
       else localStorage.setItem("playground-life-language", previousLanguage);
     }
   });
 
-  it("records sequence errors and the child's successful repetitions", async () => {
+  it("lets a child add, reorder, remove, and finish a sequence without scoring it", () => {
     const game = allGames.find((entry) => entry.name === "Seasons Sequence");
     expect(game).toBeDefined();
     const onComplete = vi.fn();
     renderGame(game!, onComplete);
 
-    // Flush each reveal timer separately so React can schedule the next effect.
-    for (let step = 0; step < 5; step += 1) {
-      await advance(700);
-    }
-    fireEvent.click(screen.getByRole("button", { name: /Fall/ }));
-    expect(onComplete).not.toHaveBeenCalled();
-
-    for (const symbol of ["Spring", "Summer", "Fall", "Winter"]) {
-      fireEvent.click(screen.getByRole("button", { name: new RegExp(symbol) }));
-    }
+    fireEvent.click(screen.getByRole("button", { name: /Add Spring to your sequence/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Add Winter to your sequence/i }));
+    expect(screen.getAllByTestId("sequence-arranged-step")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: /Move Winter earlier/i }));
+    const arranged = screen.getAllByTestId("sequence-arranged-step").map((node) => node.getAttribute("data-sequence-symbol"));
+    expect(arranged).toEqual(["Winter", "Spring"]);
+    fireEvent.click(screen.getByRole("button", { name: /Remove Spring/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Finish sequence/i }));
 
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete.mock.calls[0][1]).toBeUndefined();
+    expect(onComplete.mock.calls[0][0]).toBe(0);
     expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
-      trials: 5,
-      correctTrials: 4,
-      errors: 1,
-      accuracy: 80,
+      completedSuccessfully: true,
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
+      observations: expect.arrayContaining([
+        expect.stringContaining("child-created arrangement"),
+        expect.stringContaining("No canonical answer"),
+      ]),
+      trace: expect.objectContaining({
+        trials: [],
+        events: expect.arrayContaining([
+          expect.objectContaining({ type: "sequence_step_added" }),
+          expect.objectContaining({ type: "sequence_step_reordered" }),
+          expect.objectContaining({ type: "sequence_step_removed" }),
+          expect.objectContaining({ type: "sequence_child_finished" }),
+        ]),
+      }),
+    }));
+  });
+
+  it("keeps stopping available before any sequence steps are chosen", () => {
+    const game = allGames.find((entry) => entry.name === "Seasons Sequence");
+    expect(game).toBeDefined();
+    const onComplete = vi.fn();
+    renderGame(game!, onComplete);
+    fireEvent.click(screen.getByRole("button", { name: /Stop for now/i }));
+
+    expect(onComplete).toHaveBeenCalledWith(0, undefined, expect.objectContaining({
+      completedSuccessfully: false,
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
+      trace: expect.objectContaining({
+        trials: [],
+        events: expect.arrayContaining([
+          expect.objectContaining({ type: "sequence_child_stopped" }),
+        ]),
+      }),
     }));
   });
 
