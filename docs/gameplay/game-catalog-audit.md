@@ -34,7 +34,7 @@ The following is a static source inventory of the 28 engine component files (inc
 | Counting | Yes | Yes | Yes | Three picnic-preparation scenes with object placement; participation trace is deliberately unscored |
 | Echoic | Yes | Yes | Yes | Reworked as optional sound exploration; child and caregiver reports are separate, unscored events; rendered EN/SQ coverage added |
 | Face Builder | Yes | Yes | No | Inspect whether facial-part matching is framed as play rather than normative appearance |
-| Flexible Thinking | Yes | Yes | No | Archived content concerns exist; inspect each active prompt/answer pairing before expanding |
+| Flexible Thinking | Yes | Yes | Yes | Changed-plan options are child-selected and unscored; authored scenario content still needs therapist review |
 | Unsupported engine state | No | No | Yes | Localized blocking state; no interaction or completion path |
 | Intraverbal | Yes | Yes | No | Audit spoken-response assumptions and alternative response paths |
 | Listen | Yes | Yes | No | Audit instruction replay, listening burden, and visual/gesture access |
@@ -213,6 +213,16 @@ Do not mass-rename or remove config fields until the complete active-catalog inv
 - [ ] Confirm no remaining imports of the old GenericEngine file, then remove the orphan.
 
 Do not mark Batch 0 complete until the above checks have evidence. The source inventory narrows the work; it does not replace the remaining runtime and clinic review.
+
+### P1 — Flexible Thinking must not score a child's coping or self-advocacy choices
+
+**Source:** `FlexibleThinkingEngine.tsx`, `games.ts`
+
+The previous engine treated any offered alternative as a correct trial, returned a 100% score, and populated flexible-thinking/self-advocacy skill metrics. It also advanced immediately after one choice, preventing the child from revising it, and truncated available alternatives according to difficulty. Those mechanics could make a child-selected coping or communication option look like a measured ability.
+
+**Current slice:** all authored alternatives remain available for the scenario. The child can select and revise an option before explicitly continuing, or stop at any time. Each selection/revision and the finalized scenario choice are recorded as participation events; completion has zero trials, errors, accuracy, score, or mastery metrics. Core instructions, options, scenario prompts, and controls follow the app's English/Albanian setting.
+
+**Verification boundary:** rendered tests cover choice revision, explicit continuation, stop, unscored evidence, and Albanian controls. Authored scenario quality, runtime AAC/switch/dwell/screen-reader use, report rendering, and supervised therapist/caregiver playthroughs remain open. These choices do not establish flexibility, coping, emotional regulation, or self-advocacy ability.
 
 ### P1 — Tapping and Tracing need child-paced, accessible interaction
 
