@@ -1309,6 +1309,28 @@ describe("regressions", () => {
     }));
   });
 
+  it("localizes What Comes Next controls in Albanian", () => {
+    localStorage.setItem("playground-life-language", "sq");
+    const game: GameConfig = {
+      id: "pattern-next-albanian",
+      name: "What Comes Next?",
+      emoji: "🔮",
+      category: "thinking",
+      engine: "pattern-next",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "colors" },
+    };
+    render(<LanguageProvider><>{(() => { const Engine = engineComponents["pattern-next"]; return <Engine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />; })()}</></LanguageProvider>);
+    expect(screen.getByText("Çfarë vjen më pas?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dëgjo modelin" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ndalu për tani" })).toBeInTheDocument();
+  });
+
   it("allows stopping What Comes Next without finalizing a pattern", () => {
     const game: GameConfig = {
       id: "pattern-next-stop",
