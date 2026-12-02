@@ -1057,7 +1057,7 @@ describe("regressions", () => {
 
     await advance(50);
 
-    expect(screen.getAllByRole("button", { name: /bubbles \\d+, choose/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /bubbles \d+, choose/i }).length).toBeGreaterThan(0);
   });
 
 
