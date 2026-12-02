@@ -47,7 +47,7 @@ The following is a static source inventory of the 28 engine component files (inc
 | Recognition | Yes | Yes | No | Audit naming/recognition claims against actual target sets and response modes |
 | Regulation | Yes | Yes | No | Protect child agency; do not reward compliance or treat calmness as a required outcome |
 | Sentence Builder | Yes | Yes | No | Audit grammar/content flexibility and acceptability of alternate sentence forms |
-| Sequence | Yes | Yes | No | Current repeat-the-sequence loop; inspect real-world sequence validity and support choices |
+| Sequence | No | Yes | Yes | Child-led step arrangement with move/remove controls and participation-only evidence; runtime input access and therapist review remain open |
 | Situation Feelings | Yes | Yes | Yes | Audit emotion examples for context and avoid inferring internal state from a picture |
 | Social | Yes | Yes | No | Unscored exploratory choices are directionally sound; story copy and consequences need depth |
 | Social Story | No | Yes | Yes | Every authored choice reveals a consequence and records the selected branch; story is still a short linear sequence, not an interconnected graph |
@@ -372,3 +372,16 @@ The previous activity authored one privileged “odd” item per set, disabled a
 **Current slice:** the activity is reframed as open-ended picture exploration. The child may choose any picture that stands out, revise the choice, request the prompt again, continue at their own pace, or stop. No picture is marked right or wrong. The engine records selections, revisions, prompt replay, continuation, and stop as participation events only, with zero scored trials, errors, accuracy, or mastery claims. Core controls are localized in English and Albanian.
 
 **Verification boundary:** rendered tests cover free selection, revision, explicit continuation, early stop, full completion, Albanian controls, and zero-score metrics. Runtime AAC/switch/dwell and screen-reader review, authored theme/content review, report rendering, and supervised therapist/caregiver playthroughs remain open. The activity does not establish reasoning, categorization, or cognitive ability.
+
+
+### P1 — Sequence should support child-created arrangements, not timed imitation or memory scoring
+
+**Source:** `SequenceEngine.tsx`, `games.ts`
+
+The previous engine automatically revealed a sequence on timers, hid steps, and required the child to reproduce the same order. Incorrect selections reset progress and contributed to accuracy, working-memory, sequencing, and mastery metrics. That interaction could not distinguish remembering, visual copying, motor access, familiarity, or a child's own interpretation of a routine.
+
+**Current slice:** Sequence is now a child-led arrangement activity. All configured symbols remain available without a timed preview. The child can add steps, move any arranged step earlier or later, remove a step, and finish or stop at any time. The interface does not reveal a canonical answer or mark an order correct or incorrect. Catalog descriptions, category guidance, and skill labels now describe exploration and personal arrangement rather than imitation, independence, or memory performance. The engine records additions, moves, removals, and finish/stop as participation events only; completion carries zero scored trials, errors, accuracy, or mastery claims. Core controls and the existing symbol labels are available in English and Albanian.
+
+**Verification boundary:** rendered tests cover adding, reordering, removing, finishing, early stopping, distinct authored symbols, daily-living pictograms, malformed length fallback, and Albanian copy. Runtime AAC/switch/dwell and screen-reader review, visual-symbol/content appropriateness, saved trace/report rendering, and supervised therapist/caregiver playthroughs remain open. A child-created arrangement does not establish sequencing ability, memory, executive function, independence, or real-world routine performance.
+
+**Manual playthrough checklist:** see `docs/gameplay/sequence-design.md`.

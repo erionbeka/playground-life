@@ -1,16 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { GameConfig } from "@/data/games";
 import { useLanguage } from "@/context/LanguageContext";
-import { motion } from "framer-motion";
-import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import { emojiFor } from "@/lib/gameAssets";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
-import { buildCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
+import { GameCompletionMetrics, withTrace } from "../gameCompletion";
 
 interface Props {
   game: GameConfig;
   onInteraction: () => void;
-  onComplete: (score: number, socialScore?: number, metrics?: import("../gameCompletion").GameCompletionMetrics) => void;
+  onComplete: (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => void;
 }
 
 const themeSymbols: Record<string, string[]> = {
@@ -67,160 +65,128 @@ const SQ_SYMBOL_LABELS: Record<string, string> = {
   List: "Listë", Cart: "Karrocë", Pay: "Paguaj",
 };
 
-const SQ_SUPPORT: Record<string, string> = {
-  high: "i lartë", moderate: "i mesëm", low: "i ulët",
-};
-const SQ_STAGE: Record<string, string> = {
-  stabilize: "stabilizim", build: "ndërtim", generalize: "përgjithësim", stretch: "zgjerim",
-};
-
 export default function SequenceEngine({ game, onInteraction, onComplete }: Props) {
   const { lang } = useLanguage();
   const sq = lang === "sq";
-  const { supportLevel, readinessStage } = getAdaptiveGameConfig(game);
-  const requestedLengthValue = Number(game.config.length || game.config.steps || 4);
-  const requestedLength = Number.isFinite(requestedLengthValue) ? Math.floor(requestedLengthValue) : 4;
-  const theme = String(game.config.theme || "default");
+  const tr = (english: string, albanian: string) => sq ? albanian : english;
+  const requestedValue = Number(game.config.length || game.config.steps || 4);
+  const requestedLength = Number.isFinite(requestedValue) ? Math.floor(requestedValue) : 4;
+  const theme = String(game.config.theme || "default").toLowerCase();
   const base = themeSymbols[theme] || themeSymbols.default;
-  // Never repeat a theme item merely to satisfy an overlong catalog length.
-  // Some themes (for example seasons) have only four distinct concepts.
-  const length = Math.min(Math.max(1, Math.floor(requestedLength)), base.length);
-  const sequence = useMemo(() => base.slice(0, length), [base, length]);
-  const labelFor = (symbol: string) => sq ? SQ_SYMBOL_LABELS[symbol] || symbol : symbol;
-  const [phase, setPhase] = useState<"watch" | "repeat">("watch");
-  const [progress, setProgress] = useState(0);
-  const [mistakes, setMistakes] = useState(0);
-  const [correctAttempts, setCorrectAttempts] = useState(0);
-  const [flashIndex, setFlashIndex] = useState(0);
-  const [feedback, setFeedback] = useState(sq ? "Shiko me kujdes, pastaj përsërite çdo hap." : "Watch carefully, then repeat each step.");
-  const completedRef = useRef(false);
+  const symbols = useMemo(() => base.slice(0, Math.min(Math.max(1, requestedLength), base.length)), [base, requestedLength]);
+  const [arranged, setArranged] = useState<string[]>([]);
+  const [finished, setFinished] = useState(false);
+  const done = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
+  const labelFor = (symbol: string) => sq ? SQ_SYMBOL_LABELS[symbol] || symbol : symbol;
+  const available = symbols.filter((symbol) => !arranged.includes(symbol));
 
-  useEffect(() => {
-    rec.event("replay_sequence_board_initialized", "Sequence board captured", { items: sequence, choices: base });
-  }, [base, rec, sequence]);
-
-  useEffect(() => {
-    if (phase !== "watch") return;
-    if (flashIndex >= sequence.length) {
-      const timer = window.setTimeout(() => {
-        rec.mark();
-        setPhase("repeat");
-      }, 500);
-      return () => window.clearTimeout(timer);
-    }
-
-    const timer = window.setTimeout(() => {
-      setFlashIndex((value) => value + 1);
-    }, supportLevel === "high" ? 850 : 700);
-
-    return () => window.clearTimeout(timer);
-  }, [flashIndex, phase, rec, sequence.length, supportLevel]);
-
-  const handlePick = (symbol: string) => {
-    if (phase !== "repeat") return;
-    onInteraction();
-
-    const isCorrect = symbol === sequence[progress];
-    rec.trial({
-      stimulus: `sequence-position:${progress + 1}`,
-      correct: isCorrect,
-      positionIndex: base.indexOf(symbol),
-      choiceCount: base.length,
-      prompted: false,
-      options: base,
+  const finish = (stopped: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    rec.event(stopped ? "sequence_child_stopped" : "sequence_child_finished", stopped ? "Child chose to stop" : "Child chose to finish", {
+      arrangedSteps: arranged,
+      availableSteps: available,
+      totalSteps: symbols.length,
+      arrangedCount: arranged.length,
     });
-    rec.event("replay_sequence_choice", "Sequence choice recorded", {
-      position: progress,
-      symbol,
-      correct: isCorrect,
+    const metrics: GameCompletionMetrics = withTrace(rec, {
+      completedSuccessfully: !stopped,
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
+      observations: [
+        `The child arranged ${arranged.length} of ${symbols.length} available steps.`,
+        "The child could add, remove, and reorder steps before choosing when to finish.",
+        "The order is a child-created arrangement; no canonical answer, sequencing ability, memory, independence, or mastery was scored or inferred.",
+        stopped ? "The child chose to stop; stopping is a valid outcome." : "The child chose when to finish.",
+      ],
     });
-
-    if (isCorrect) {
-      const next = progress + 1;
-      setCorrectAttempts((value) => value + 1);
-      if (next >= sequence.length) {
-        if (completedRef.current) return;
-        completedRef.current = true;
-        const totalCorrect = correctAttempts + 1;
-        const trials = totalCorrect + mistakes;
-        const metrics = buildCompletionMetrics({
-          trials,
-          correctTrials: totalCorrect,
-          errors: mistakes,
-          masteryThreshold: masteryForSupport(supportLevel),
-          attemptsBySkill: { sequencing: trials, workingMemory: trials },
-          observations: [
-            sq ? `U riprodhua një sekuencë me ${sequence.length} hapa.` : `Reproduced a ${sequence.length}-step sequence.`,
-            mistakes > 0
-              ? (sq ? `U bënë ${mistakes} zgjedhje të pasakta para përfundimit.` : `Made ${mistakes} incorrect sequence choice${mistakes === 1 ? "" : "s"} before completing it.`)
-              : (sq ? "U riprodhuan të gjithë hapat pa zgjedhje të pasakta." : "Reproduced every sequence step without an incorrect choice."),
-          ],
-        });
-        onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
-        return;
-      }
-      setProgress(next);
-      setFeedback(sq ? "Shumë mirë! Vazhdo të kujtosh." : "Good remembering. Keep going.");
-      rec.mark();
-      return;
-    }
-
-    setMistakes((value) => value + 1);
-    setFeedback(sq ? "Nuk është kjo. Le ta provojmë përsëri." : "Not quite. Let's try the pattern again.");
-    rec.event("incorrect_response", `Selected ${symbol} at sequence position ${progress + 1}.`);
-    rec.mark();
-    setProgress(supportLevel === "high" ? Math.max(0, progress - 1) : 0);
+    onComplete(0, undefined, metrics);
+    setFinished(true);
   };
 
-  return (
-    <div className="max-w-lg mx-auto text-center">
-      <p className="text-sm text-muted-foreground mb-3">
-        {phase === "watch"
-          ? (sq ? "Shiko sekuencën" : "Watch the pattern")
-          : (sq ? `Hapi ${Math.min(progress + 1, sequence.length)} nga ${sequence.length}` : `Step ${Math.min(progress + 1, sequence.length)} of ${sequence.length}`)}
-      </p>
-      <p className="text-xs text-muted-foreground mb-2">
-        {sq
-          ? `Mbështetja: ${SQ_SUPPORT[supportLevel] || supportLevel} · Faza: ${SQ_STAGE[readinessStage] || readinessStage}`
-          : `Support: ${supportLevel} · Stage: ${readinessStage}`}
-      </p>
-      {phase === "repeat" && (
-        <p className="mb-4 text-sm text-muted-foreground" role="status" aria-live="polite" data-testid="sequence-feedback">
-          {feedback}
-        </p>
-      )}
+  const add = (symbol: string) => {
+    if (done.current || arranged.includes(symbol)) return;
+    onInteraction();
+    rec.event("sequence_step_added", "Child added a step to their sequence", { symbol, position: arranged.length });
+    setArranged((current) => [...current, symbol]);
+  };
+  const move = (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (done.current || target < 0 || target >= arranged.length) return;
+    onInteraction();
+    const next = [...arranged];
+    const [item] = next.splice(index, 1);
+    next.splice(target, 0, item);
+    rec.event("sequence_step_reordered", "Child moved a step in their sequence", {
+      symbol: item, fromPosition: index, toPosition: target, arrangedSteps: next,
+    });
+    setArranged(next);
+  };
+  const remove = (symbol: string) => {
+    if (done.current) return;
+    onInteraction();
+    rec.event("sequence_step_removed", "Child removed a step from their sequence", { symbol });
+    setArranged((current) => current.filter((item) => item !== symbol));
+  };
 
-      <div className="bg-muted rounded-2xl p-6 mb-4">
-        <div className="flex justify-center gap-3 flex-wrap mb-6 min-h-16">
-          {sequence.map((symbol, index) => (
-            <motion.div
-              key={`${symbol}-${index}`}
-              data-testid="sequence-symbol"
-              data-sequence-symbol={symbol}
-              animate={phase === "watch" && index === flashIndex ? { scale: 1.2, opacity: 1 } : { scale: 1, opacity: phase === "watch" && index > flashIndex ? 0.3 : 0.8 }}
-              className="flex min-w-14 flex-col items-center gap-1"
-            >
-              {phase === "watch" || index < progress || supportLevel === "high" ? (
-                <>
-                  <span className="text-4xl" aria-hidden="true">{emojiFor(symbol) || symbol}</span>
-                  <span className="text-xs font-bold text-foreground">{labelFor(symbol)}</span>
-                </>
-              ) : "•"}
-            </motion.div>
+  if (finished) {
+    return <div className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-6 text-center">
+      <p className="text-lg font-semibold">{tr("Your sequence is saved.", "Sekuenca jote u ruajt.")}</p>
+      <p className="mt-2 text-sm text-muted-foreground">{tr("You chose how to arrange the steps.", "Ti zgjodhe si t’i rendisësh hapat.")}</p>
+    </div>;
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <div className="mb-4 rounded-2xl bg-muted/70 p-4 text-center">
+        <p className="text-base font-semibold">{tr("Build a sequence", "Krijo një sekuencë")}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{tr("Choose any steps and put them in an order that makes sense to you.", "Zgjidh hapat dhe vendosi sipas një renditjeje që ka kuptim për ty.")}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{tr("You can change your mind. There is no single answer.", "Mund ta ndryshosh mendjen. Nuk ka vetëm një përgjigje.")}</p>
+      </div>
+
+      <section className="mb-5 rounded-2xl border border-border bg-card p-4" aria-label={tr("Your sequence", "Sekuenca jote")}>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h3 className="font-semibold">{tr("Your sequence", "Sekuenca jote")}</h3>
+          <span className="text-xs text-muted-foreground" data-testid="sequence-count">{arranged.length} / {symbols.length}</span>
+        </div>
+        {arranged.length === 0 ? (
+          <p className="rounded-xl bg-muted p-4 text-center text-sm text-muted-foreground">{tr("Choose a step below to begin.", "Zgjidh një hap më poshtë për të filluar.")}</p>
+        ) : (
+          <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid="sequence-arranged-list">
+            {arranged.map((symbol, index) => (
+              <li key={symbol} data-testid="sequence-arranged-step" data-sequence-symbol={symbol} className="flex items-center gap-2 rounded-xl border border-border bg-background p-3">
+                <span className="min-w-7 text-sm font-bold text-muted-foreground">{index + 1}.</span>
+                <span className="text-3xl" aria-hidden="true">{emojiFor(symbol) || symbol}</span>
+                <span className="min-w-0 flex-1 text-sm font-semibold">{labelFor(symbol)}</span>
+                <div className="flex flex-col gap-1">
+                  <button type="button" aria-label={tr(`Move ${labelFor(symbol)} earlier`, `Lëvize ${labelFor(symbol)} më herët`)} disabled={index === 0} onClick={() => move(index, -1)} className="min-h-9 min-w-9 rounded-lg border border-border disabled:opacity-40">↑</button>
+                  <button type="button" aria-label={tr(`Move ${labelFor(symbol)} later`, `Lëvize ${labelFor(symbol)} më vonë`)} disabled={index === arranged.length - 1} onClick={() => move(index, 1)} className="min-h-9 min-w-9 rounded-lg border border-border disabled:opacity-40">↓</button>
+                </div>
+                <button type="button" aria-label={tr(`Remove ${labelFor(symbol)}`, `Hiqe ${labelFor(symbol)}`)} onClick={() => remove(symbol)} className="min-h-9 min-w-9 rounded-lg border border-border">×</button>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <section className="mb-5" aria-label={tr("Available steps", "Hapat në dispozicion")}>
+        <h3 className="mb-3 text-center font-semibold">{tr("Choose a step", "Zgjidh një hap")}</h3>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {symbols.map((symbol) => (
+            <button key={symbol} type="button" data-testid="sequence-available-item" data-sequence-symbol={symbol} aria-label={tr(`Add ${labelFor(symbol)} to your sequence`, `Shto ${labelFor(symbol)} në sekuencën tënde`)} disabled={!available.includes(symbol)} onClick={() => add(symbol)} className="touch-target flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border bg-card p-3 text-center hover:border-primary disabled:opacity-40">
+              <span className="text-4xl" aria-hidden="true">{emojiFor(symbol) || symbol}</span>
+              <span className="text-sm font-semibold" data-testid="sequence-symbol" data-sequence-symbol={symbol}>{labelFor(symbol)}</span>
+            </button>
           ))}
         </div>
+      </section>
 
-        {phase === "repeat" && (
-          <div className="grid grid-cols-4 gap-3">
-            {base.map((symbol) => (
-              <button key={symbol} onClick={() => handlePick(symbol)} className="bg-card border-2 border-border rounded-xl p-3 text-3xl touch-target hover:border-primary transition-colors flex flex-col items-center gap-1">
-                <span aria-hidden="true">{emojiFor(symbol) || symbol}</span>
-                <span className="text-xs font-bold text-foreground">{labelFor(symbol)}</span>
-              </button>
-            ))}
-          </div>
-        )}
+      <div className="flex flex-wrap justify-center gap-3">
+        <button type="button" onClick={() => finish(false)} className="min-h-12 rounded-xl bg-primary px-6 font-semibold text-primary-foreground">{tr("Finish sequence", "Përfundo sekuencën")}</button>
+        <button type="button" onClick={() => finish(true)} className="min-h-12 rounded-xl border border-border bg-card px-6 font-semibold">{tr("Stop for now", "Ndalu për tani")}</button>
       </div>
     </div>
   );
