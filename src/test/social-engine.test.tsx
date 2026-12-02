@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import SocialEngine from "@/components/game/engines/SocialEngine";
+import { LanguageProvider } from "@/context/LanguageContext";
 import { allGames } from "@/data/games";
 
 const socialGame = allGames.find((game) => game.engine === "social");
@@ -9,6 +10,18 @@ if (!socialGame) throw new Error("Expected a social game in the catalog.");
 afterEach(cleanup);
 
 describe("social engine clinical integrity", () => {
+  it("localizes its interface labels in Albanian", () => {
+    localStorage.setItem("playground-life-language", "sq");
+    render(
+      <LanguageProvider>
+        <SocialEngine game={socialGame} onInteraction={vi.fn()} onComplete={vi.fn()} />
+      </LanguageProvider>,
+    );
+    expect(screen.getByText("Tregimi ynë")).toBeInTheDocument();
+    expect(screen.getByText("Çfarë mund të ndodhë më pas?")).toBeInTheDocument();
+    localStorage.removeItem("playground-life-language");
+  });
+
   it("supports child-led exploration, optional ideas, and deliberate story pacing without scoring", () => {
     const onComplete = vi.fn();
     const game = {
@@ -50,5 +63,7 @@ describe("social engine clinical integrity", () => {
     });
     expect(metrics.attemptsBySkill).toBeUndefined();
     expect(metrics.observations.join(" ")).toMatch(/not scored for correctness/i);
+    expect(metrics.trace.events.some((event: { type: string }) => event.type === "social_choice_revised")).toBe(true);
+    expect(metrics.observations.join(" ")).toMatch(/my own plan/i);
   });
 });

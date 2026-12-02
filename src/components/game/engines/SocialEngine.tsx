@@ -4,6 +4,7 @@ import { GameConfig } from "@/data/games";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import { OWN_PLAN_CHOICE, OWN_PLAN_WONDER, scenariosForTheme } from "@/lib/socialScenarios";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
+import { useLanguage } from "@/context/LanguageContext";
 import { GameCompletionMetrics, withTrace } from "../gameCompletion";
 
 interface Props {
@@ -12,8 +13,25 @@ interface Props {
   onComplete: (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => void;
 }
 
+const SOCIAL_UI_SQ: Record<string, string> = {
+  "Our story": "Tregimi ynë",
+  "Story progress": "Përparimi i tregimit",
+  "What could happen next?": "Çfarë mund të ndodhë më pas?",
+  "There can be more than one good way. Choose an idea, or make up your own.": "Mund të ketë më shumë se një mënyrë të mirë. Zgjidh një ide ose krijo tënden.",
+  "Explore another idea": "Eksploro një ide tjetër",
+  "Continue story": "Vazhdo tregimin",
+  "Finish our story": "Përfundo tregimin",
+  "Take a break": "Bëj pushim",
+  "Stop here": "Ndalu këtu",
+  "The child chose to stop": "Fëmija zgjodhi të ndalet",
+};
+function socialUi(value: string, lang: "en" | "sq"): string {
+  return lang === "sq" ? SOCIAL_UI_SQ[value] || value : value;
+}
+
 export default function SocialEngine({ game, onInteraction, onComplete }: Props) {
   const { difficulty, supportLevel } = getAdaptiveGameConfig(game);
+  const { lang } = useLanguage();
   const theme = String(game.config.theme || "connection");
   const scenarioCount = difficulty === "easy" || supportLevel === "high" ? 2 : 3;
   const { pack, scenarios } = useMemo(
@@ -41,8 +59,18 @@ export default function SocialEngine({ game, onInteraction, onComplete }: Props)
   const handleChoice = (choice: { text: string; strategy: string }) => {
     if (feedback || !scenario || completedRef.current) return;
     onInteraction();
-    recorder.event("social_choice", `${scenario.situation}|${choice.strategy}`);
-    setChosenStrategies((previous) => [...previous, choice.strategy]);
+    const previousStrategy = chosenStrategies[current];
+    recorder.event(previousStrategy ? "social_choice_revised" : "social_choice_selected", choice.strategy, {
+      scenarioIndex: current,
+      situation: scenario.situation,
+      previousStrategy,
+      choiceText: choice.text,
+    });
+    setChosenStrategies((previous) => {
+      const next = [...previous];
+      next[current] = choice.strategy;
+      return next;
+    });
     setFeedback({
       choice: choice.text,
       wonder: choice.strategy === OWN_PLAN_CHOICE.strategy ? OWN_PLAN_WONDER : scenario.wonder,
@@ -66,8 +94,8 @@ export default function SocialEngine({ game, onInteraction, onComplete }: Props)
       errors: 0,
       accuracy: 0,
       observations: [
-        `Exploratory social-learning activity: ${chosenStrategies.length} strategy choices were explored for the theme "${theme}".`,
-        `Recorded strategies: ${chosenStrategies.join(", ")}.`,
+        `Exploratory social-learning activity: ${chosenStrategies.filter(Boolean).length} final strategy choice(s) were recorded for the theme "${theme}".`,
+        `Final selected strategies by scene: ${chosenStrategies.filter(Boolean).join(", ")}.`,
         "Not scored for correctness, social compliance, or mastery. Choices made in this story do not establish real-world social performance.",
       ],
     });
@@ -80,12 +108,12 @@ export default function SocialEngine({ game, onInteraction, onComplete }: Props)
     <div className="mx-auto max-w-xl">
       <div className="mb-4">
         <div className="mb-2 flex items-center justify-between text-xs font-semibold text-muted-foreground">
-          <span>Our story</span>
-          <span>Scene {current + 1} of {scenarios.length}</span>
+          <span>{socialUi("Our story", lang)}</span>
+          <span>{lang === "sq" ? `Skena ${current + 1} nga ${scenarios.length}` : `Scene ${current + 1} of ${scenarios.length}`}</span>
         </div>
         <div
           role="progressbar"
-          aria-label="Story progress"
+          aria-label={socialUi("Story progress", lang)}
           aria-valuemin={0}
           aria-valuemax={scenarios.length}
           aria-valuenow={current + 1}
@@ -104,7 +132,7 @@ export default function SocialEngine({ game, onInteraction, onComplete }: Props)
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         className="mb-4 overflow-hidden rounded-3xl border border-border bg-card shadow-sm"
-        aria-label="Story scene"
+        aria-label={lang === "sq" ? "Skena e tregimit" : "Story scene"}
       >
         <div className="flex items-center justify-center gap-5 bg-primary/5 px-5 py-5" aria-hidden="true">
           <span className="grid h-16 w-16 place-items-center rounded-2xl bg-background text-4xl shadow-sm">🧒</span>
@@ -112,9 +140,9 @@ export default function SocialEngine({ game, onInteraction, onComplete }: Props)
           <span className="grid h-16 w-16 place-items-center rounded-2xl bg-background text-4xl shadow-sm">🧑</span>
         </div>
         <div className="p-5 text-center">
-          <p className="mb-2 text-xs font-black uppercase tracking-[0.16em] text-primary">What could happen next?</p>
+          <p className="mb-2 text-xs font-black uppercase tracking-[0.16em] text-primary">{socialUi("What could happen next?", lang)}</p>
           <h2 className="font-display text-xl font-bold leading-snug text-foreground">{scenario.situation}</h2>
-          <p className="mt-3 text-sm text-muted-foreground">There can be more than one good way. Choose an idea, or make up your own.</p>
+          <p className="mt-3 text-sm text-muted-foreground">{socialUi("There can be more than one good way. Choose an idea, or make up your own.", lang)}</p>
         </div>
       </motion.section>
 
@@ -134,14 +162,14 @@ export default function SocialEngine({ game, onInteraction, onComplete }: Props)
               onClick={() => setFeedback(null)}
               className="touch-target flex-1 rounded-2xl border border-border px-4 py-3 text-sm font-semibold text-foreground hover:bg-muted"
             >
-              Explore another idea
+              {socialUi("Explore another idea", lang)}
             </button>
             <button
               type="button"
               onClick={continueStory}
               className="touch-target flex-1 rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground"
             >
-              {current + 1 === scenarios.length ? "Finish our story" : "Continue story"}
+              {socialUi(current + 1 === scenarios.length ? "Finish our story" : "Continue story", lang)}
             </button>
           </div>
         </motion.div>
@@ -165,6 +193,31 @@ export default function SocialEngine({ game, onInteraction, onComplete }: Props)
           ))}
         </div>
       )}
+      <div className="mt-3 flex justify-center">
+        <button
+          type="button"
+          onClick={() => {
+            if (completedRef.current) return;
+            completedRef.current = true;
+            recorder.event("child_requested_stop", "The child chose to stop the social story", { sceneIndex: current });
+            const metrics: GameCompletionMetrics = withTrace(recorder, {
+              completedSuccessfully: false,
+              trials: 0,
+              correctTrials: 0,
+              errors: 0,
+              accuracy: 0,
+              observations: [
+                `The child explored ${chosenStrategies.filter(Boolean).length} scene choice(s) before choosing to stop.`,
+                "Stopping is a valid outcome. The app does not score social ability, compliance, or real-world behavior.",
+              ],
+            });
+            onComplete(0, undefined, metrics);
+          }}
+          className="touch-target rounded-2xl border border-border px-5 py-3 text-sm font-semibold text-muted-foreground"
+        >
+          {socialUi("Stop here", lang)}
+        </button>
+      </div>
     </div>
   );
 }
