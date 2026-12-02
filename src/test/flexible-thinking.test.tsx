@@ -129,6 +129,7 @@ describe("flexible thinking engine", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByText(/scissors/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Use a gesture" }));
     fireEvent.click(screen.getByRole("button", { name: "Finish activity" }));
 
     expect(onComplete).toHaveBeenCalledTimes(1);
