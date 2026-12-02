@@ -361,3 +361,14 @@ The former engine advanced immediately after a correct selection, dimmed incorre
 **Current slice:** the child chooses a possible next item, can change that choice, can hear the pattern again, and explicitly continues or finishes. Stopping is available at any time. Choices are stored as descriptive participation events; no answer is marked right or wrong and no prediction, reasoning, pattern-recognition ability, or mastery score is calculated. The primary instructions and controls are available in English and Albanian.
 
 **Verification boundary:** rendered regression tests cover choice revision, explicit continuation, finishing, stopping, and zero scored trials. AAC/switch/dwell and screen-reader review, report rendering, review of every theme's cultural/developmental appropriateness, and supervised therapist/caregiver playthroughs remain open. The activity does not establish pattern-recognition or prediction ability.
+
+
+### P1 — Odd One Out should invite noticing, not enforce one hidden answer
+
+**Source:** `OddOneOutEngine.tsx`
+
+The previous activity authored one privileged “odd” item per set, disabled a child's alternative after an incorrect selection, delivered corrective feedback, and reported reasoning/categorization accuracy and mastery. Some picture groups can support more than one defensible observation depending on the feature a child notices, so a single hidden answer risks treating a reasonable interpretation as wrong.
+
+**Current slice:** the activity is reframed as open-ended picture exploration. The child may choose any picture that stands out, revise the choice, request the prompt again, continue at their own pace, or stop. No picture is marked right or wrong. The engine records selections, revisions, prompt replay, continuation, and stop as participation events only, with zero scored trials, errors, accuracy, or mastery claims. Core controls are localized in English and Albanian.
+
+**Verification boundary:** rendered tests cover free selection, revision, explicit continuation, early stop, full completion, Albanian controls, and zero-score metrics. Runtime AAC/switch/dwell and screen-reader review, authored theme/content review, report rendering, and supervised therapist/caregiver playthroughs remain open. The activity does not establish reasoning, categorization, or cognitive ability.
