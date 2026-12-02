@@ -78,12 +78,11 @@ describe("flexible thinking engine", () => {
     renderFlexibleGame(game);
 
     expect(screen.getByText(/plan was/i)).toBeTruthy();
-    const buttons = screen.getAllByRole("button");
-    expect(buttons.length).toBeGreaterThan(1);
-    for (const button of buttons) {
+    const optionButtons = screen.getAllByRole("button").filter((button) => button.hasAttribute("aria-pressed"));
+    expect(optionButtons).toHaveLength(4);
+    for (const button of optionButtons) {
       const label = (button.getAttribute("aria-label") || "").toLowerCase();
-      if (label.includes("stop")) continue;
-      expect(ENTITLED_LABELS).toContain(label);
+      expect(ENTITLED_LABELS.map((item) => item.toLowerCase())).toContain(label);
     }
   });
 
