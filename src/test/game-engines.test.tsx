@@ -1326,6 +1326,7 @@ describe("regressions", () => {
       config: { theme: "colors" },
     };
     render(<LanguageProvider><>{(() => { const Engine = engineComponents["pattern-next"]; return <Engine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />; })()}</></LanguageProvider>);
+    localStorage.removeItem("playground-life-language");
     expect(screen.getByText("Çfarë vjen më pas?")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dëgjo modelin" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ndalu për tani" })).toBeInTheDocument();
