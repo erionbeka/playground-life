@@ -233,7 +233,7 @@ export default function PatternNextEngine({ game, onInteraction, onComplete }: P
       </div>
       <div className="mb-4 rounded-3xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-center gap-2" aria-label={translate("Choose what comes next")}>
-          {round.shown.map((symbol, index) => <div key={`${roundIndex}-${index}`} className="grid h-16 w-16 place-items-center rounded-2xl border border-border bg-muted/30 text-4xl">{symbol}</div>)}
+          {round.shown.map((symbol, index) => <div key={`${roundIndex}-${index}`} data-testid="pattern-sequence-chip" className="grid h-16 w-16 place-items-center rounded-2xl border border-border bg-muted/30 text-4xl">{symbol}</div>)}
           <div className="grid h-16 w-16 place-items-center rounded-2xl border-2 border-dashed border-primary/60 bg-primary/10 text-3xl text-primary">?</div>
         </div>
         <button type="button" onClick={() => { onInteraction(); speak(round.spoken); rec.event("pattern_audio_replayed", "Child requested the pattern spoken again", { roundIndex }); }} className="mt-4 rounded-xl border border-border bg-background px-4 py-2 text-sm font-semibold">{translate("Hear the pattern")}</button>
