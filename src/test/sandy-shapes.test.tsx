@@ -23,18 +23,23 @@ function renderSandyShapes(language: "en" | "sq" = "en", onComplete = vi.fn()) {
 }
 
 describe("Sandy Shapes open-ended sandbox play", () => {
-  it("lets a child compose a picture from shapes, undo, and finish without correctness scoring", () => {
+  it("lets a child add, move, remove, and finish a picture without correctness scoring", () => {
     const onComplete = vi.fn();
     renderSandyShapes("en", onComplete);
 
     expect(screen.getByText("Make your own picture in the sand")).toBeInTheDocument();
-    expect(screen.getByTestId("sandy-canvas")).toHaveTextContent("The sand is ready for your shapes.");
+    expect(screen.getByText("The sand is ready for your shapes.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("sandy-add-circle"));
     fireEvent.click(screen.getByTestId("sandy-add-triangle"));
     expect(screen.getAllByTestId("sandy-placed-shape")).toHaveLength(2);
 
-    fireEvent.click(screen.getByRole("button", { name: "Undo last shape" }));
+    fireEvent.click(screen.getByTestId("sandy-cell-0"));
+    fireEvent.click(screen.getByTestId("sandy-cell-4"));
+    expect(screen.getByTestId("sandy-cell-4")).toHaveAttribute("aria-label", "Circle, spot 5");
+
+    fireEvent.click(screen.getByTestId("sandy-cell-1"));
+    fireEvent.click(screen.getByTestId("sandy-remove-selected"));
     expect(screen.getAllByTestId("sandy-placed-shape")).toHaveLength(1);
 
     fireEvent.click(screen.getByTestId("sandy-finish"));
@@ -51,7 +56,9 @@ describe("Sandy Shapes open-ended sandbox play", () => {
       ]),
       trace: expect.objectContaining({
         events: expect.arrayContaining([
-          expect.objectContaining({ type: "sandbox_shape_added" }),
+          expect.objectContaining({ type: "sandbox_shape_placed" }),
+          expect.objectContaining({ type: "sandbox_shape_selected" }),
+          expect.objectContaining({ type: "sandbox_shape_moved" }),
           expect.objectContaining({ type: "sandbox_shape_removed" }),
           expect.objectContaining({ type: "sandbox_picture_finished" }),
         ]),
@@ -59,13 +66,14 @@ describe("Sandy Shapes open-ended sandbox play", () => {
     }));
   });
 
-  it("uses Albanian instructions and accessible shape names when the app language is Albanian", () => {
+  it("uses Albanian instructions and descriptive accessible names for shape controls", () => {
     renderSandyShapes("sq");
 
     expect(screen.getByText("Krijo figurën tënde në rërë")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Rreth" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Trekëndësh" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Hiq formën e fundit" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Përfundo figurën" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Shto Rreth në rërë" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Shto Trekëndësh në rërë" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hiq formën e zgjedhur" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Përfundo figurën" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Vend bosh 1 në rërë" })).toBeInTheDocument();
   });
 });
