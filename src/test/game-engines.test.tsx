@@ -168,7 +168,7 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       break;
     }
     case "sequence": {
-      const firstStep = screen.queryByTestId("sequence-available-item");
+      const firstStep = screen.queryAllByTestId("sequence-available-item")[0];
       if (firstStep) fireEvent.click(firstStep);
       const finish = screen.queryByRole("button", { name: /finish sequence/i });
       if (finish) fireEvent.click(finish);
@@ -866,8 +866,10 @@ describe("regressions", () => {
     const settingTable = dailyRoutines.find((game) => game.name === "Setting the Table");
     expect(settingTable).toBeDefined();
     renderGame(settingTable!);
-    for (let step = 0; step < 5; step += 1) await advance(700);
-    expect(screen.getByText("Step 1 of 4")).toBeInTheDocument();
+    expect(screen.getAllByTestId("sequence-available-item")).toHaveLength(4);
+    expect(screen.getByText("Choose a step")).toBeInTheDocument();
+    expect(screen.queryByText(/Step 1 of 4/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Finish sequence/i })).toBeEnabled();
   });
 
   it("reads each direction once and only repeats it when the sound button is pressed", async () => {
@@ -1569,7 +1571,7 @@ describe("regressions", () => {
       accuracy: 0,
       observations: expect.arrayContaining([
         expect.stringContaining("child-created arrangement"),
-        expect.stringContaining("No canonical answer"),
+        expect.stringContaining("no canonical answer"),
       ]),
       trace: expect.objectContaining({
         trials: [],
