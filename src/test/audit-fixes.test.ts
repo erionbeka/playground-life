@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { allGames } from "@/data/games";
 import { getThemeVisual } from "@/lib/gameAssets";
-import { ODD_SETS } from "@/components/game/engines/OddOneOutEngine";
+import { ODD_SETS } from "@/components/game/engines/oddOneOutSets";
 
 describe("catalog naming", () => {
   it("never produces a doubled 'Next:' prefix", () => {
