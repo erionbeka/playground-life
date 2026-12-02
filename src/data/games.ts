@@ -180,10 +180,10 @@ export { categoryMeta };const categoryLearningTargets: Record<GameCategory, { go
     success: ["Explores any part of the path if they choose", "Uses drawing or checkpoint buttons", "Chooses whether to restart or finish"],
   },
   "motor-skills": {
-    goal: "Practice fine-motor precision, hand-eye coordination, motor planning, and controlled movement.",
-    prompt: "Demonstrate the motion slowly and let the child try without rushing.",
-    supports: ["large tap targets", "short rounds", "calm pacing", "movement imitation"],
-    success: ["Completes the motor action", "Improves control across the round", "Stays regulated while moving"],
+    goal: "Explore visual paths through optional drawing or accessible checkpoint selection.",
+    prompt: "Show the path and let the child draw, select checkpoints, restart, or finish in their own time.",
+    supports: ["large keyboard-accessible checkpoints", "freehand pointer exploration", "no response timer", "restart and stop at any time"],
+    success: ["Explores any part of the path if they choose", "Uses drawing or checkpoint buttons", "Chooses whether to restart or finish"],
   },
   "daily-living": {
     goal: "Practice independence routines, transition readiness, self-care sequencing, and functional communication.",
