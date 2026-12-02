@@ -1950,4 +1950,47 @@ describe("regressions", () => {
     }));
   });
 
+
+  it("lets children place, move, and remove shapes in an open sand canvas without scoring", () => {
+    const game = allGames.find((entry) => entry.name === "Sandy Shapes");
+    expect(game).toBeDefined();
+    const onComplete = vi.fn();
+    renderGame(game!, onComplete);
+    fireEvent.click(screen.getByTestId("sandy-add-circle"));
+    fireEvent.click(screen.getByTestId("sandy-add-star"));
+    expect(screen.getByTestId("sandy-cell-0")).toHaveTextContent("🟡");
+    expect(screen.getByTestId("sandy-cell-1")).toHaveTextContent("⭐");
+    fireEvent.click(screen.getByTestId("sandy-cell-0"));
+    expect(screen.getByTestId("sandy-cell-0")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId("sandy-cell-5"));
+    expect(screen.getByTestId("sandy-cell-0")).toHaveTextContent("＋");
+    expect(screen.getByTestId("sandy-cell-5")).toHaveTextContent("🟡");
+    fireEvent.click(screen.getByTestId("sandy-cell-1"));
+    fireEvent.click(screen.getByTestId("sandy-remove-selected"));
+    expect(screen.getByTestId("sandy-cell-1")).toHaveTextContent("＋");
+    fireEvent.click(screen.getByTestId("sandy-finish"));
+    expect(onComplete).toHaveBeenCalledWith(0, undefined, expect.objectContaining({
+      trials: 0, correctTrials: 0, errors: 0, accuracy: 0,
+      observations: expect.arrayContaining([expect.stringContaining("open sand picture"), expect.stringContaining("Not scored")]),
+      trace: expect.objectContaining({ trials: [], events: expect.arrayContaining([
+        expect.objectContaining({ type: "sandbox_shape_placed" }),
+        expect.objectContaining({ type: "sandbox_shape_moved" }),
+        expect.objectContaining({ type: "sandbox_shape_removed" }),
+      ]) }),
+    }));
+  });
+
+  it("allows finishing a sand picture without placing a shape", () => {
+    const game = allGames.find((entry) => entry.name === "Sandy Shapes");
+    expect(game).toBeDefined();
+    const onComplete = vi.fn();
+    renderGame(game!, onComplete);
+    fireEvent.click(screen.getByTestId("sandy-finish"));
+    expect(onComplete).toHaveBeenCalledWith(0, undefined, expect.objectContaining({
+      trials: 0, correctTrials: 0, errors: 0, accuracy: 0,
+      trace: expect.objectContaining({ events: expect.arrayContaining([
+        expect.objectContaining({ type: "sandbox_picture_finished" }),
+      ]) }),
+    }));
+  });
 });

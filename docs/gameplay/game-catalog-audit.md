@@ -385,3 +385,16 @@ The previous engine automatically revealed a sequence on timers, hid steps, and 
 **Verification boundary:** rendered tests cover adding, reordering, removing, finishing, early stopping, distinct authored symbols, daily-living pictograms, malformed length fallback, and Albanian copy. Runtime AAC/switch/dwell and screen-reader review, visual-symbol/content appropriateness, saved trace/report rendering, and supervised therapist/caregiver playthroughs remain open. A child-created arrangement does not establish sequencing ability, memory, executive function, independence, or real-world routine performance.
 
 **Manual playthrough checklist:** see `docs/gameplay/sequence-design.md`.
+
+
+### P1 — Sandy Shapes should be a revisable sandbox composition activity
+
+**Source:** SandyShapesActivity.tsx
+
+The previous interaction appended shapes to a linear row. Children could only undo the latest addition, so it did not support spatial composition or revisiting an earlier choice.
+
+**Current slice:** the activity now presents a nine-position open sand canvas. Children can add repeated shapes, select and move any placed shape to an open position, remove a selected shape, and finish at any time, including with an empty or partial picture. These are open composition controls, not a hidden pattern or spatial-accuracy task. English and Albanian labels include accessible position names and selected states. The trace records placements, selection, movement, removal, and finish as descriptive participation events; completion has zero scored trials, errors, accuracy, or mastery claims.
+
+**Verification boundary:** rendered regression tests cover adding, moving, removing, finishing with an empty picture, and participation-only evidence. Runtime keyboard/switch/dwell/AAC access, screen-reader announcement quality, device layout, saved trace/report review, and supervised therapist/caregiver playthrough remain open. The digital canvas does not measure drawing, fine-motor control, shape recognition, creativity quality, or real-world sandbox play.
+
+**Manual playthrough checklist:** see docs/gameplay/sandy-shapes-design.md.
