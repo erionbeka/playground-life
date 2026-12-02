@@ -176,7 +176,7 @@ export default function SequenceEngine({ game, onInteraction, onComplete }: Prop
         <h3 className="mb-3 text-center font-semibold">{tr("Choose a step", "Zgjidh një hap")}</h3>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {symbols.map((symbol) => (
-            <button key={symbol} type="button" data-testid="sequence-available-item" data-sequence-symbol={symbol} disabled={!available.includes(symbol)} onClick={() => add(symbol)} className="touch-target flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border bg-card p-3 text-center hover:border-primary disabled:opacity-40">
+            <button key={symbol} type="button" data-testid="sequence-available-item" data-sequence-symbol={symbol} aria-label={tr(`Add ${labelFor(symbol)} to your sequence`, `Shto ${labelFor(symbol)} në sekuencën tënde`)} disabled={!available.includes(symbol)} onClick={() => add(symbol)} className="touch-target flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border bg-card p-3 text-center hover:border-primary disabled:opacity-40">
               <span className="text-4xl" aria-hidden="true">{emojiFor(symbol) || symbol}</span>
               <span className="text-sm font-semibold">{labelFor(symbol)}</span>
             </button>
