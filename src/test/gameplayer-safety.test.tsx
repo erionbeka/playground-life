@@ -92,6 +92,9 @@ describe("game player safety", () => {
   });
 
   it("saves unscored Action Words without reading or writing score-based rewards", async () => {
+    // This flow does not depend on time; real timers let Testing Library wait for
+    // the async save/refresh chain without stalling its findBy* polling.
+    vi.useRealTimers();
     const game = allGames.find((entry) => entry.engine === "action-imitation");
     if (!game) throw new Error("no action-imitation game in catalog");
     const onComplete = vi.fn();
