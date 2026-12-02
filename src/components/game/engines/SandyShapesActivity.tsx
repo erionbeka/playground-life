@@ -39,9 +39,9 @@ export default function SandyShapesActivity({ game, onInteraction, onComplete }:
     prompt: "Krijo figurën tënde në rërë",
     intro: "Zgjidh një formë dhe vendose në rërë. Mund ta lëvizësh ose ta heqësh kur të duash.",
     empty: "Rëra është gati për format e tua.",
-    add: (name: string) => \`Shto \${name} në rërë\`,
-    cell: (position: number) => \`Vend bosh \${position} në rërë\`,
-    occupied: (name: string, position: number) => \`\${name}, vendi \${position}\`,
+    add: (name: string) => `Shto ${name} në rërë`,
+    cell: (position: number) => `Vend bosh ${position} në rërë`,
+    occupied: (name: string, position: number) => `${name}, vendi ${position}`,
     selected: "Forma u zgjodh. Zgjidh një vend bosh për ta lëvizur.",
     finish: "Përfundo figurën",
     remove: "Hiq formën e zgjedhur",
@@ -51,9 +51,9 @@ export default function SandyShapesActivity({ game, onInteraction, onComplete }:
     prompt: "Make your own picture in the sand",
     intro: "Choose a shape and place it in the sand. You can move or remove it whenever you like.",
     empty: "The sand is ready for your shapes.",
-    add: (name: string) => \`Add \${name} to the sand\`,
-    cell: (position: number) => \`Empty sand spot \${position}\`,
-    occupied: (name: string, position: number) => \`\${name}, spot \${position}\`,
+    add: (name: string) => `Add ${name} to the sand`,
+    cell: (position: number) => `Empty sand spot ${position}`,
+    occupied: (name: string, position: number) => `${name}, spot ${position}`,
     selected: "Shape selected. Choose an empty spot to move it.",
     finish: "Finish my picture",
     remove: "Remove selected shape",
@@ -123,8 +123,8 @@ export default function SandyShapesActivity({ game, onInteraction, onComplete }:
     const metrics: GameCompletionMetrics = withTrace(rec, {
       completedSuccessfully: true, trials: 0, correctTrials: 0, errors: 0, accuracy: 0,
       observations: [
-        \`The child chose to finish an open sand picture with \${placed.length} placed shapes.\`,
-        \`Shapes in the final picture: \${placed.map((item) => sq ? item.shape.sq.toLowerCase() : item.shape.en.toLowerCase()).join(", ") || "none"}.\`,
+        `The child chose to finish an open sand picture with ${placed.length} placed shapes.`,
+        `Shapes in the final picture: ${placed.map((item) => sq ? item.shape.sq.toLowerCase() : item.shape.en.toLowerCase()).join(", ") || "none"}.`,
         "The trace records in-app placement and revision only; it does not verify drawing, fine-motor control, shape recognition, or real-world sandbox play.",
         "Not scored for correctness, motor performance, creativity quality, or mastery.",
       ],
@@ -146,10 +146,10 @@ export default function SandyShapesActivity({ game, onInteraction, onComplete }:
         {Array.from({ length: CELL_COUNT }, (_, cell) => {
           const item = occupiedByCell.get(cell);
           const isSelected = item?.id === selectedId;
-          return <button key={cell} type="button" data-testid={\`sandy-cell-\${cell}\`}
+          return <button key={cell} type="button" data-testid={`sandy-cell-${cell}`}
             aria-label={item ? copy.occupied(sq ? item.shape.sq : item.shape.en, cell + 1) : copy.cell(cell + 1)}
             aria-pressed={Boolean(isSelected)} onClick={() => selectOrMove(cell)}
-            className={\`touch-target grid min-h-20 place-items-center rounded-2xl border-2 p-2 text-4xl transition-colors \${item ? "border-amber-600/30 bg-card/90" : "border-dashed border-amber-700/20 bg-amber-50/50 dark:bg-amber-900/10"} \${isSelected ? "ring-4 ring-primary" : ""}\`}>
+            className={`touch-target grid min-h-20 place-items-center rounded-2xl border-2 p-2 text-4xl transition-colors ${item ? "border-amber-600/30 bg-card/90" : "border-dashed border-amber-700/20 bg-amber-50/50 dark:bg-amber-900/10"} ${isSelected ? "ring-4 ring-primary" : ""}`}>
             {item ? <span aria-hidden="true">{item.shape.emoji}</span> : <span aria-hidden="true" className="text-base text-muted-foreground">＋</span>}
           </button>;
         })}
@@ -158,7 +158,7 @@ export default function SandyShapesActivity({ game, onInteraction, onComplete }:
       {placed.length === 0 ? <p className="mb-3 text-center text-sm text-muted-foreground">{copy.empty}</p> : null}
       {placed.length === CELL_COUNT ? <p className="mb-3 text-center text-sm text-muted-foreground">{copy.full}</p> : null}
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label={sq ? "Zgjidh një formë" : "Choose a shape"}>
-        {SHAPES.map((shape) => <button key={shape.id} type="button" data-testid={\`sandy-add-\${shape.id}\`}
+        {SHAPES.map((shape) => <button key={shape.id} type="button" data-testid={`sandy-add-${shape.id}`}
           aria-label={copy.add(sq ? shape.sq : shape.en)} onClick={() => addShape(shape)}
           disabled={placed.length === CELL_COUNT || completedRef.current}
           className="touch-target flex min-h-20 items-center justify-center gap-2 rounded-2xl border-2 border-border bg-card p-3 font-semibold text-foreground hover:border-primary hover:bg-primary/5 disabled:opacity-40">
