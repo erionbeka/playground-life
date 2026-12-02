@@ -43,12 +43,10 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
   const recorder = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const [selected, setSelected] = useState<number[]>([]);
   const [finished, setFinished] = useState(false);
-  const [stopped, setStopped] = useState(false);
 
   const finish = (childStopped: boolean) => {
     if (finished) return;
     setFinished(true);
-    setStopped(childStopped);
     recorder.event(childStopped ? "tapping_child_stopped" : "tapping_activity_finished", "child chose when to finish", {
       selectedTargets: selected.length,
       availableTargets: targetCount,
