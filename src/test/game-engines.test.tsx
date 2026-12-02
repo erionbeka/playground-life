@@ -384,7 +384,7 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
     case "odd-one-out": {
       let safety=0;
       while(!onComplete.mock.calls.length && safety<8){
-        const choice=screen.queryByTestId("odd-one-out-option");
+        const choice=screen.queryAllByTestId("odd-one-out-option")[0];
         if(!choice) break;
         fireEvent.click(choice);
         const next=screen.queryByRole("button",{name:/continue|finish activity/i});
@@ -449,17 +449,24 @@ describe("game engine smoke coverage", () => {
   });
 
   it("supports Albanian controls and finishing all picture groups", () => {
-    const game: GameConfig = { id:"odd-open-sq", name:"Odd One Out", emoji:"🔍", category:"thinking", engine:"odd-one-out", description:"", skills:["exploration"], difficulty:"easy", estimatedMinutes:1, supportsShared:false, supportsMultiplayer:false, config:{theme:"animals"} };
-    const onComplete=vi.fn();
-    render(<LanguageProvider initialLanguage="sq"><OddOneOutEngine game={game} onInteraction={vi.fn()} onComplete={onComplete}/></LanguageProvider>);
-    expect(screen.getByText("Gjej të ndryshmen")).toBeInTheDocument();
-    expect(screen.getByRole("button",{name:"Ndalu për tani"})).toBeInTheDocument();
-    for(let round=0;round<4;round+=1){
-      fireEvent.click(screen.getAllByTestId("odd-one-out-option")[0]);
-      fireEvent.click(screen.getByRole("button",{name:round===3 ? "Përfundo lojën" : "Vazhdo"}));
+    const previousLanguage = localStorage.getItem("playground-life-language");
+    localStorage.setItem("playground-life-language", "sq");
+    try {
+      const game: GameConfig = { id:"odd-open-sq", name:"Odd One Out", emoji:"🔍", category:"thinking", engine:"odd-one-out", description:"", skills:["exploration"], difficulty:"easy", estimatedMinutes:1, supportsShared:false, supportsMultiplayer:false, config:{theme:"animals"} };
+      const onComplete=vi.fn();
+      render(<LanguageProvider><OddOneOutEngine game={game} onInteraction={vi.fn()} onComplete={onComplete}/></LanguageProvider>);
+      expect(screen.getByText("Gjej të ndryshmen")).toBeInTheDocument();
+      expect(screen.getByRole("button",{name:"Ndalu për tani"})).toBeInTheDocument();
+      for(let round=0;round<4;round+=1){
+        fireEvent.click(screen.getAllByTestId("odd-one-out-option")[0]);
+        fireEvent.click(screen.getByRole("button",{name:round===3 ? "Përfundo lojën" : "Vazhdo"}));
+      }
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({trials:0,accuracy:0}));
+    } finally {
+      if (previousLanguage === null) localStorage.removeItem("playground-life-language");
+      else localStorage.setItem("playground-life-language", previousLanguage);
     }
-    expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({trials:0,accuracy:0}));
   });
 
   it("keeps What's Missing child-paced, revisable, and unscored", async () => {
