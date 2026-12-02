@@ -1,16 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { useMemo, useRef, useState } from "react";
 import { GameConfig } from "@/data/games";
-import { shuffleItems } from "@/lib/shuffle";
-import { getAdaptiveGameConfig } from "@/lib/gameProgression";
-import { speak } from "@/lib/speech";
-import { BurstLayer, ComboBadge, useBursts, useWobble } from "../Juice";
-import { useGameAudio } from "../useGameAudio";
-import { buildCompletionMetrics, GameCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
+import { useLanguage } from "@/context/LanguageContext";
+import { GameCompletionMetrics, withTrace } from "../gameCompletion";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
-import { useAdaptiveSupport } from "@/hooks/useAdaptiveSupport";
-import { useHintLadder } from "@/hooks/useHintLadder";
-import TokenStrip from "../TokenStrip";
 import LearningLabel from "../LearningLabel";
 
 interface Props {
@@ -19,219 +11,140 @@ interface Props {
   onComplete: (score: number, socialScore?: number, metrics?: GameCompletionMetrics) => void;
 }
 
-interface EmotionPart {
+interface MouthStyle {
   key: string;
   label: string;
-  mouthPath: string;
-  mouthType: "path" | "circle";
-  sentence: string;
+  path?: string;
+  shape?: "circle" | "line";
 }
 
-const EMOTIONS: EmotionPart[] = [
-  { key: "happy", label: "Happy", mouthPath: "M26 48 Q40 62 54 48", mouthType: "path", sentence: "This is a happy face! The mouth curves up." },
-  { key: "sad", label: "Sad", mouthPath: "M26 58 Q40 46 54 58", mouthType: "path", sentence: "This is a sad face. The mouth curves down." },
-  { key: "surprised", label: "Surprised", mouthPath: "", mouthType: "circle", sentence: "This is a surprised face! The mouth makes an O." },
-  { key: "angry", label: "Angry", mouthPath: "M28 56 L38 52 L42 58 L52 52", mouthType: "path", sentence: "This is an angry face. See the scrunched mouth." },
+const MOUTHS: MouthStyle[] = [
+  { key: "curve-up", label: "Curved up", path: "M26 49 Q40 64 54 49" },
+  { key: "curve-down", label: "Curved down", path: "M26 59 Q40 45 54 59" },
+  { key: "round", label: "Round", shape: "circle" },
+  { key: "straight", label: "Straight", shape: "line" },
+  { key: "zigzag", label: "Zigzag", path: "M26 54 L33 49 L40 57 L47 49 L54 54" },
 ];
 
-function FaceSvg({ mouth, eyeSize = 3 }: { mouth: EmotionPart | null; eyeSize?: number }) {
+const SQ_MOUTHS: Record<string, string> = {
+  "Curved up": "E lakuar lart",
+  "Curved down": "E lakuar poshtë",
+  Round: "Rrethore",
+  Straight: "E drejtë",
+  Zigzag: "Në formë zigzag",
+};
+
+const SQ_COPY: Record<string, string> = {
+  "Make a face": "Krijo një fytyrë",
+  "Choose any mouth shape. There is no right or wrong face.": "Zgjidh çfarëdo forme të gojës. Nuk ka fytyrë të saktë apo të gabuar.",
+  "Change your mind whenever you like.": "Mund ta ndryshosh zgjedhjen kur të duash.",
+  "Finish face": "Përfundo fytyrën",
+  "Stop here": "Ndalu këtu",
+  "No mouth chosen yet": "Nuk ke zgjedhur ende gojë",
+  "Your face is your creation.": "Kjo fytyrë është krijimi yt.",
+};
+
+function FaceSvg({ mouth, label }: { mouth: MouthStyle | null; label: string }) {
   return (
-    <svg viewBox="0 0 80 80" className="h-44 w-44 drop-shadow-md" aria-hidden="true">
+    <svg viewBox="0 0 80 80" className="h-44 w-44 drop-shadow-md" role="img" aria-label={label}>
       <circle cx="40" cy="40" r="32" fill="#FDE68A" stroke="#F59E0B" strokeWidth="2.5" />
-      <circle cx="29" cy="31" r={eyeSize} fill="#1F2937" />
-      <circle cx="51" cy="31" r={eyeSize} fill="#1F2937" />
-      {mouth ? (
-        mouth.mouthType === "circle" ? (
-          <ellipse cx="40" cy="55" rx="6" ry="7" fill="#7C2D12" />
-        ) : (
-          <path d={mouth.mouthPath} fill="none" stroke="#7C2D12" strokeWidth="3.5" strokeLinecap="round" />
-        )
+      <circle cx="29" cy="31" r="3" fill="#1F2937" />
+      <circle cx="51" cy="31" r="3" fill="#1F2937" />
+      {mouth?.shape === "circle" ? (
+        <ellipse cx="40" cy="55" rx="6" ry="7" fill="#7C2D12" />
+      ) : mouth?.shape === "line" ? (
+        <path d="M27 55 H53" fill="none" stroke="#7C2D12" strokeWidth="3.5" strokeLinecap="round" />
+      ) : mouth?.path ? (
+        <path d={mouth.path} fill="none" stroke="#7C2D12" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
       ) : (
-        <rect x="28" y="50" width="24" height="6" rx="3" fill="none" stroke="#94A3B8" strokeWidth="2" strokeDasharray="4 3" />
+        <rect x="28" y="52" width="24" height="6" rx="3" fill="none" stroke="#94A3B8" strokeWidth="2" strokeDasharray="4 3" />
       )}
     </svg>
   );
 }
 
-function MouthThumb({ part }: { part: EmotionPart }) {
-  return (
-    <svg viewBox="16 34 48 34" className="h-14 w-full" aria-hidden="true">
-      {part.mouthType === "circle" ? (
-        <ellipse cx="40" cy="55" rx="6" ry="7" fill="#7C2D12" />
-      ) : (
-        <path d={part.mouthPath} fill="none" stroke="#334155" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-      )}
-    </svg>
-  );
+function copy(value: string, lang: "en" | "sq") {
+  return lang === "sq" ? SQ_COPY[value] || value : value;
 }
 
 export default function FaceBuilderEngine({ game, onInteraction, onComplete }: Props) {
-  const { difficulty, supportLevel } = getAdaptiveGameConfig(game);
-  const emotionKeys = useMemo(
-    () =>
-      difficulty === "easy" || supportLevel === "high"
-        ? ["happy", "sad"]
-        : difficulty === "medium"
-          ? ["happy", "sad", "surprised"]
-          : ["happy", "sad", "surprised", "angry"],
-    [difficulty, supportLevel]
-  );
-  const rounds = useMemo(
-    () => emotionKeys.map((key) => EMOTIONS.find((emotion) => emotion.key === key)).filter((entry): entry is EmotionPart => Boolean(entry)),
-    [emotionKeys]
-  );
-
-  const [roundIndex, setRoundIndex] = useState(0);
-  const [prompts, setPrompts] = useState(0);
-  const [combo, setCombo] = useState(0);
-  const [attached, setAttached] = useState<EmotionPart | null>(null);
-  const [wrongPicks, setWrongPicks] = useState<string[]>([]);
-  const comboRef = useRef(0);
+  const { lang } = useLanguage();
+  const [selected, setSelected] = useState<MouthStyle | null>(null);
+  const [changes, setChanges] = useState(0);
   const completedRef = useRef(false);
-  const boardRef = useRef<HTMLDivElement | null>(null);
-  const { playHitSound, playMissSound } = useGameAudio();
-  const { bursts, fireBurst } = useBursts();
-  const { controls, wobble } = useWobble();
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
 
-  const target = rounds[roundIndex];
-  const adaptive = useAdaptiveSupport({ baseDelay: 5000 });
-  const baseDecoys = supportLevel === "high" ? 1 : difficulty === "hard" ? 3 : 2;
-  const decoyCount = Math.max(1, Math.min(3, baseDecoys + adaptive.distractorAdjust));
-
-  const options = useMemo(() => {
-    if (!target) return [];
-    const decoys = shuffleItems(EMOTIONS.filter((emotion) => emotion.key !== target.key)).slice(0, decoyCount);
-    return shuffleItems([target, ...decoys]);
-  }, [decoyCount, target]);
-
-  const hintVisible = useHintLadder({
-    enabled: supportLevel === "high" || adaptive.errorStreak >= 1,
-    delayMs: adaptive.hintDelay,
-    resetKey: roundIndex,
-  });
-
-  useEffect(() => {
-    if (!target) return;
-    setAttached(null);
-    setWrongPicks([]);
-    speak(`Build a ${target.label.toLowerCase()} face. Which mouth goes?`);
-    rec.mark();
-  }, [rec, target]);
-
-  if (!target) return null;
-
-  const handlePick = (part: EmotionPart) => {
-    onInteraction();
-    setAttached(part);
-
-    if (part.key === target.key) {
-      rec.trial({
-        stimulus: target.key,
-        correct: true,
-        positionIndex: options.findIndex((option) => option.key === part.key),
-        choiceCount: options.length,
-        options: options.map((option) => option.label),
-        prompted: wrongPicks.length > 0 || hintVisible,
-      });
-      adaptive.recordSuccess(wrongPicks.length > 0 || hintVisible);
-      comboRef.current += 1;
-      setCombo(comboRef.current);
-      playHitSound(comboRef.current);
-      fireBurst(50, 40, "😊");
-      speak(part.sentence);
-      const nextRound = roundIndex + 1;
-      if (nextRound >= rounds.length) {
-        if (completedRef.current) return;
-        completedRef.current = true;
-        const score = Math.max(60, 100 - prompts * 15);
-        onComplete(score, undefined, withTrace(rec, buildCompletionMetrics({
-          trials: rounds.length,
-          correctTrials: rounds.length,
-          errors: prompts,
-          promptsNeeded: prompts,
-          masteryThreshold: masteryForSupport(supportLevel),
-          attemptsBySkill: { "emotional-awareness": rounds.length, "visual-discrimination": rounds.length },
-          observations: [
-            `Built all ${rounds.length} feeling faces (${emotionKeys.join(", ")}).`,
-            prompts > 0 ? `Needed ${prompts} retry prompt${prompts === 1 ? "" : "s"} to match mouths to feelings.` : "Matched every mouth to its feeling on the first try.",
-          ],
-        })));
-        return;
-      }
-      setRoundIndex(nextRound);
-      return;
-    }
-
-    comboRef.current = 0;
-    setCombo(0);
-    setPrompts((value) => value + 1);
-    setWrongPicks((current) => [...current, part.key]);
-    rec.trial({
-      stimulus: target.key,
-      correct: false,
-      positionIndex: options.findIndex((option) => option.key === part.key),
-      choiceCount: options.length,
-        options: options.map((option) => option.label),
-      prompted: false,
+  const finish = (stopped: boolean) => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    rec.event(stopped ? "child_requested_stop" : "face_creation_finished", stopped ? "The child chose to stop" : "The child chose to finish the face", {
+      selectedMouth: selected?.key ?? null,
+      mouthChanges: changes,
     });
-    adaptive.recordError();
-    wobble();
-    playMissSound();
-    window.setTimeout(() => setAttached(null), 500);
-    speak(`That mouth looks different. Try again for a ${target.label.toLowerCase()} face.`);
+    const metrics: GameCompletionMetrics = withTrace(rec, {
+      completedSuccessfully: !stopped,
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
+      observations: [
+        "The child explored a face-building activity and selected or changed a visual mouth shape.",
+        "The selected shape is a creative choice. It does not identify or measure an emotion, personality, social understanding, or the child's internal state.",
+        stopped ? "The child chose to stop; stopping is a valid outcome." : "The child chose when to finish; no target face or correct appearance was required.",
+      ],
+    });
+    onComplete(0, undefined, metrics);
+  };
+
+  const choose = (mouth: MouthStyle) => {
+    if (completedRef.current) return;
+    onInteraction();
+    const revised = selected !== null;
+    setSelected(mouth);
+    setChanges((value) => value + (revised ? 1 : 0));
+    rec.event(revised ? "face_mouth_revised" : "face_mouth_selected", mouth.key, {
+      previousMouth: selected?.key ?? null,
+      selectedMouth: mouth.key,
+    });
   };
 
   return (
     <div className="mx-auto max-w-lg text-center">
       <LearningLabel game={game} />
-      <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-primary">Face Builder · Feelings</p>
-
-      <div ref={boardRef} className="relative rounded-[2rem] border border-border bg-gradient-to-br from-rose-50/80 to-amber-50/70 p-6 shadow-sm">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Face {roundIndex + 1} of {rounds.length}</span>
-          <TokenStrip earned={roundIndex} total={rounds.length} token="😊" />
+      <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-primary">{copy("Make a face", lang)}</p>
+      <div className="rounded-[2rem] border border-border bg-gradient-to-br from-rose-50/80 to-amber-50/70 p-6 shadow-sm">
+        <p className="mb-4 text-sm font-semibold text-foreground">{copy("Choose any mouth shape. There is no right or wrong face.", lang)}</p>
+        <FaceSvg mouth={selected} label={lang === "sq" ? "Fytyrë me gojë të ndryshueshme" : "A face with a customizable mouth"} />
+        <p className="mt-2 min-h-6 text-sm text-muted-foreground">
+          {selected ? (lang === "sq" ? SQ_MOUTHS[selected.label] : selected.label) : copy("No mouth chosen yet", lang)}
+        </p>
+        <p className="mb-4 mt-2 text-xs text-muted-foreground">{copy("Change your mind whenever you like.", lang)}</p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {MOUTHS.map((mouth) => {
+            const label = lang === "sq" ? SQ_MOUTHS[mouth.label] : mouth.label;
+            return (
+              <button
+                key={mouth.key}
+                type="button"
+                aria-pressed={selected?.key === mouth.key}
+                aria-label={label}
+                onClick={() => choose(mouth)}
+                className={`touch-target rounded-2xl border-2 bg-card p-3 text-sm font-semibold shadow-sm transition-colors ${selected?.key === mouth.key ? "border-primary ring-2 ring-primary/30" : "border-border hover:border-primary"}`}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
-        <ComboBadge combo={combo} />
-        <motion.div animate={controls} layout>
-          <motion.div
-            key={target.key}
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: attached ? [1, 1.12, 1] : 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 260, damping: 14 }}
-            className="mx-auto w-fit"
-          >
-            <FaceSvg mouth={attached} eyeSize={target.key === "surprised" && attached?.key === target.key ? 4 : 3} />
-          </motion.div>
-
-          <p className="mb-4 font-display text-lg font-bold text-foreground">Build a {target.label.toLowerCase()} face</p>
-
-          <div className={`grid gap-3 ${options.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
-            {options.map((part) => {
-              const dimmed = wrongPicks.includes(part.key);
-              return (
-                <button
-                  key={part.key}
-                  onClick={() => {
-                    if (dimmed) return;
-                    handlePick(part);
-                  }}
-                  className={`touch-target rounded-2xl border-2 bg-card p-2 shadow-sm transition-colors ${
-                    hintVisible && part.key === target.key && !dimmed
-                      ? "animate-pulse border-amber-400 ring-4 ring-amber-300/60"
-                      : dimmed
-                        ? "border-border opacity-40"
-                        : "border-border hover:border-primary"
-                  }`}
-                  aria-label={`${part.label} mouth`}
-                >
-                  <MouthThumb part={part} />
-                </button>
-              );
-            })}
-          </div>
-          <BurstLayer bursts={bursts} />
-        </motion.div>
+        <p className="mt-4 text-xs text-muted-foreground">{copy("Your face is your creation.", lang)}</p>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={() => finish(false)} className="touch-target rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground">
+            {copy("Finish face", lang)}
+          </button>
+          <button type="button" onClick={() => finish(true)} className="touch-target rounded-2xl border border-border px-5 py-3 text-sm font-semibold text-muted-foreground">
+            {copy("Stop here", lang)}
+          </button>
+        </div>
       </div>
     </div>
   );
