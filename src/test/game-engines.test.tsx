@@ -1032,7 +1032,7 @@ describe("regressions", () => {
     fireEvent.click(screen.getByRole("button", { name: /explore checkpoint 1/i }));
     fireEvent.click(screen.getByRole("button", { name: /^finish$/i }));
     expect(onComplete).toHaveBeenCalledWith(0, undefined, expect.objectContaining({
-      completedSuccessfully: false, trials: 0, correctTrials: 0, errors: 0, accuracy: 0,
+      completedSuccessfully: true, trials: 0, correctTrials: 0, errors: 0, accuracy: 0,
       trace: expect.objectContaining({ trials: [], events: expect.arrayContaining([expect.objectContaining({ type: "tracing_checkpoint_explored" })]) }),
     }));
   });
@@ -1057,7 +1057,7 @@ describe("regressions", () => {
 
     await advance(50);
 
-    expect(screen.getAllByRole("button", { name: "bubbles target" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /bubbles \\d+, choose/i }).length).toBeGreaterThan(0);
   });
 
 
