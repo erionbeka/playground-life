@@ -47,7 +47,7 @@ describe("child-paced tapping and tracing", () => {
     const field = screen.getByRole("region", { name: "Target field" });
     const targets = within(field).getAllByRole("button");
     expect(targets.length).toBeGreaterThan(0);
-    expect(screen.queryByText(/⏱|Take your time|No rush/i)).toBeNull();
+    expect(screen.queryByText(/⏱|countdown|time remaining|seconds left/i)).toBeNull();
 
     await advance(300_000);
     expect(onComplete).not.toHaveBeenCalled();
@@ -72,7 +72,7 @@ describe("child-paced tapping and tracing", () => {
     render(<TracingEngine game={tracingGame()} onInteraction={vi.fn()} onComplete={onComplete} />);
 
     expect(screen.getByRole("group", { name: /path/i })).toBeInTheDocument();
-    expect(screen.queryByText(/⏱|Take your time|No rush/i)).toBeNull();
+    expect(screen.queryByText(/⏱|countdown|time remaining|seconds left/i)).toBeNull();
     await advance(300_000);
     expect(onComplete).not.toHaveBeenCalled();
 
@@ -96,7 +96,7 @@ describe("child-paced tapping and tracing", () => {
     render(<TappingEngine game={withHighSupport(tappingGame())} onInteraction={vi.fn()} onComplete={tappingComplete} />);
     render(<TracingEngine game={withHighSupport(tracingGame())} onInteraction={vi.fn()} onComplete={tracingComplete} />);
 
-    expect(screen.queryByText(/⏱|Take your time|No rush/i)).toBeNull();
+    expect(screen.queryByText(/⏱|countdown|time remaining|seconds left/i)).toBeNull();
     expect(screen.getByRole("button", { name: "Finish activity" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Finish" })).toBeInTheDocument();
     expect(tappingComplete).not.toHaveBeenCalled();
