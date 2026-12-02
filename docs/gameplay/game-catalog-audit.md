@@ -47,7 +47,7 @@ The following is a static source inventory of the 28 engine component files (inc
 | Recognition | Yes | Yes | No | Audit naming/recognition claims against actual target sets and response modes |
 | Regulation | Yes | Yes | No | Protect child agency; do not reward compliance or treat calmness as a required outcome |
 | Sentence Builder | Yes | Yes | No | Audit grammar/content flexibility and acceptability of alternate sentence forms |
-| Sequence | Yes | Yes | No | Current repeat-the-sequence loop; inspect real-world sequence validity and support choices |
+| Sequence | No | Yes | Yes | Child-led step arrangement with move/remove controls and participation-only evidence; runtime input access and therapist review remain open |
 | Situation Feelings | Yes | Yes | Yes | Audit emotion examples for context and avoid inferring internal state from a picture |
 | Social | Yes | Yes | No | Unscored exploratory choices are directionally sound; story copy and consequences need depth |
 | Social Story | No | Yes | Yes | Every authored choice reveals a consequence and records the selected branch; story is still a short linear sequence, not an interconnected graph |
