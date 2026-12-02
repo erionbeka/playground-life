@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { allGames, GameConfig } from "@/data/games";
 import FlexibleThinkingEngine from "@/components/game/engines/FlexibleThinkingEngine";
+import { LanguageProvider } from "@/context/LanguageContext";
 
 const flexibleGames = allGames.filter((game) => game.engine === "flexible");
 
