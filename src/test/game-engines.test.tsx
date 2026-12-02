@@ -97,6 +97,7 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       fireEvent.click(screen.getByTestId("slide-climb-step"));
       fireEvent.click(screen.getByTestId("slide-climb-step"));
       fireEvent.click(screen.getByTestId("slide-climb-step"));
+      fireEvent.click(screen.getByTestId("slide-reached-top"));
       fireEvent.click(screen.getByTestId("slide-ready"));
       fireEvent.click(screen.getByTestId("slide-descend"));
       fireEvent.click(screen.getByTestId("slide-finish"));
@@ -713,6 +714,37 @@ describe("regressions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add one penguin" }));
     expect(screen.getAllByTestId("counting-item")).toHaveLength(1);
     expect(screen.getByTestId("counting-item").textContent).toBe("🐧");
+  });
+  it("lets a child choose when to leave the slide steps and stop mid-play without a score", () => {
+    const game: GameConfig = { id: "slide-fun-child-paced", name: "Slide Fun", emoji: "🛝", category: "playground", engine: "slide", description: "", skills: [], difficulty: "easy", estimatedMinutes: 1, supportsShared: false, supportsMultiplayer: false, config: { theme: "slide" } };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+    fireEvent.click(screen.getByTestId("slide-wait-clear"));
+    fireEvent.click(screen.getByTestId("slide-climb-step"));
+    expect(screen.getByTestId("slide-child-status")).toHaveTextContent("You are climbing");
+    expect(screen.getByTestId("slide-reached-top")).toBeEnabled();
+    fireEvent.click(screen.getByTestId("slide-reached-top"));
+    expect(screen.getByTestId("slide-child-status")).toHaveTextContent("You are at the top");
+    fireEvent.click(screen.getByTestId("slide-stop"));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(0);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      completedSuccessfully: false, trials: 0, correctTrials: 0, errors: 0, accuracy: 0,
+      trace: expect.objectContaining({ trials: [], events: expect.arrayContaining([expect.objectContaining({ type: "slide_reached_top" }), expect.objectContaining({ type: "slide_play_stopped" })]) }),
+      observations: expect.arrayContaining([expect.stringContaining("chose to stop"), expect.stringContaining("does not observe a real playground")]),
+    }));
+  });
+
+  it("allows stopping Slide Fun directly from the queue in Albanian", () => {
+    localStorage.setItem("playground-life-language", "sq");
+    const game: GameConfig = { id: "slide-fun-stop-sq", name: "Slide Fun", emoji: "🛝", category: "playground", engine: "slide", description: "", skills: [], difficulty: "easy", estimatedMinutes: 1, supportsShared: false, supportsMultiplayer: false, config: { theme: "slide" } };
+    const onComplete = vi.fn();
+    render(<LanguageProvider><>{(() => { const Engine = engineComponents.slide; return <Engine game={game} onInteraction={vi.fn()} onComplete={onComplete} />; })()}</></LanguageProvider>);
+    localStorage.removeItem("playground-life-language");
+    expect(screen.getByRole("button", { name: "Ndalu për tani" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ndalu për tani" }));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({ completedSuccessfully: false, trials: 0, accuracy: 0 }));
   });
   it("routes Swing Together to its dedicated pace, pause, and stop routine", () => {
     const game: GameConfig = {
