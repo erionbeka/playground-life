@@ -29,7 +29,7 @@ describe("game alignment registry", () => {
       expect(validateAlignment(getGameAlignment(game)), game.id).toEqual([]);
     }
 
-    expect(Object.keys(GAME_ALIGNMENT)).toHaveLength(242);
+    expect(Object.keys(GAME_ALIGNMENT)).toHaveLength(243);
   });
 
   it("projects every game into DAGG-2, Light, and Communication Matrix views", () => {
