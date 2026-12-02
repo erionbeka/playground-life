@@ -350,3 +350,14 @@ The former activity automatically removed a picture after a difficulty-dependent
 **Current slice:** the child chooses when to hide the pictures, can request to see them again, may revise a selected possibility, and explicitly continues each round. Stopping is available during preview and recall. Choices are accepted as exploratory participation; the engine records hide/replay/selection/revision/finalization/stop events without scored trials, errors, accuracy, visual-memory ability, or mastery claims. Core instructions, item names, accessible choice labels, and controls follow the app's English/Albanian setting.
 
 **Verification boundary:** rendered regression tests cover manual hide, choice revision, explicit continuation, stop during preview, and zero-score completion. Runtime AAC/switch/dwell and screen-reader review, report rendering, therapist-authored theme review, and supervised therapist/caregiver playthroughs remain open. This activity does not establish recall, visual closure, attention, or memory ability.
+
+
+### P1 — What Comes Next? must be exploratory, child-led, and evidence-safe
+
+**Source:** `PatternNextEngine.tsx`
+
+The former engine advanced immediately after a correct selection, dimmed incorrect options, played corrective feedback, adapted distractors and hints based on errors, and converted repeated pattern selections into accuracy, prediction, and mastery metrics. This made a brief game interaction look like a formal assessment and did not give the child a clear chance to revise or decide when to continue.
+
+**Current slice:** the child chooses a possible next item, can change that choice, can hear the pattern again, and explicitly continues or finishes. Stopping is available at any time. Choices are stored as descriptive participation events; no answer is marked right or wrong and no prediction, reasoning, pattern-recognition ability, or mastery score is calculated. The primary instructions and controls are available in English and Albanian.
+
+**Verification boundary:** rendered regression tests cover choice revision, explicit continuation, finishing, stopping, and zero scored trials. AAC/switch/dwell and screen-reader review, report rendering, review of every theme's cultural/developmental appropriateness, and supervised therapist/caregiver playthroughs remain open. The activity does not establish pattern-recognition or prediction ability.

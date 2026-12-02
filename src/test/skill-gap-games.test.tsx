@@ -101,16 +101,14 @@ describe("three-tone pattern rounds", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders an ABCABC repeating sequence of six chips for a three-tone game", async () => {
+  it("renders an ABCABC repeating sequence and waits for the child's explicit choice", () => {
     const game = threeTonePatternGames[0];
     expect(game).toBeDefined();
 
     const onComplete = vi.fn();
     const { container } = renderEngine(PatternNextEngine, game, onComplete);
 
-    const chips = Array.from(container.querySelectorAll<HTMLElement>(".mb-6 > span")).filter(
-      (el) => el.className.includes("h-16 w-16") && !el.className.includes("border-dashed"),
-    );
+    const chips = Array.from(container.querySelectorAll<HTMLElement>('[data-testid="pattern-sequence-chip"]'));
     expect(chips).toHaveLength(6);
     const symbols = chips.map((chip) => chip.textContent?.trim());
     expect(symbols[0]).not.toBe(symbols[1]);
@@ -119,16 +117,10 @@ describe("three-tone pattern rounds", () => {
     expect(symbols[1]).toBe(symbols[4]);
     expect(symbols[2]).toBe(symbols[5]);
 
-    let safety = 0;
-    while (!onComplete.mock.calls.length && safety < 40) {
-      for (const button of screen.getAllByRole("button")) {
-        if (onComplete.mock.calls.length) break;
-        fireEvent.click(button);
-      }
-      await advance(30);
-      safety += 1;
-    }
-    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole("button", { name: /^Choose / })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(onComplete).not.toHaveBeenCalled();
   });
 });
 
