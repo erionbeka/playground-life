@@ -8,6 +8,7 @@ import { getBuildTemplate } from "@/components/game/engines/buildingUtils";
 import { TRACE_PATHS } from "@/components/game/engines/TracingEngine";
 import { speak } from "@/lib/speech";
 import { LanguageProvider } from "@/context/LanguageContext";
+import OddOneOutEngine from "@/components/game/engines/OddOneOutEngine";
 
 vi.mock("@/lib/speech", () => ({ speak: vi.fn() }));
 
@@ -380,8 +381,19 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       }
       break;
     }
-    case "magic-toys":
     case "odd-one-out": {
+      let safety=0;
+      while(!onComplete.mock.calls.length && safety<8){
+        const choice=screen.queryByTestId("odd-one-out-option");
+        if(!choice) break;
+        fireEvent.click(choice);
+        const next=screen.queryByRole("button",{name:/continue|finish activity/i});
+        if(next) fireEvent.click(next);
+        safety+=1;
+      }
+      break;
+    }
+    case "magic-toys": {
       let safety = 0;
       while (!onComplete.mock.calls.length && safety < 60) {
         const buttons = screen.queryAllByRole("button");
@@ -418,73 +430,36 @@ afterEach(() => {
 });
 
 describe("game engine smoke coverage", () => {
-  it("keeps odd-one-out choices in the same positions after an incorrect answer", () => {
-    const game: GameConfig = {
-      id: "odd-one-out-stable-options",
-      name: "Odd One Out",
-      emoji: "🔍",
-      category: "thinking",
-      engine: "odd-one-out",
-      description: "",
-      skills: ["reasoning"],
-      difficulty: "easy",
-      estimatedMinutes: 1,
-      supportsShared: false,
-      supportsMultiplayer: false,
-      config: { theme: "animals" },
-    };
-    const { container } = renderGame(game);
-    const before = Array.from(container.querySelectorAll('[data-testid="odd-one-out-option"]'))
-      .map((button) => button.getAttribute("data-option"));
-
-    const wrongChoice = container.querySelector('[data-testid="odd-one-out-option"][data-option="🐈"]');
-    expect(wrongChoice).toBeTruthy();
-    fireEvent.click(wrongChoice!);
-
-    const after = Array.from(container.querySelectorAll('[data-testid="odd-one-out-option"]'))
-      .map((button) => button.getAttribute("data-option"));
-    expect(after).toEqual(before);
-    expect(wrongChoice).toBeDisabled();
-    expect(screen.getByRole("status")).toHaveTextContent(/look again/i);
+  it("lets the child explore and revise any picture without scoring", () => {
+    const game: GameConfig = { id:"odd-open", name:"Odd One Out", emoji:"🔍", category:"thinking", engine:"odd-one-out", description:"", skills:["exploration"], difficulty:"easy", estimatedMinutes:1, supportsShared:false, supportsMultiplayer:false, config:{theme:"animals"} };
+    const onComplete=vi.fn();
+    const {container}=renderGame(game,onComplete);
+    const options=container.querySelectorAll('[data-testid="odd-one-out-option"]');
+    expect(options).toHaveLength(4);
+    fireEvent.click(options[0]); fireEvent.click(options[1]);
+    expect(options[1]).toHaveAttribute("aria-pressed","true");
+    expect(screen.getByRole("status")).toHaveTextContent(/choice is saved/i);
+    expect(onComplete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button",{name:"Continue"}));
+    expect(screen.getByText(/Round 2 of 4/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button",{name:"Stop for now"}));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(0);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({trials:0,correctTrials:0,errors:0,accuracy:0}));
   });
 
-  it("calculates odd-one-out accuracy from all correct and incorrect choices", () => {
-    const game: GameConfig = {
-      id: "odd-one-out-evidence",
-      name: "Odd One Out",
-      emoji: "🔍",
-      category: "thinking",
-      engine: "odd-one-out",
-      description: "",
-      skills: ["reasoning"],
-      difficulty: "easy",
-      estimatedMinutes: 1,
-      supportsShared: false,
-      supportsMultiplayer: false,
-      config: { theme: "animals" },
-    };
-    const onComplete = vi.fn();
-    renderGame(game, onComplete);
-
-    const pick = (emoji: string) => {
-      const button = Array.from(document.querySelectorAll("button")).find((entry) => entry.textContent?.trim() === emoji);
-      expect(button).toBeDefined();
-      fireEvent.click(button!);
-    };
-    pick("🐈");
-    pick("🚗");
-    pick("🍕");
-    pick("🪑");
-
+  it("supports Albanian controls and finishing all picture groups", () => {
+    const game: GameConfig = { id:"odd-open-sq", name:"Odd One Out", emoji:"🔍", category:"thinking", engine:"odd-one-out", description:"", skills:["exploration"], difficulty:"easy", estimatedMinutes:1, supportsShared:false, supportsMultiplayer:false, config:{theme:"animals"} };
+    const onComplete=vi.fn();
+    render(<LanguageProvider initialLanguage="sq"><OddOneOutEngine game={game} onInteraction={vi.fn()} onComplete={onComplete}/></LanguageProvider>);
+    expect(screen.getByText("Gjej të ndryshmen")).toBeInTheDocument();
+    expect(screen.getByRole("button",{name:"Ndalu për tani"})).toBeInTheDocument();
+    for(let round=0;round<4;round+=1){
+      fireEvent.click(screen.getAllByTestId("odd-one-out-option")[0]);
+      fireEvent.click(screen.getByRole("button",{name:round===3 ? "Përfundo lojën" : "Vazhdo"}));
+    }
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete.mock.calls[0][0]).toBe(75);
-    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
-      trials: 4,
-      correctTrials: 3,
-      errors: 1,
-      accuracy: 75,
-      promptsNeeded: undefined,
-    }));
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({trials:0,accuracy:0}));
   });
 
   it("keeps What's Missing child-paced, revisable, and unscored", async () => {
