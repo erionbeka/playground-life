@@ -205,7 +205,7 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       break;
     }
     case "tapping": {
-      await advance(31000);
+      fireEvent.click(screen.getByRole("button", { name: /finish activity/i }));
       break;
     }
     case "action-imitation": {
@@ -319,6 +319,7 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
         fireEvent.pointerDown(field, { clientX: x * 4, clientY: y * 4 });
         await advance(20);
       }
+      fireEvent.click(screen.getByRole("button", { name: /^finish$/i }));
       await advance(100);
       break;
     }
@@ -1002,7 +1003,41 @@ describe("regressions", () => {
     expect(onComplete).toHaveBeenCalled();
   });
 
-  it("tapping games spawn visible targets before the countdown ends", async () => {
+
+  it("records tapping as unscored participation and lets the child stop at any time", () => {
+    const game: GameConfig = {
+      id: "tap-child-paced", name: "Tap Bubbles", emoji: "🫧", category: "motor-skills",
+      engine: "tapping", description: "", skills: [], difficulty: "easy", estimatedMinutes: 1,
+      supportsShared: false, supportsMultiplayer: false, config: { theme: "bubbles" },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+    fireEvent.click(screen.getByRole("button", { name: /bubbles 1, choose/i }));
+    expect(onComplete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /stop for now/i }));
+    expect(onComplete).toHaveBeenCalledWith(0, undefined, expect.objectContaining({
+      completedSuccessfully: false, trials: 0, correctTrials: 0, errors: 0, accuracy: 0,
+      trace: expect.objectContaining({ trials: [], events: expect.arrayContaining([expect.objectContaining({ type: "tapping_target_selected" })]) }),
+    }));
+  });
+
+  it("tracing offers keyboard-accessible checkpoints and unscored child-led completion", () => {
+    const game: GameConfig = {
+      id: "trace-accessible", name: "Trace Lines", emoji: "✏️", category: "motor-skills",
+      engine: "tracing", description: "", skills: [], difficulty: "easy", estimatedMinutes: 1,
+      supportsShared: false, supportsMultiplayer: false, config: { theme: "trace lines" },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+    fireEvent.click(screen.getByRole("button", { name: /explore checkpoint 1/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^finish$/i }));
+    expect(onComplete).toHaveBeenCalledWith(0, undefined, expect.objectContaining({
+      completedSuccessfully: false, trials: 0, correctTrials: 0, errors: 0, accuracy: 0,
+      trace: expect.objectContaining({ trials: [], events: expect.arrayContaining([expect.objectContaining({ type: "tracing_checkpoint_explored" })]) }),
+    }));
+  });
+
+  it("tapping games keep visible targets available without a countdown", async () => {
     const game: GameConfig = {
       id: "tap-bubbles",
       name: "Tap Bubbles",
