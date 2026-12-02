@@ -112,6 +112,57 @@ describe("flexible thinking engine", () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
+  it("lets a child revise a choice before continuing and records no scored trials", () => {
+    const game = flexibleGames[0];
+    const onComplete = vi.fn();
+    renderFlexibleGame(game, onComplete);
+
+    const firstChoice = screen.getByRole("button", { name: "Ask an adult" });
+    fireEvent.click(firstChoice);
+    expect(firstChoice).toHaveAttribute("aria-pressed", "true");
+
+    const revisedChoice = screen.getByRole("button", { name: "Give it some space" });
+    fireEvent.click(revisedChoice);
+    expect(revisedChoice).toHaveAttribute("aria-pressed", "true");
+    expect(firstChoice).toHaveAttribute("aria-pressed", "false");
+    expect(onComplete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByText(/scissors/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Finish activity" }));
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 0, correctTrials: 0, errors: 0, accuracy: 0,
+      trace: expect.objectContaining({
+        trials: [],
+        events: expect.arrayContaining([
+          expect.objectContaining({ type: "flexible_choice_revised" }),
+          expect.objectContaining({ type: "flexible_scenario_choice_finalized" }),
+        ]),
+      }),
+    }));
+  });
+
+  it("renders core child-facing controls in Albanian", () => {
+    const previousLanguage = localStorage.getItem("playground-life-language");
+    localStorage.setItem("playground-life-language", "sq");
+    try {
+      const game = flexibleGames[0];
+      render(
+        <LanguageProvider>
+          <FlexibleThinkingEngine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />
+        </LanguageProvider>,
+      );
+      expect(screen.getByText("Kur planet ndryshojnë")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Lëri pak hapësirë" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Ndalu për tani" })).toBeInTheDocument();
+    } finally {
+      if (previousLanguage === null) localStorage.removeItem("playground-life-language");
+      else localStorage.setItem("playground-life-language", previousLanguage);
+    }
+  });
+
   it("never times out on its own and keeps options available", async () => {
     const game = flexibleGames[0];
     const onComplete = vi.fn();
