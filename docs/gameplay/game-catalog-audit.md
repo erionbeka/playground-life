@@ -339,3 +339,14 @@ Both engines include core Albanian interface/story copy and regression tests for
 **Sound Memory:** the former Simon-style tone game automatically played each sequence, used repeated errors as a trigger for replay, and reported auditory-memory accuracy/mastery metrics. It now presents short digital bell patterns, offers a child-requested replay at any time after listening, allows another attempt without punitive feedback, and provides a stop control throughout. It records tone playback, replay requests, bell selections, round completion, and stop as observable participation events only. Completion has zero scored trials, errors, accuracy, or mastery; the activity explicitly does not assess hearing, auditory processing, or memory ability. A “Rainbow Bell Echo” catalog entry now exposes the dedicated engine with adult guidance about comfortable volume and optional replay.
 
 Both activities have English and Albanian child-facing controls. **Remaining:** test actual browser audio and volume behavior, AAC/switch/dwell and screen-reader operation, inspect saved trace/report rendering, and complete supervised therapist/caregiver playthroughs. These changes do not validate memory, hearing, auditory processing, or treatment outcomes.
+
+
+### P1 — What's Missing must be child-paced and evidence-safe
+
+**Source:** `WhatsMissingEngine.tsx`
+
+The former activity automatically removed a picture after a difficulty-dependent timer, asked the child to identify it, dimmed incorrect options, and reported visual-closure/working-memory trials with accuracy and mastery thresholds. The child could not choose when to hide or replay the picture set, and an incorrect selection was recorded as an error.
+
+**Current slice:** the child chooses when to hide the pictures, can request to see them again, may revise a selected possibility, and explicitly continues each round. Stopping is available during preview and recall. Choices are accepted as exploratory participation; the engine records hide/replay/selection/revision/finalization/stop events without scored trials, errors, accuracy, visual-memory ability, or mastery claims. Core instructions, item names, accessible choice labels, and controls follow the app's English/Albanian setting.
+
+**Verification boundary:** rendered regression tests cover manual hide, choice revision, explicit continuation, stop during preview, and zero-score completion. Runtime AAC/switch/dwell and screen-reader review, report rendering, therapist-authored theme review, and supervised therapist/caregiver playthroughs remain open. This activity does not establish recall, visual closure, attention, or memory ability.
