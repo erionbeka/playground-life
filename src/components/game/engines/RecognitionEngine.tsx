@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import { GameConfig } from "@/data/games";
+import { useLanguage } from "@/context/LanguageContext";
 import { shuffleItems } from "@/lib/shuffle";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import LearningLabel from "../LearningLabel";
@@ -14,6 +15,27 @@ interface Props {
   onComplete: (score: number, socialScore?: number, metrics?: import("../gameCompletion").GameCompletionMetrics) => void;
 }
 
+const SQ_TARGETS: Record<string, string> = {
+  "red things": "Zgjidh sendet me ngjyrë të kuqe", "blue things": "Zgjidh sendet me ngjyrë të kaltër",
+  "round objects": "Zgjidh sendet e rrumbullakëta", "square objects": "Zgjidh sendet katrore",
+  "learn animals": "Gjej figurat e kafshëve", "learn emotions": "Gjej figurat me fytyra",
+  "learn colors": "Gjej rrathët me ngjyra", "learn shapes": "Gjej format",
+  "rainbow sort": "Zgjidh ngjyrat e ylberit", "shape shadows": "Zgjidh hijet e formave",
+  "color mixing": "Zgjidh ngjyrat e përziera", "pattern fill": "Zgjidh pjesët e modelit që përsëritet",
+  "shape puzzle": "Zgjidh format e enigmës", "color match": "Zgjidh ngjyrat që përputhen",
+  "triangle hunt": "Gjej trekëndëshat", "symmetry mirror": "Zgjidh çiftet simetrike",
+};
+const SQ_ITEMS: Record<string, string> = {
+  Red: "E kuqe", Orange: "Portokalli", Yellow: "E verdhë", Green: "E gjelbër", Blue: "E kaltër",
+  Book: "Libër", Triangle: "Trekëndësh", Square: "Katror", Circle: "Rreth", Diamond: "Romb",
+  Tree: "Pemë", Car: "Makinë", Fish: "Peshk", Leaf: "Gjethe", Purple: "Vjollcë",
+  "🐶": "Qen", "🐱": "Mace", "🐸": "Bretkosë", "🐰": "Lepur", "🍎": "Mollë", "🚗": "Makinë",
+  "🍓": "Luleshtrydhe", "🌹": "Trëndafil", "🫐": "Boronicë", "🐟": "Peshk", "🍋": "Limon",
+  "⚽": "Top", "🟡": "Rreth i verdhë", "🍪": "Biskotë", "📘": "Libër", "🧱": "Tullë", "🔺": "Trekëndësh",
+  "🟦": "Katror blu", "⬜": "Katror i bardhë", "📦": "Kuti", "🍊": "Portokall", "🌙": "Hënë",
+  "😊": "Fytyrë 1", "😮": "Fytyrë 2", "😢": "Fytyrë 3", "😡": "Fytyrë 4",
+  "🔴": "Rreth i kuq", "🔵": "Rreth i kaltër", "🟢": "Rreth i gjelbër", "🌼": "Lule",
+};
 const themeTargets: Record<string, { target: string; items: string[]; correctItems: string[] }> = {
   "red things": { target: "Pick the red things", items: ["🍎", "🚗", "🍓", "🔵", "🌹", "🟢"], correctItems: ["🍎", "🚗", "🍓", "🌹"] },
   "blue things": { target: "Pick the blue things", items: ["🫐", "🐟", "🔵", "🍋", "🍎", "🟡"], correctItems: ["🫐", "🐟", "🔵"] },
@@ -35,10 +57,12 @@ const themeTargets: Record<string, { target: string; items: string[]; correctIte
 };
 
 export default function RecognitionEngine({ game, onInteraction, onComplete }: Props) {
+  const { lang } = useLanguage();
+  const sq = lang === "sq";
   const theme = String(game.config.theme || "default");
   const pack = themeTargets[theme] || themeTargets.default;
   const effective = {
-    target: typeof game.config.target === "string" && game.config.target ? game.config.target : pack.target,
+    target: sq ? (SQ_TARGETS[theme] || pack.target) : (typeof game.config.target === "string" && game.config.target ? game.config.target : pack.target),
     items: Array.isArray(game.config.items) ? (game.config.items as string[]) : pack.items,
     correctItems: Array.isArray(game.config.correctItems) ? (game.config.correctItems as string[]) : pack.correctItems,
   };
@@ -63,7 +87,7 @@ export default function RecognitionEngine({ game, onInteraction, onComplete }: P
   const [correctCount, setCorrectCount] = useState(0);
   const [mistakes, setMistakes] = useState(0);
   const [promptedResponses, setPromptedResponses] = useState(0);
-  const [feedback, setFeedback] = useState("Select all the matching items.");
+  const [feedback, setFeedback] = useState(sq ? "Zgjidh të gjitha figurat që përputhen." : "Select all the matching items.");
   const completedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
 
@@ -98,12 +122,12 @@ export default function RecognitionEngine({ game, onInteraction, onComplete }: P
     rec.mark();
 
     if (!isCorrect) {
-      setFeedback("That one does not match. Keep looking.");
+      setFeedback(sq ? "Kjo figurë nuk përputhet. Vazhdo të kërkosh." : "That one does not match. Keep looking.");
       rec.event("incorrect_response", "Selected a non-target item.");
       return;
     }
 
-    setFeedback("Yes, that matches.");
+    setFeedback(sq ? "Po, kjo përputhet." : "Yes, that matches.");
     if (nextCorrect >= totalCorrect && !completedRef.current) {
       completedRef.current = true;
       const trials = nextCorrect + nextMistakes;
@@ -113,11 +137,11 @@ export default function RecognitionEngine({ game, onInteraction, onComplete }: P
         errors: nextMistakes,
         masteryThreshold: masteryForSupport(supportLevel),
         promptsNeeded: nextPromptedResponses,
-        attemptsBySkill: { listenerResponding: trials, visualDiscrimination: trials },
+        attemptsBySkill: { visualDiscrimination: trials },
         observations: [
-          "Selected all " + totalCorrect + " target items from " + pool.length + " choices.",
-          nextMistakes > 0 ? "Selected " + nextMistakes + " non-target item" + (nextMistakes === 1 ? "" : "s") + " before completing the activity." : "Selected every target without selecting a non-target item.",
-          supportLevel === "high" || supportLevel === "moderate" ? "Visual star cues were displayed on target items." : "No visual target cue was displayed.",
+          sq ? `U zgjodhën të gjitha ${totalCorrect} figurat e synuara nga ${pool.length} mundësi.` : "Selected all " + totalCorrect + " target items from " + pool.length + " choices.",
+          nextMistakes > 0 ? (sq ? `U zgjodhën ${nextMistakes} figura të tjera para përfundimit.` : "Selected " + nextMistakes + " non-target item" + (nextMistakes === 1 ? "" : "s") + " before completing the activity.") : (sq ? "U zgjodhën të gjitha figurat e synuara pa zgjedhur të tjera." : "Selected every target without selecting a non-target item."),
+          supportLevel === "high" || supportLevel === "moderate" ? (sq ? "Në figurat e synuara u shfaqën shenja vizuale me yll." : "Visual star cues were displayed on target items.") : (sq ? "Nuk u shfaqën shenja vizuale për figurat e synuara." : "No visual target cue was displayed."),
         ],
       });
       onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
@@ -133,13 +157,13 @@ export default function RecognitionEngine({ game, onInteraction, onComplete }: P
 
       <div className="mb-6 rounded-2xl border border-border bg-card p-4 shadow-sm flex items-center justify-between">
         <div>
-          <p className="text-xs uppercase font-bold tracking-wider text-muted-foreground">ABLLS-R Listener Responding</p>
+          <p className="text-xs uppercase font-bold tracking-wider text-muted-foreground">{sq ? "Zgjedhja e figurave" : "Picture selection"}</p>
           <p className="text-lg font-display font-bold text-foreground">{effective.target}</p>
         </div>
         <button
           onClick={() => speak(effective.target)}
           className="rounded-xl bg-primary/10 p-3 text-primary hover:bg-primary/20 touch-target"
-          title="Play audio prompt"
+          aria-label={sq ? "Dëgjo udhëzimin" : "Hear instruction"}
         >
           🔊
         </button>
@@ -156,7 +180,7 @@ export default function RecognitionEngine({ game, onInteraction, onComplete }: P
             <button
               key={`${item}-${index}`}
               onClick={() => handlePick(index, item)}
-              aria-label={item}
+              aria-label={sq ? (SQ_ITEMS[item] || item) : item}
               aria-pressed={isSelected}
               data-response={isSelected ? (isTarget ? "correct" : "retry") : "unanswered"}
               className={`touch-target relative rounded-2xl border-2 p-6 text-4xl transition-colors ${
@@ -181,7 +205,7 @@ export default function RecognitionEngine({ game, onInteraction, onComplete }: P
       </div>
 
       <p className="mt-4 text-xs text-muted-foreground">
-        {supportLevel === "high" || supportLevel === "moderate" ? "💡 A visual star cue helps identify target pictures." : "Select all correct matching targets."}
+        {supportLevel === "high" || supportLevel === "moderate" ? (sq ? "💡 Ylli ndihmon për të dalluar figurat e synuara." : "💡 A visual star cue helps identify target pictures.") : (sq ? "Zgjidh të gjitha figurat që përputhen." : "Select all correct matching targets.")}
       </p>
     </div>
   );

@@ -338,13 +338,9 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       break;
     }
     case "echoic": {
-      let safety = 0;
-      while (!onComplete.mock.calls.length && safety < 40) {
-        const button = container.querySelector('[data-testid="echoic-copied"]');
-        if (button) fireEvent.click(button);
-        await advance(1800);
-        safety += 1;
-      }
+      fireEvent.click(screen.getByTestId("echoic-choice-0"));
+      fireEvent.click(screen.getByTestId("echoic-listen-only"));
+      fireEvent.click(screen.getByTestId("echoic-finish"));
       break;
     }
     case "magic-toys":
@@ -1114,34 +1110,40 @@ describe("regressions", () => {
     }));
   });
 
-  it("records a replayed echoic model before measuring the next response", async () => {
+  it("records an optional Echoic sound replay without inventing a scored response", async () => {
     const game: GameConfig = {
-      id: "echoic-replay-latency",
-      name: "Echoic Practice",
+      id: "echoic-replay",
+      name: "Sound Explorer",
       emoji: "👄",
       category: "language",
       engine: "echoic",
       description: "",
-      skills: ["vocal imitation"],
+      skills: ["speech-sound exploration"],
       difficulty: "easy",
       estimatedMinutes: 1,
       supportsShared: false,
       supportsMultiplayer: false,
-      config: { rounds: 1, models: [{ label: "ba", say: "ba", emoji: "🫧" }] },
+      config: { models: [{ label: "ba", say: "ba", emoji: "🫧" }] },
     };
     const onComplete = vi.fn();
     renderGame(game, onComplete);
 
-    await advance(500);
+    fireEvent.click(screen.getByTestId("echoic-choice-0"));
+    await advance(600);
     fireEvent.click(screen.getByTestId("echoic-hear-model"));
     await advance(600);
-    fireEvent.click(screen.getByTestId("echoic-copied"));
-    await advance(1200);
+    fireEvent.click(screen.getByTestId("echoic-tried"));
+    fireEvent.click(screen.getByTestId("echoic-finish"));
 
     const metrics = onComplete.mock.calls[0][2];
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(0);
     expect(onComplete.mock.calls[0][1]).toBeUndefined();
-    expect(metrics.trace.events.some((event: { type: string }) => event.type === "model_replayed")).toBe(true);
-    expect(metrics.trace.trials[0].latencyMs).toBeGreaterThanOrEqual(600);
+    expect(metrics).toMatchObject({ trials: 0, correctTrials: 0, errors: 0, accuracy: 0 });
+    expect(metrics.trace.events.map((event: { type: string }) => event.type)).toEqual(
+      expect.arrayContaining(["child_selected_sound", "child_requested_sound_replay", "child_self_reported_try", "activity_finished"])
+    );
+    expect(metrics.trace.trials).toHaveLength(0);
   });
 
   it("records measured response latency for intraverbal choices instead of a synthetic zero", async () => {

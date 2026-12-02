@@ -32,7 +32,7 @@ The following is a static source inventory of the 28 engine component files (inc
 | Choice Request | Yes | Yes | Yes | Strong modality/request foundation; preserve and deepen real-world scenarios |
 | Comment | Yes | Yes | Yes | Preserve open-ended comments and “no thank you” options; audit content variety |
 | Counting | Yes | Yes | Yes | Three picnic-preparation scenes with object placement; participation trace is deliberately unscored |
-| Echoic | Yes | Yes | No | Imitation activity; audit sound choices, opt-out, and non-vocal participation boundaries |
+| Echoic | Yes | Yes | Yes | Reworked as optional sound exploration; child and caregiver reports are separate, unscored events; rendered EN/SQ coverage added |
 | Face Builder | Yes | Yes | No | Inspect whether facial-part matching is framed as play rather than normative appearance |
 | Flexible Thinking | Yes | Yes | No | Archived content concerns exist; inspect each active prompt/answer pairing before expanding |
 | Unsupported engine state | No | No | Yes | Localized blocking state; no interaction or completion path |
@@ -111,18 +111,34 @@ The engine now presents contextual scenes and destinations that collect accepted
 
 **Latest slice:** the first catalog sorting activity is now an open-ended playroom collection: every item can go to any destination, the child can undo the last placement, select and move any earlier placement to another collection (including after reaching the review screen), review the finished collections, and finish with items left unplaced. Move selections are recorded as participation events, not scored trials. Placed-item controls expose a stable, localized accessible name and selected state; a regression test exercises selecting and moving an item through the destination controls. Its trace is participation-only with zero scored trials. The other category-led sorting activities retain their guided correctness mechanic. **Remaining direction:** verify AAC/switch/dwell/caregiver access in runtime.
 
-### Keep / protect — Matching and Choice Request
+### Echoic — optional sound exploration and evidence provenance
 
-**Sources:** `MatchingEngine.tsx`, `ChoiceRequestEngine.tsx`
+**Source:** `src/components/game/engines/EchoicEngine.tsx`
 
-- Matching already has multiple variants, authored content, adaptive configuration, a recorder, and metrics. Audit each variant and its content before rewriting.
-- Choice Request already has everyday scenarios, adaptive configuration, request ladders, multiple communication strategies/modalities, a recorder, and localization handling. Preserve modality equivalence, access to “stop” and “break”, and child agency. Improve scenario realism rather than replacing its communication model.
+The previous flow automatically advanced through a fixed sequence after the child pressed “I copied it”, then submitted every round as correct and described the result as adult-confirmed vocal imitation. No adult confirmation control existed, and the app did not observe speech. That was not a defensible evidence path.
+
+The revised activity is a self-paced sound explorer. The child chooses which model to hear and can replay it, select “I tried it”, choose listening-only, request a caregiver model, choose another sound, take a break, or finish. There is no mandatory number of rounds and no automatic progression. Caregiver confirmation of a model and caregiver report of hearing an attempt are separate events from the child's own selections.
+
+Completion is participation-only: zero scored trials, zero accuracy, and no mastery claim. The trace distinguishes sound selection, child self-report, listening-only choice, caregiver model confirmation, and caregiver report. It explicitly states that the app does not observe speech or assess pronunciation, spontaneous language, or communication ability. Child-facing instructions and controls follow the app's English/Albanian language setting.
+
+Rendered tests cover optional response paths, caregiver event provenance, unscored completion, and Albanian labels. Runtime AAC/switch/dwell access, speech-device compatibility, and therapist playthrough remain open. This is a guided sound-exploration activity, not a validated speech assessment or proof of vocal imitation.
+
+### Matching and Recognition — focused source improvements
+
+**Sources:** `MatchingEngine.tsx`, `RecognitionEngine.tsx`, `games.ts`
+
+- Matching category and pair variants now use the app language for their child-facing category/item names, card accessible names, and progress labels where catalog labels have known Albanian equivalents. Category controls and item names have a rendered Albanian regression test. Unknown therapist-authored labels remain unchanged rather than being mistranslated; catalog content still needs a complete EN/SQ audit.
+- Recognition prompts, feedback, support-cue explanation, audio-control accessible name, and supported text-item accessible names now follow the app language. The Albanian spoken prompt uses the translated target.
+- Recognition evidence now records visual discrimination only; it no longer claims listener responding merely because the child selected a picture after a visual/text prompt.
+- The former “Learn Emotions” catalog item is now “Face Picture Search”. It asks the child to find face pictures and does not label or assess the emotions of the person represented.
+- The engine-level tests cover Albanian category labels, recognition prompt, accessible audio control, and spoken prompt. Pair-variant playthroughs, every catalog theme, AAC/switch/dwell runtime access, and end-to-end saved trace review remain open.
+- Choice Request remains unchanged: preserve modality equivalence, access to “stop” and “break”, and child agency. Improve scenario realism rather than replacing its communication model.
 
 ### P1/P2 — other engine families requiring focused review
 
 - **Social / open-ended play:** keep exploratory choice and unscored participation. Add consequence and richer scene variation without turning the activities into compliance tests.
 - **Regulation:** child chooses whether and how to participate. A regulation choice or break is not a failed round; do not infer emotional state from a selection.
-- **Echoic / intraverbal / listen:** inspect speech/listening assumptions and provide equivalent non-vocal or visual participation where the activity objective allows it.
+- **Echoic:** the current slice removes forced imitation completion and scored vocal-trial claims; it provides listening-only, self-reported try, caregiver-model, break, and finish paths with EN/SQ copy. Intraverbal and Listen still need a separate evidence and access review before their metrics can be trusted.
 - **Face Builder / Situation Feelings:** avoid normative appearance or emotion-labeling claims. A face picture is not proof of a child's or another person's internal state.
 - **Memory / sound memory / sequence:** inspect timing, replay, and sensory load. Timers must not create urgency or punish slower processing.
 - **Tracing / tapping:** inspect motor tolerance, switch/dwell/keyboard alternatives, target size, speed, and reduced-motion behavior.

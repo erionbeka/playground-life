@@ -6,6 +6,7 @@ import { emojiFor } from "@/lib/gameAssets";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
 import { buildCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
   game: GameConfig;
@@ -32,6 +33,27 @@ const emojiSets: Record<string, string[]> = {
   default: ["🔴", "🔵", "🟢", "🟡", "🟣", "🟠", "⬛", "⬜"],
 };
 
+const SQ_MATCH_LABELS: Record<string, string> = {
+  animals: "kafshë", food: "ushqim", vehicles: "mjete", emotions: "emocione", nature: "natyrë",
+  colors: "ngjyra", letters: "shkronja", numbers: "numra", shapes: "forma", tools: "mjete pune",
+  textures: "tekstura", seasons: "stinë", "body parts": "pjesë të trupit",
+  triangle: "trekëndësh", square: "katror", circle: "rreth", diamond: "romb", rectangle: "drejtkëndësh",
+  heart: "zemër", oval: "oval", cube: "kub", hammer: "çekan", saw: "sharrë", wrench: "çelës",
+  brush: "furçë", ruler: "vizore", key: "çelës", tape: "shirit", nail: "gozhdë",
+  spring: "pranverë", summer: "verë", fall: "vjeshtë", winter: "dimër", rain: "shi", sun: "diell",
+  snow: "borë", wind: "erë", eye: "sy", ear: "vesh", hand: "dorë", foot: "këmbë",
+  nose: "hundë", mouth: "gojë", arm: "krah", leg: "këmbë", guitar: "kitarë", piano: "piano",
+  violin: "violinë", drum: "daulle", microphone: "mikrofon", headphones: "kufje",
+  "music note": "notë muzikore", "sheet music": "partiturë", shirt: "këmishë", pants: "pantallona",
+  hat: "kapelë", gloves: "doreza", socks: "çorape", dress: "fustan", shoes: "këpucë", coat: "pallto",
+  cat: "mace", dog: "qen", bird: "zog", cow: "lopë", pig: "derr", tractor: "traktor",
+  bus: "autobus", train: "tren", apple: "mollë", bread: "bukë", milk: "qumësht",
+  farm: "fermë", city: "qytet", wet: "i/e lagur", dry: "i/e thatë", toys: "lodra",
+  sky: "qiell", land: "tokë", water: "ujë", fruits: "fruta", vegetables: "perime", sweets: "ëmbëlsira",
+  "🐶": "qen", "🐱": "mace", "🐰": "lepur", "🐸": "bretkosë", "🦊": "dhelpër", "🐼": "panda", "🐨": "koalë", "🦁": "luan",
+  "🍎": "mollë", "🍌": "banane", "🍕": "picë", "🍦": "akullore", "🧁": "kek", "🍩": "donut", "🥕": "karotë", "🍇": "rrush",
+  "🚗": "makinë", "🚌": "autobus", "🚀": "raketë", "✈️": "aeroplan", "🚂": "tren", "🏍️": "motor", "🚲": "biçikletë", "⛵": "varkë",
+};
 type PairVariant = "open" | "flip" | "shadow";
 type PairGroup = [string, string];
 const EMPTY_PAIR_GROUPS: PairGroup[] = [];
@@ -93,6 +115,8 @@ function buildGroupDeck(groups: PairGroup[], seed: number | undefined): PairCard
 }
 
 function PairBoard({ game, onInteraction, onComplete, variant }: Props & { variant: PairVariant }) {
+  const { lang } = useLanguage();
+  const sq = lang === "sq";
   const pairs = typeof game.config.pairs === "number" ? (game.config.pairs as number) : 4;
   const theme = String(game.config.theme || "default");
   const emojis = emojiSets[theme] || emojiSets.default;
@@ -113,6 +137,7 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
   const visiblePairCount = cards.length > 0 ? cards.length / 2 : totalPairs;
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const { supportLevel } = getAdaptiveGameConfig(game);
+  const labelFor = (value: string) => (sq ? (SQ_MATCH_LABELS[value.toLowerCase()] || value) : value);
 
   useEffect(() => {
     rec.mark();
@@ -200,8 +225,8 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
               masteryThreshold: masteryForSupport(supportLevel),
               attemptsBySkill: { visualMatching: totalTrials },
               observations: [
-                `Matched ${visiblePairCount} pairs in ${totalTrials} attempts.`,
-                errors > 0 ? `Made ${errors} incorrect pair attempt${errors === 1 ? "" : "s"}.` : "Matched every pair without an incorrect pair attempt.",
+                sq ? `U gjetën ${visiblePairCount} çifte në ${totalTrials} përpjekje.` : `Matched ${visiblePairCount} pairs in ${totalTrials} attempts.`,
+                errors > 0 ? (sq ? `U bënë ${errors} përpjekje të pasakta.` : `Made ${errors} incorrect pair attempt${errors === 1 ? "" : "s"}.`) : (sq ? "U gjetën të gjitha çiftet pa gabime." : "Matched every pair without an incorrect pair attempt."),
               ],
             });
             onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
@@ -235,11 +260,11 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
       <div className="mb-4 text-center">
         {variant === "flip" ? (
           <p className="text-sm text-muted-foreground">
-            Matched {matchedCount} of {visiblePairCount} pairs
+            {sq ? `U gjetën ${matchedCount} nga ${visiblePairCount} çifte` : `Matched ${matchedCount} of ${visiblePairCount} pairs`}
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Matched: {matchedCount}/{visiblePairCount} · Moves: {moves}
+            {sq ? `Çifte: ${matchedCount}/${visiblePairCount} · Lëvizje: ${moves}` : `Matched: ${matchedCount}/${visiblePairCount} · Moves: ${moves}`}
           </p>
         )}
       </div>
@@ -252,7 +277,7 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
             whileTap={{ scale: 0.92 }}
             onClick={() => handleTap(index)}
             disabled={resolving}
-            aria-label={`${card.label} card`}
+            aria-label={sq ? `Kartë: ${labelFor(card.label)}` : `${card.label} card`}
             data-pair-id={card.pairId}
             data-card-role={card.role}
             className={`touch-target flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl border-2 text-3xl transition-all ${
@@ -269,7 +294,7 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
                   className={`text-4xl ${card.role === "shadow" ? "brightness-0 opacity-40" : ""}`}
                   aria-hidden="true"
                 >
-                  {emojiFor(card.label) || card.label}
+                  {emojiFor(card.label) || labelFor(card.label)}
                 </span>
                 <span
                   className={
@@ -286,7 +311,7 @@ function PairBoard({ game, onInteraction, onComplete, variant }: Props & { varia
                 {emojiFor(card.label) ? (
                   <span className="text-4xl" aria-hidden="true">{emojiFor(card.label)}</span>
                 ) : null}
-                <span className="text-xs font-bold leading-tight">{card.label}</span>
+                <span className="text-xs font-bold leading-tight">{labelFor(card.label)}</span>
               </span>
             ) : (
               "❓"
@@ -304,6 +329,9 @@ interface CategoryItem {
 }
 
 function CategoryBoard({ game, onInteraction, onComplete }: Props) {
+  const { lang } = useLanguage();
+  const sq = lang === "sq";
+  const labelFor = (value: string) => (sq ? (SQ_MATCH_LABELS[value.toLowerCase()] || value) : value);
   const categories = Array.isArray(game.config.categories) ? (game.config.categories as string[]) : [];
   const categoryItems = (game.config.categoryItems as Record<string, string[]> | undefined) || {};
   const items: CategoryItem[] = categories.flatMap((category) =>
@@ -365,8 +393,8 @@ function CategoryBoard({ game, onInteraction, onComplete }: Props) {
           masteryThreshold: masteryForSupport(supportLevel),
           attemptsBySkill: { categoryMatching: trials },
           observations: [
-            `Placed ${total} items into ${categories.length} categories.`,
-            errors > 0 ? `Made ${errors} incorrect category choice${errors === 1 ? "" : "s"}.` : "Placed every item in the correct category on the first attempt.",
+            sq ? `U vendosën ${total} sende në ${categories.length} kategori.` : `Placed ${total} items into ${categories.length} categories.`,
+            errors > 0 ? (sq ? `U bënë ${errors} zgjedhje të pasakta të kategorisë.` : `Made ${errors} incorrect category choice${errors === 1 ? "" : "s"}.`) : (sq ? "Çdo send u vendos në kategorinë përkatëse në përpjekjen e parë." : "Placed every item in the correct category on the first attempt."),
           ],
         });
         onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
@@ -391,7 +419,7 @@ function CategoryBoard({ game, onInteraction, onComplete }: Props) {
           <button
             key={category}
             type="button"
-            aria-label={`${category} category`}
+            aria-label={sq ? `Kategoria ${labelFor(category)}` : `${category} category`}
             onClick={() => handleCategory(category)}
             disabled={resolving}
             className={`touch-target rounded-2xl border-2 px-6 py-4 text-lg font-bold transition-all ${
@@ -400,7 +428,7 @@ function CategoryBoard({ game, onInteraction, onComplete }: Props) {
                 : "border-border bg-primary/10"
             }`}
           >
-            {category}
+            {labelFor(category)}
           </button>
         ))}
       </div>
@@ -413,7 +441,7 @@ function CategoryBoard({ game, onInteraction, onComplete }: Props) {
             <button
               key={item.label}
               type="button"
-              aria-label={`${item.label} card`}
+              aria-label={sq ? `Kartë: ${labelFor(item.label)}` : `${item.label} card`}
               onClick={() => handleItem(item.label)}
               disabled={resolving}
               className={`touch-target flex aspect-square items-center justify-center rounded-2xl border-2 text-2xl transition-all ${
@@ -424,7 +452,7 @@ function CategoryBoard({ game, onInteraction, onComplete }: Props) {
 
                 {emojiFor(item.label) ? <span aria-hidden="true" className="text-3xl">{emojiFor(item.label)}</span> : null}
 
-                <span className="text-sm font-semibold">{item.label}</span>
+                <span className="text-sm font-semibold">{labelFor(item.label)}</span>
 
               </span>
             </button>
