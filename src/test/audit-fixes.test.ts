@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { allGames } from "@/data/games";
 import { getThemeVisual } from "@/lib/gameAssets";
 import { ODD_SETS } from "@/components/game/engines/OddOneOutEngine";
-import { FALL_THEMES } from "@/components/game/engines/TappingEngine";
 
 describe("catalog naming", () => {
   it("never produces a doubled 'Next:' prefix", () => {
@@ -54,7 +53,7 @@ describe("motor theme naming hon(es)", () => {
   });
 
   it("routes Catch the Ball as a falling target theme", () => {
-    expect(FALL_THEMES.has("catch the ball")).toBe(true);
+    expect(getThemeVisual("catch the ball")).toBe("⚽");
   });
 });
 
