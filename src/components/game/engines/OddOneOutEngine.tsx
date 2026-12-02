@@ -13,7 +13,7 @@ interface Props {
 }
 interface OddRow { group: string[]; odd: string; reason: string; }
 
-const ODD_SETS: Record<string, OddRow[]> = {
+export const ODD_SETS: Record<string, OddRow[]> = {
   animals: [
     { group: ["🐕", "🐈", "🐇"], odd: "🚗", reason: "a car is not an animal" },
     { group: ["🐸", "🐟", "🦆"], odd: "🍕", reason: "pizza is not an animal" },
