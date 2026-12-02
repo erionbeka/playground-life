@@ -5,7 +5,7 @@ import FlexibleThinkingEngine from "@/components/game/engines/FlexibleThinkingEn
 
 const flexibleGames = allGames.filter((game) => game.engine === "flexible");
 
-const ENTITLED_ACTIONS = ["give space", "ask an adult", "say no", "take a break", "use aac", "gesture"];
+const ENTITLED_LABELS = ["Give it some space", "Ask an adult", "Say no thank you", "Take a break", "Use my AAC to ask", "Use a gesture"];
 
 async function advance(ms: number) {
   await act(async () => {
@@ -80,7 +80,7 @@ describe("flexible thinking engine", () => {
     for (const button of buttons) {
       const label = (button.getAttribute("aria-label") || "").toLowerCase();
       if (label.includes("stop")) continue;
-      expect(ENTITLED_ACTIONS).toContain(label);
+      expect(ENTITLED_LABELS).toContain(label);
     }
   });
 
