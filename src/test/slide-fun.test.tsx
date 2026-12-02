@@ -42,6 +42,8 @@ describe("Slide Fun turn-taking rehearsal", () => {
     fireEvent.click(screen.getByTestId("slide-climb-step"));
     fireEvent.click(screen.getByTestId("slide-climb-step"));
     fireEvent.click(screen.getByTestId("slide-climb-step"));
+    expect(screen.getByTestId("slide-child-status")).toHaveTextContent("You are climbing");
+    fireEvent.click(screen.getByTestId("slide-reached-top"));
     expect(screen.getByTestId("slide-child-status")).toHaveTextContent("You are at the top");
 
     fireEvent.click(screen.getByTestId("slide-wait-top"));
@@ -51,7 +53,7 @@ describe("Slide Fun turn-taking rehearsal", () => {
 
     fireEvent.click(screen.getByTestId("slide-invite-friend"));
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onInteraction).toHaveBeenCalledTimes(11);
+    expect(onInteraction).toHaveBeenCalledTimes(12);
     const [score, socialScore, metrics] = onComplete.mock.calls[0];
     expect(score).toBe(0);
     expect(socialScore).toBeUndefined();
@@ -86,6 +88,7 @@ describe("Slide Fun turn-taking rehearsal", () => {
     fireEvent.click(screen.getByTestId("slide-climb-step"));
     fireEvent.click(screen.getByTestId("slide-climb-step"));
     fireEvent.click(screen.getByTestId("slide-climb-step"));
+    fireEvent.click(screen.getByTestId("slide-reached-top"));
     fireEvent.click(screen.getByTestId("slide-ready"));
     fireEvent.click(screen.getByTestId("slide-descend"));
     fireEvent.click(screen.getByTestId("slide-finish"));
