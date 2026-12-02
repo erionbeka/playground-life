@@ -48,7 +48,7 @@ afterEach(() => {
 });
 
 describe("Listen & choose evidence", () => {
-  it("counts incorrect choices and successful retries as separate attempts without calling a retry an adult prompt", async () => {
+  it("counts multimodal direction selections without inferring auditory comprehension", async () => {
     const game = makeGame("listen", {
       rounds: 1,
       directions: [{
@@ -79,25 +79,26 @@ describe("Listen & choose evidence", () => {
       correctTrials: 1,
       errors: 1,
       accuracy: 50,
-      attemptsBySkill: { listening: 2, directionSteps: 1, directions: 1 },
+      attemptsBySkill: { multimodalDirectionChoices: 2, directionSteps: 1, directions: 1 },
     }));
     expect(metrics.trace.trials).toHaveLength(2);
     expect(metrics.trace.trials[0]).toEqual(expect.objectContaining({ correct: false, prompted: false }));
     expect(metrics.trace.trials[1]).toEqual(expect.objectContaining({
       correct: true,
-      prompted: true,
-      promptLevel: "model",
+      prompted: false,
+      promptLevel: "independent",
       choiceCount: 3,
       options: expect.arrayContaining(["ball", "cup", "shoe"]),
     }));
     expect(metrics.observations).toEqual(expect.arrayContaining([
-      expect.stringMatching(/responses after an explicit direction replay are recorded as model-prompted/i),
+      expect.stringMatching(/does not isolate auditory comprehension or listening ability/i),
+      expect.stringMatching(/replaying a direction is not classified as a model prompt/i),
     ]));
   });
 });
 
-describe("Intraverbal evidence", () => {
-  it("counts retries accurately and locks a completed phrase against duplicate taps", async () => {
+describe("Intraverbal phrase exploration evidence", () => {
+  it("records phrase selections without language-scoring trials and locks duplicate taps", async () => {
     const game = makeGame("intraverbal", {
       rounds: 1,
       prompts: [{
@@ -123,20 +124,23 @@ describe("Intraverbal evidence", () => {
 
     expect(onComplete).toHaveBeenCalledTimes(1);
     const metrics = onComplete.mock.calls[0][2];
-    expect(onComplete.mock.calls[0][0]).toBe(50);
+    expect(onComplete.mock.calls[0][0]).toBe(0);
     expect(metrics).toEqual(expect.objectContaining({
-      trials: 2,
-      correctTrials: 1,
-      errors: 1,
-      accuracy: 50,
-      attemptsBySkill: { intraverbalResponses: 2, phraseCompletions: 1 },
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
+      attemptsBySkill: { phraseChoiceSelections: 1 },
     }));
-    expect(metrics.trace.trials).toHaveLength(2);
-    expect(metrics.trace.trials[0]).toEqual(expect.objectContaining({ correct: false, prompted: false }));
-    expect(metrics.trace.trials[1]).toEqual(expect.objectContaining({ correct: true, prompted: true, promptLevel: "model" }));
+    expect(metrics.trace.trials).toHaveLength(0);
+    expect(metrics.trace.events).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "child_explored_phrase_option", detail: "cup" }),
+      expect.objectContaining({ type: "child_selected_phrase_completion", detail: "tree" }),
+      expect.objectContaining({ type: "activity_finished" }),
+    ]));
     expect(metrics.observations).toEqual(expect.arrayContaining([
-      expect.stringMatching(/does not establish spontaneous or generalized conversational language/i),
-      expect.stringMatching(/correct response after the phrase is repeated is recorded as model-prompted/i),
+      expect.stringMatching(/did not capture or verify spoken language/i),
+      expect.stringMatching(/no correctness, fluency, expressive-language, or mastery score/i),
     ]));
   });
 });

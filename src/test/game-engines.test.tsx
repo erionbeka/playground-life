@@ -370,6 +370,7 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
 }
 
 beforeEach(() => {
+  vi.clearAllMocks();
   vi.useFakeTimers();
   vi.spyOn(Math, "random").mockReturnValue(0);
 });
@@ -815,26 +816,30 @@ describe("regressions", () => {
     const onComplete = vi.fn();
     renderGame(game, onComplete);
 
-    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Choose book" }));
-    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak).not.toHaveBeenCalled();
     expect(screen.getByText(/Not quite\. Try again, or use the sound button/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Choose cup" }));
     await advance(700);
     expect(screen.getByText("Step 2 of 2")).toBeInTheDocument();
-    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByTestId("listen-hear-again"));
-    expect(speak).toHaveBeenCalledTimes(2);
+    expect(speak).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Choose apple" }));
     await advance(700);
     expect(onComplete).toHaveBeenCalledTimes(1);
     const metrics = onComplete.mock.calls[0][2];
     expect(onComplete.mock.calls[0][1]).toBeUndefined();
     expect(metrics.promptsNeeded).toBeUndefined();
-    expect(metrics.trace.trials.map((trial: { prompted: boolean }) => trial.prompted)).toEqual([false, false, true]);
-    expect(metrics.trace.events.some((event: { type: string }) => event.type === "instruction_replayed")).toBe(true);
+    expect(metrics.trace.trials.every((trial: { prompted: boolean; promptLevel?: string }) =>
+      trial.prompted === false && trial.promptLevel === "independent")).toBe(true);
+    expect(metrics.trace.events.some((event: { type: string }) => event.type === "child_requested_direction_audio")).toBe(true);
+    expect(metrics.observations).toEqual(expect.arrayContaining([
+      expect.stringMatching(/does not isolate auditory comprehension/i),
+    ]));
   });
 
   it("recognition games complete after finding only the intended answers", () => {
@@ -1146,7 +1151,7 @@ describe("regressions", () => {
     expect(metrics.trace.trials).toHaveLength(0);
   });
 
-  it("records measured response latency for intraverbal choices instead of a synthetic zero", async () => {
+  it("records phrase selections as participation events without language-scoring trials", async () => {
     const game: GameConfig = {
       id: "intraverbal-latency",
       name: "Question Starters",
@@ -1176,13 +1181,23 @@ describe("regressions", () => {
     const onComplete = vi.fn();
     renderGame(game, onComplete);
 
-    await advance(650);
+    expect(speak).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("intraverbal-hear-again"));
+    expect(speak).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Choose What" }));
     await advance(1000);
 
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(0);
     expect(onComplete.mock.calls[0][1]).toBeUndefined();
     const metrics = onComplete.mock.calls[0][2];
-    expect(metrics.trace.trials[0].latencyMs).toBeGreaterThanOrEqual(650);
+    expect(metrics.trials).toBe(0);
+    expect(metrics.correctTrials).toBe(0);
+    expect(metrics.errors).toBe(0);
+    expect(metrics.trace.trials).toHaveLength(0);
+    expect(metrics.trace.events.map((event: { type: string }) => event.type)).toEqual(
+      expect.arrayContaining(["phrase_prompt_shown", "child_requested_phrase_prompt_replay", "child_selected_phrase_completion", "activity_finished"]),
+    );
   });
 
   it("loads question-word prompts for the Question Starters catalog game", () => {
