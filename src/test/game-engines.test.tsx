@@ -731,7 +731,7 @@ describe("regressions", () => {
     expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
       completedSuccessfully: false, trials: 0, correctTrials: 0, errors: 0, accuracy: 0,
       trace: expect.objectContaining({ trials: [], events: expect.arrayContaining([expect.objectContaining({ type: "slide_reached_top" }), expect.objectContaining({ type: "slide_play_stopped" })]) }),
-      observations: expect.arrayContaining([expect.stringContaining("chose to stop"), expect.stringContaining("does not observe a real playground")]),
+      observations: expect.arrayContaining([expect.stringContaining("chose to stop"), expect.stringContaining("did not observe a real playground")]),
     }));
   });
 
