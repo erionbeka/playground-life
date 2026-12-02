@@ -32,7 +32,8 @@ describe("Sandy Shapes open-ended sandbox play", () => {
 
     fireEvent.click(screen.getByTestId("sandy-add-circle"));
     fireEvent.click(screen.getByTestId("sandy-add-triangle"));
-    expect(screen.getAllByTestId("sandy-placed-shape")).toHaveLength(2);
+    expect(screen.getByTestId("sandy-cell-0")).toHaveAttribute("aria-label", "Circle, spot 1");
+    expect(screen.getByTestId("sandy-cell-1")).toHaveAttribute("aria-label", "Triangle, spot 2");
 
     fireEvent.click(screen.getByTestId("sandy-cell-0"));
     fireEvent.click(screen.getByTestId("sandy-cell-4"));
@@ -40,7 +41,7 @@ describe("Sandy Shapes open-ended sandbox play", () => {
 
     fireEvent.click(screen.getByTestId("sandy-cell-1"));
     fireEvent.click(screen.getByTestId("sandy-remove-selected"));
-    expect(screen.getAllByTestId("sandy-placed-shape")).toHaveLength(1);
+    expect(screen.getByTestId("sandy-cell-1")).toHaveAttribute("aria-label", "Empty sand spot 2");
 
     fireEvent.click(screen.getByTestId("sandy-finish"));
     expect(onComplete).toHaveBeenCalledTimes(1);
