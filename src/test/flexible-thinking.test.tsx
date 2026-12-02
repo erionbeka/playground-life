@@ -24,9 +24,11 @@ async function finishByClickingAnyOption(game: GameConfig) {
   renderFlexibleGame(game, onComplete);
   let safety = 0;
   while (!onComplete.mock.calls.length && safety < 14) {
-    const buttons = screen.queryAllByRole("button");
-    if (buttons.length === 0) break;
-    fireEvent.click(buttons[buttons.length - 1]);
+    const choice = screen.getAllByRole("button").find((button) => button.hasAttribute("aria-pressed"));
+    if (!choice) break;
+    fireEvent.click(choice);
+    const continueButton = screen.queryByRole("button", { name: /^(continue|finish activity)$/i });
+    if (continueButton && !(continueButton as HTMLButtonElement).disabled) fireEvent.click(continueButton);
     await advance(300);
     safety += 1;
   }
