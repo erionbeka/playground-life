@@ -13,6 +13,8 @@ interface Props {
 }
 
 // These visual paths invite exploration; they are not motor-accuracy templates.
+// Path definitions are exported for engine tests and catalog tooling.
+// eslint-disable-next-line react-refresh/only-export-components
 export const TRACE_PATHS: Record<string, { label: string; points: [number, number][] }> = {
   "trace lines": {
     label: "Straight line",
