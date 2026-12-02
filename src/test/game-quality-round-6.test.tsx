@@ -1,5 +1,5 @@
 import { ComponentType } from "react";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GameConfig } from "@/data/games";
 import { ENGINE_COMPONENTS } from "@/components/game/GameEngineView";
@@ -46,37 +46,40 @@ afterEach(() => {
 });
 
 describe("Tapping gameplay and evidence", () => {
-  it("uses recognizable theme artwork and records every target response as a trial", async () => {
+  it("keeps recognizable targets available and records participation without performance scoring", async () => {
     const game = makeGame("tapping", {
       theme: "butterflies",
       supportLevel: "moderate",
       assignedDifficulty: "easy",
+      targetCount: 6,
     });
     const onComplete = vi.fn();
     const Engine = ENGINE_COMPONENTS.tapping as ComponentType<EngineProps>;
     render(<Engine game={game} onInteraction={vi.fn()} onComplete={onComplete} />);
 
-    for (let hit = 0; hit < 10; hit += 1) {
-      if (hit > 0) await advance(950);
-      const target = screen.getByRole("button", { name: "butterflies target" });
+    const field = screen.getByRole("region", { name: "Target field" });
+    for (let index = 1; index <= 6; index += 1) {
+      const target = within(field).getByRole("button", { name: `butterflies ${index}, choose` });
       expect(target).toHaveTextContent("🦋");
       fireEvent.click(target);
     }
 
+    // Exploring every target does not automatically complete or score the activity.
+    expect(onComplete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Finish activity" }));
+
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete.mock.calls[0][0]).toBe(100);
+    expect(onComplete.mock.calls[0][0]).toBe(0);
     expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
-      trials: 10,
-      correctTrials: 10,
+      trials: 0,
+      correctTrials: 0,
       errors: 0,
-      accuracy: 100,
-      trace: expect.objectContaining({
-        trials: expect.arrayContaining([
-          expect.objectContaining({ correct: true, prompted: false }),
-        ]),
-      }),
+      accuracy: 0,
+      observations: expect.arrayContaining([
+        expect.stringContaining("selected 6 of 6"),
+        expect.stringContaining("no target expired"),
+      ]),
     }));
-    expect(onComplete.mock.calls[0][2].trace.trials).toHaveLength(10);
   });
 });
 

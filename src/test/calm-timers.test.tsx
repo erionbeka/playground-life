@@ -1,44 +1,25 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { allGames } from "@/data/games";
 import TappingEngine from "@/components/game/engines/TappingEngine";
 import TracingEngine from "@/components/game/engines/TracingEngine";
-import { updateSensory } from "@/lib/sensory";
-import { speak } from "@/lib/speech";
-
-vi.mock("@/lib/speech", () => ({ speak: vi.fn() }));
-
-const speakMock = vi.mocked(speak);
 
 type GameEntry = (typeof allGames)[number];
-type SupportLevel = "high" | "moderate" | "light";
 
-function themeOf(entry: GameEntry): string {
-  const raw = (entry as { theme?: string; config?: Record<string, unknown> }).theme ??
-    (entry as { config?: { theme?: string } }).config?.theme ??
-    "";
-  return String(raw).toLowerCase();
-}
-
-function tappedGame(): GameEntry {
-  const game = allGames.find(
-    (entry) => entry.engine === "tapping" && themeOf(entry) === "bubbles"
-  );
+function tappingGame(): GameEntry {
+  const game = allGames.find((entry) => entry.engine === "tapping" && entry.config.theme === "bubbles");
   if (!game) throw new Error("no bubbles tapping game found");
   return game;
 }
 
-function tracedGame(): GameEntry {
+function tracingGame(): GameEntry {
   const game = allGames.find((entry) => entry.engine === "tracing");
   if (!game) throw new Error("no tracing game found");
   return game;
 }
 
-function withSupport(game: GameEntry, level: SupportLevel): GameEntry {
-  return {
-    ...game,
-    config: { ...(game.config ?? {}), supportLevel: level },
-  };
+function withHighSupport(game: GameEntry): GameEntry {
+  return { ...game, config: { ...game.config, supportLevel: "high" } };
 }
 
 async function advance(ms: number) {
@@ -47,102 +28,78 @@ async function advance(ms: number) {
   });
 }
 
-describe("calm mode genuinely removes timers + never speaks on mount", () => {
+describe("child-paced tapping and tracing", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.spyOn(Math, "random").mockReturnValue(0);
-    updateSensory({ calmMode: true });
   });
 
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
     vi.restoreAllMocks();
-    updateSensory({ calmMode: false });
   });
 
-  it("tapping in calm mode shows no countdown and never times out", async () => {
+  it("tapping keeps targets available and waits for the child to finish", async () => {
     const onComplete = vi.fn();
-    render(
-      <TappingEngine game={tappedGame()} onInteraction={vi.fn()} onComplete={onComplete} />
-    );
-    expect(screen.getByText("Take your time 🌈")).toBeInTheDocument();
-    expect(screen.queryByText(/⏱/i)).toBeNull();
+    render(<TappingEngine game={tappingGame()} onInteraction={vi.fn()} onComplete={onComplete} />);
+
+    const field = screen.getByRole("region", { name: "Target field" });
+    const targets = within(field).getAllByRole("button");
+    expect(targets.length).toBeGreaterThan(0);
+    expect(screen.queryByText(/⏱|countdown|time remaining|seconds left/i)).toBeNull();
+
     await advance(300_000);
     expect(onComplete).not.toHaveBeenCalled();
-  });
+    expect(within(field).getAllByRole("button").length).toBe(targets.length);
 
-  it("tapping in calm mode still completes once the target goal is reached", async () => {
-    const onComplete = vi.fn();
-    render(
-      <TappingEngine game={tappedGame()} onInteraction={vi.fn()} onComplete={onComplete} />
-    );
-    let safety = 0;
-    while (!onComplete.mock.calls.length && safety < 40) {
-      const buttons = screen.queryAllByRole("button");
-      if (buttons.length) fireEvent.click(buttons[0]);
-      await advance(600);
-      safety += 1;
-    }
+    fireEvent.click(screen.getByRole("button", { name: "Finish activity" }));
     expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({ completedSuccessfully: true }));
   });
 
-  it("tracing in calm mode shows no countdown and never times out", async () => {
+  it("tapping records a child-chosen stop without marking completion", () => {
     const onComplete = vi.fn();
-    render(
-      <TracingEngine game={tracedGame()} onInteraction={vi.fn()} onComplete={onComplete} />
-    );
-    expect(screen.getByText("No rush 🌈")).toBeInTheDocument();
-    expect(screen.queryByText(/⏱/i)).toBeNull();
+    render(<TappingEngine game={tappingGame()} onInteraction={vi.fn()} onComplete={onComplete} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Stop for now" }));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({ completedSuccessfully: false }));
+  });
+
+  it("tracing has no countdown or timeout and waits for a child-chosen finish", async () => {
+    const onComplete = vi.fn();
+    render(<TracingEngine game={tracingGame()} onInteraction={vi.fn()} onComplete={onComplete} />);
+
+    expect(screen.getByRole("group", { name: /path/i })).toBeInTheDocument();
+    expect(screen.queryByText(/⏱|countdown|time remaining|seconds left/i)).toBeNull();
     await advance(300_000);
     expect(onComplete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({ completedSuccessfully: true }));
   });
 
-  it("calm mode never speaks on mount (tapping or tracing)", async () => {
+  it("tracing records a child-chosen stop without marking completion", () => {
     const onComplete = vi.fn();
-    render(
-      <TappingEngine game={tappedGame()} onInteraction={vi.fn()} onComplete={onComplete} />
-    );
-    render(
-      <TracingEngine game={tracedGame()} onInteraction={vi.fn()} onComplete={onComplete} />
-    );
-    expect(speakMock).not.toHaveBeenCalled();
-  });
-});
+    render(<TracingEngine game={tracingGame()} onInteraction={vi.fn()} onComplete={onComplete} />);
 
-describe("high support hides countdown + chip even in non-calm mode", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.spyOn(Math, "random").mockReturnValue(0);
-    updateSensory({ calmMode: false });
+    fireEvent.click(screen.getByRole("button", { name: "Stop for now" }));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({ completedSuccessfully: false }));
   });
 
-  afterEach(() => {
-    cleanup();
-    vi.useRealTimers();
-    vi.restoreAllMocks();
-    updateSensory({ calmMode: false });
-  });
+  it("high support keeps the same child-controlled controls without countdown chips", () => {
+    const tappingComplete = vi.fn();
+    const tracingComplete = vi.fn();
+    render(<TappingEngine game={withHighSupport(tappingGame())} onInteraction={vi.fn()} onComplete={tappingComplete} />);
+    render(<TracingEngine game={withHighSupport(tracingGame())} onInteraction={vi.fn()} onComplete={tracingComplete} />);
 
-  it("tapping with high support hides the countdown and chip in non-calm mode", async () => {
-    const onComplete = vi.fn();
-    render(
-      <TappingEngine game={withSupport(tappedGame(), "high")} onInteraction={vi.fn()} onComplete={onComplete} />
-    );
-    expect(screen.queryByText(/⏱/i)).toBeNull();
-    expect(screen.queryByText(/Take your time|No rush/i)).toBeNull();
-    await advance(300_000);
-    expect(onComplete).not.toHaveBeenCalled();
-  });
-
-  it("tracing with high support hides the countdown and chip in non-calm mode", async () => {
-    const onComplete = vi.fn();
-    render(
-      <TracingEngine game={withSupport(tracedGame(), "high")} onInteraction={vi.fn()} onComplete={onComplete} />
-    );
-    expect(screen.queryByText(/⏱/i)).toBeNull();
-    expect(screen.queryByText(/Take your time|No rush/i)).toBeNull();
-    await advance(300_000);
-    expect(onComplete).not.toHaveBeenCalled();
+    expect(screen.queryByText(/⏱|countdown|time remaining|seconds left/i)).toBeNull();
+    expect(screen.getByRole("button", { name: "Finish activity" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Finish" })).toBeInTheDocument();
+    expect(tappingComplete).not.toHaveBeenCalled();
+    expect(tracingComplete).not.toHaveBeenCalled();
   });
 });

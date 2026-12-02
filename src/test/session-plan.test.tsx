@@ -88,7 +88,7 @@ describe("session plan before launch", () => {
     await renderGamePlayer();
 
     expect(screen.getByText("Start")).toBeTruthy();
-    expect(screen.getByText(/Pop the bubbles as they float by/i)).toBeTruthy();
+    expect(screen.getByText(/Explore bubble targets that stay visible until selected/i)).toBeTruthy();
     expect(screen.getByText(/You can stop or take a break whenever you want/i)).toBeTruthy();
 
     const plan = screen.getByRole("region", { name: "Your plan" });
@@ -138,7 +138,8 @@ describe("session plan before launch", () => {
     await advance(300);
 
     // Game engine should be rendering (Magic Bubbles shows bubble buttons)
-    expect(screen.getByText(/^catch 10 bubbles$/i)).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Target field" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "bubbles 1, choose" })).toBeInTheDocument();
     expect(screen.queryByText("Start")).not.toBeInTheDocument();
   });
 });
