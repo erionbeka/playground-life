@@ -1021,6 +1021,46 @@ describe("regressions", () => {
     }));
   });
 
+
+  it("renders tapping and tracing child controls in Albanian", () => {
+    const previousLanguage = localStorage.getItem("playground-life-language");
+    localStorage.setItem("playground-life-language", "sq");
+    try {
+      const TapEngine = engineComponents.tapping;
+      const tapGame: GameConfig = {
+        id: "tap-albanian", name: "Tap Bubbles", emoji: "🫧", category: "tapping",
+        engine: "tapping", description: "", skills: [], difficulty: "easy", estimatedMinutes: 1,
+        supportsShared: false, supportsMultiplayer: false, config: { theme: "bubbles" },
+      };
+      const tap = render(
+        <LanguageProvider>
+          <TapEngine game={tapGame} onInteraction={vi.fn()} onComplete={vi.fn()} />
+        </LanguageProvider>,
+      );
+      expect(screen.getByText("Zgjidh kur të jesh gati")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Përfundo lojën/i })).toBeInTheDocument();
+      tap.unmount();
+
+      const TraceEngine = engineComponents.tracing;
+      const traceGame: GameConfig = {
+        id: "trace-albanian", name: "Trace Lines", emoji: "✏️", category: "motor",
+        engine: "tracing", description: "", skills: [], difficulty: "easy", estimatedMinutes: 1,
+        supportsShared: false, supportsMultiplayer: false, config: { theme: "trace lines" },
+      };
+      render(
+        <LanguageProvider>
+          <TraceEngine game={traceGame} onInteraction={vi.fn()} onComplete={vi.fn()} />
+        </LanguageProvider>,
+      );
+      expect(screen.getByText("Eksploro rrugën në mënyrën tënde")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Eksploro pikën 1/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Përfundo" })).toBeInTheDocument();
+    } finally {
+      if (previousLanguage === null) localStorage.removeItem("playground-life-language");
+      else localStorage.setItem("playground-life-language", previousLanguage);
+    }
+  });
+
   it("tracing offers keyboard-accessible checkpoints and unscored child-led completion", () => {
     const game: GameConfig = {
       id: "trace-accessible", name: "Trace Lines", emoji: "✏️", category: "motor-skills",
