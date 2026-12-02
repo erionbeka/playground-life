@@ -585,7 +585,7 @@ function makeGames(): GameConfig[] {
     });
   });
 
-  const memoryThemes = ["Faces", "Objects", "Words", "Sounds", "Positions", "Stories", "Sequences", "Colors", "Shapes", "Animals"];
+  const memoryThemes = ["Faces", "Objects", "Words", "Music Symbols", "Positions", "Stories", "Sequences", "Colors", "Shapes", "Animals"];
   memoryThemes.forEach((theme, index) => {
     games.push({
       id: gid(),
@@ -593,13 +593,13 @@ function makeGames(): GameConfig[] {
       emoji: "🧠",
       category: "memory",
       engine: "memory",
-      description: `Remember and recall ${theme.toLowerCase()}`,
-      skills: ["memory", "focus"],
+      description: `Explore ${theme.toLowerCase()} picture recall at your own pace; replay the board or stop whenever you like`,
+      skills: ["visual recall", "choice-making"],
       difficulty: index < 3 ? "easy" : index < 7 ? "medium" : "hard",
       estimatedMinutes: 5,
       supportsShared: false,
       supportsMultiplayer: false,
-      config: { theme: theme.toLowerCase(), items: index < 3 ? 4 : index < 7 ? 6 : 8 },
+      config: { theme: theme.toLowerCase(), items: index < 3 ? 4 : index < 7 ? 6 : 8, learningGoal: "Play a simple visual recall game with a child-controlled preview and optional replay.", adultPrompt: "Let the child choose when to hide or replay the pictures. Treat each selection as an in-game response only; do not interpret one short activity as a measure of memory ability or clinical progress.", autismSupports: ["predictable visual set", "child-controlled hide action", "replay the picture board at any time", "no pressure timer", "stop at any time"], successCriteria: ["Explores the picture set", "Chooses whether to hide or replay the set", "Makes a picture selection or stops when ready"] },
     });
   });
 
@@ -760,7 +760,7 @@ function makeGames(): GameConfig[] {
     { id: gid(), name: "Learn Animals", emoji: "🐾", category: "colors-shapes", engine: "recognition", description: "Tap the animal pictures and learn to recognize them", skills: ["recognition", "vocabulary", "attention"], difficulty: "easy", estimatedMinutes: 4, supportsShared: false, supportsMultiplayer: false, config: { theme: "learn animals", source: "Otsimo-inspired" } },
     { id: gid(), name: "Face Picture Search", emoji: "😊", category: "emotions", engine: "recognition", description: "Find and select face pictures; the activity does not identify or assess anyone’s emotions", skills: ["visual-discrimination", "recognition"], difficulty: "easy", estimatedMinutes: 4, supportsShared: true, supportsMultiplayer: false, config: { theme: "learn emotions", source: "Otsimo-inspired" } },
     { id: gid(), name: "Vehicle Puzzle", emoji: "🚗", category: "building", engine: "building", description: "Place the vehicle pieces in order to complete the puzzle", skills: ["planning", "sequencing", "visual-motor"], difficulty: "easy", estimatedMinutes: 5, supportsShared: true, supportsMultiplayer: true, config: { scene: "vehicle puzzle", source: "Otsimo-inspired" } },
-    { id: gid(), name: "Animal Memory Cards", emoji: "🧠", category: "memory", engine: "memory", description: "Remember the animal cards and choose the right one", skills: ["memory", "focus", "recognition"], difficulty: "easy", estimatedMinutes: 4, supportsShared: false, supportsMultiplayer: false, config: { theme: "animals", items: 4, source: "Otsimo-inspired" } }
+    { id: gid(), name: "Animal Memory Cards", emoji: "🧠", category: "memory", engine: "memory", description: "Explore animal picture recall; hide or replay the cards when ready", skills: ["visual recall", "choice-making"], difficulty: "easy", estimatedMinutes: 4, supportsShared: false, supportsMultiplayer: false, config: { theme: "animals", items: 4, source: "Otsimo-inspired", adultPrompt: "Allow the child to hide or replay the animal cards at their own pace. A game selection is not a measure of memory ability.", learningGoal: "Explore a simple visual recall game with child-controlled preview.", autismSupports: ["visible picture set", "child-controlled hide action", "replay when wanted", "stop at any time"], successCriteria: ["Explores the animal cards", "Chooses when to hide or replay", "Makes a selection or stops"] } }
   );
 
   games.push(
@@ -1163,6 +1163,8 @@ function makeGames(): GameConfig[] {
       },
     }
   );
+
+  games.push({ id: gid(), name: "Rainbow Bell Echo", emoji: "🔔", category: "memory", engine: "sound-memory", description: "Listen to a short bell pattern, replay it when you like, then play it back", skills: ["sound pattern play", "sequencing"], difficulty: "easy", estimatedMinutes: 4, supportsShared: false, supportsMultiplayer: false, config: { theme: "rainbow", startLevel: "easy", learningGoal: "Explore and replay short digital tone patterns.", adultPrompt: "Keep volume comfortable and let the child request replay or stop. The activity records interaction with synthetic tones, not hearing, auditory processing, or memory ability.", autismSupports: ["short predictable tone patterns", "optional replay", "large high-contrast bell controls", "no punitive feedback", "stop at any time"], successCriteria: ["Listens to or replays a tone pattern", "Explores the bell controls", "Completes or stops at their own pace"] } });
 
   return games;
 }

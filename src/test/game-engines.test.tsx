@@ -261,13 +261,24 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       }
       break;
     }
+    case "sound-memory": {
+      let safety = 0;
+      while (!onComplete.mock.calls.length && safety < 80) {
+        const bell = screen.queryByRole("button", { name: "Bell 1" });
+        if (bell && !(bell as HTMLButtonElement).disabled) fireEvent.click(bell);
+        else await advance(2500);
+        safety += 1;
+      }
+      break;
+    }
     case "memory": {
       await advance(2500);
+      fireEvent.click(screen.getByRole("button", { name: /hide pictures now/i }));
       let safety = 0;
-      while (!onComplete.mock.calls.length && safety < 6) {
-        const available = screen.getAllByRole("button").filter((button) => !(button as HTMLButtonElement).disabled);
-        if (!available.length) break;
-        fireEvent.click(available[0]);
+      while (!onComplete.mock.calls.length && safety < 8) {
+        const choices = screen.queryAllByRole("button", { name: /^choose /i }).filter((button) => !(button as HTMLButtonElement).disabled);
+        if (!choices.length) break;
+        fireEvent.click(choices[0]);
         safety += 1;
       }
       break;
@@ -505,7 +516,7 @@ describe("game engine smoke coverage", () => {
     }));
   });
 
-  it("replays sound memory after repeated errors instead of marking an unplayed melody complete", async () => {
+  it("offers child-requested Sound Memory replay after a mismatch and allows stopping", async () => {
     const game: GameConfig = {
       id: "sound-memory-replay",
       name: "Rainbow Sound Memory",
@@ -524,16 +535,46 @@ describe("game engine smoke coverage", () => {
     renderGame(game, onComplete);
 
     await advance(2000);
-    fireEvent.click(screen.getByRole("button", { name: "bell 2" }));
-    fireEvent.click(screen.getByRole("button", { name: "bell 2" }));
-    fireEvent.click(screen.getByRole("button", { name: "bell 2" }));
-
-    expect(onComplete).not.toHaveBeenCalled();
-    expect(screen.getByText(/Listen…/)).toBeInTheDocument();
-
-    await advance(2000);
     expect(screen.getByText(/Your turn/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Bell 2" }));
+    expect(screen.getByRole("status")).toHaveTextContent(/different tune/i);
     expect(onComplete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Play melody again" }));
+    expect(screen.getByText(/Listen to the tune/i)).toBeInTheDocument();
+    await advance(2000);
+    expect(screen.getByText(/Your turn/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Stop for now" }));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({ trials: 0, accuracy: 0, errors: 0, completedSuccessfully: false }));
+  });
+
+  it("allows a child to stop Memory during the preview without creating a score", () => {
+    const game: GameConfig = {
+      id: "memory-stop-preview",
+      name: "Object Memory",
+      emoji: "🧠",
+      category: "memory",
+      engine: "memory",
+      description: "",
+      skills: ["visual recall"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "objects" },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+    fireEvent.click(screen.getByRole("button", { name: "Stop for now" }));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      completedSuccessfully: false,
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
+    }));
   });
 
   it("keeps memory choices stable, allows a retry, and records the actual attempts", async () => {
@@ -553,30 +594,36 @@ describe("game engine smoke coverage", () => {
     };
     const onComplete = vi.fn();
     renderGame(game, onComplete);
+    fireEvent.click(screen.getByRole("button", { name: "Hide pictures now" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show pictures again" }));
+    expect(screen.getByText("Remember these items")).toBeInTheDocument();
     await advance(2000);
+    fireEvent.click(screen.getByRole("button", { name: "Hide pictures now" }));
 
-    const firstOptions = screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
-    const wrong = screen.getAllByRole("button").find((button) => button.getAttribute("aria-label") !== "Choose rabbit");
+    const firstOptions = screen.getAllByRole("button", { name: /^choose /i }).map((button) => button.getAttribute("aria-label"));
+    const wrong = screen.getAllByRole("button", { name: /^choose /i }).find((button) => button.getAttribute("aria-label") !== "Choose rabbit");
     expect(wrong).toBeDefined();
     fireEvent.click(wrong!);
 
     expect(onComplete).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).toHaveTextContent(/try another picture/i);
     expect(wrong).toBeDisabled();
-    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(firstOptions);
+    expect(screen.getAllByRole("button", { name: /^choose /i }).map((button) => button.getAttribute("aria-label"))).toEqual(firstOptions);
 
     fireEvent.click(screen.getByRole("button", { name: "Choose rabbit" }));
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(onComplete.mock.calls[0][1]).toBeUndefined();
     expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
-      trials: 2,
-      correctTrials: 1,
-      errors: 1,
-      accuracy: 50,
+      completedSuccessfully: true,
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
+      observations: expect.arrayContaining([expect.stringContaining("not a measure of memory ability")]),
       trace: expect.objectContaining({
-        trials: expect.arrayContaining([
-          expect.objectContaining({ correct: false, prompted: false }),
-          expect.objectContaining({ correct: true, prompted: false }),
+        trials: [],
+        events: expect.arrayContaining([
+          expect.objectContaining({ type: "replay_memory_choice" }),
         ]),
       }),
     }));
@@ -1301,6 +1348,7 @@ describe("regressions", () => {
       expect(screen.getByLabelText("libër")).toBeInTheDocument();
 
       await advance(1800);
+      fireEvent.click(screen.getByRole("button", { name: "Fshihi figurat" }));
       expect(screen.getByText("Cila figurë ishte në pozicionin 3?")).toBeInTheDocument();
       expect(screen.getByText("Zgjidh figurën që mban mend.")).toBeInTheDocument();
 

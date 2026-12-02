@@ -48,7 +48,7 @@ afterEach(() => {
 });
 
 describe("Sound Memory evidence", () => {
-  it("records each correct note and each incorrect attempt as a separate trial", async () => {
+  it("records tone exploration as participation rather than auditory-memory trials", async () => {
     const game = makeGame({
       engine: "sound-memory",
       name: "Rainbow Sound Memory",
@@ -58,40 +58,26 @@ describe("Sound Memory evidence", () => {
     const Engine = ENGINE_COMPONENTS[game.engine] as ComponentType<EngineProps>;
     render(<Engine game={game} onInteraction={vi.fn()} onComplete={onComplete} />);
 
-    let injectedError = false;
-    for (let round = 0; round < 4; round += 1) {
-      const heading = screen.getByText(/Melody \d+ of 4/).textContent || "";
-      const noteCount = Number(heading.match(/· (\d+) notes/)?.[1]);
-      expect(noteCount).toBeGreaterThan(0);
-      // The melody is played once every 600ms, after a 500ms lead-in.
-      // Longer later rounds need more than the fixed 2-second delay.
-      await advance(500 + noteCount * 600 + 100);
-      expect(screen.getByText(/Your turn/)).toBeInTheDocument();
-
-      if (!injectedError) {
-        fireEvent.click(screen.getByRole("button", { name: "bell 2" }));
-        injectedError = true;
-      }
-      for (let note = 0; note < noteCount; note += 1) {
-        fireEvent.click(screen.getByRole("button", { name: "bell 1" }));
-      }
-    }
+    await advance(2000);
+    expect(screen.getByText(/Your turn/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Bell 2" }));
+    expect(screen.getByRole("status")).toHaveTextContent(/different tune/i);
+    fireEvent.click(screen.getByRole("button", { name: "Stop for now" }));
 
     expect(onComplete).toHaveBeenCalledTimes(1);
     const metrics = onComplete.mock.calls[0][2];
-    expect(onComplete.mock.calls[0][0]).toBe(90);
+    expect(onComplete.mock.calls[0][0]).toBe(0);
     expect(metrics).toEqual(expect.objectContaining({
-      trials: 10,
-      correctTrials: 9,
-      errors: 1,
-      accuracy: 90,
+      completedSuccessfully: false,
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
     }));
-    expect(metrics.trace.trials).toHaveLength(10);
-    expect(metrics.trace.trials.filter((trial: { correct: boolean }) => trial.correct)).toHaveLength(9);
-    expect(metrics.trace.trials.filter((trial: { correct: boolean }) => !trial.correct)).toHaveLength(1);
+    expect(metrics.trace.trials).toHaveLength(0);
+    expect(metrics.trace.events.map((event: { type: string }) => event.type)).toContain("sound_memory_bell_selected");
   });
 });
-
 describe("Choice Request evidence", () => {
   it("records chosen communication strategies as exploratory participation, not mastery", async () => {
     const game = makeGame({

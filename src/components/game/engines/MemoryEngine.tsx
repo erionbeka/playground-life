@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { GameConfig } from "@/data/games";
 import { useLanguage } from "@/context/LanguageContext";
 import { shuffleItems } from "@/lib/shuffle";
 import { getAdaptiveGameConfig } from "@/lib/gameProgression";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
-import { buildCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
+import { withTrace } from "../gameCompletion";
 
 interface Props {
   game: GameConfig;
@@ -16,7 +16,7 @@ const memoryThemes: Record<string, string[]> = {
   faces: ["😊", "😮", "😐", "😄", "🙂"],
   objects: ["🧸", "⚽", "📘", "🪁", "🎨"],
   words: ["CAT", "SUN", "TREE", "BALL", "BIRD"],
-  sounds: ["🔔", "🥁", "👏", "📯", "🎵"],
+  "music symbols": ["🔔", "🥁", "👏", "📯", "🎵"],
   positions: ["⬆️", "➡️", "⬇️", "⬅️", "⏺️"],
   stories: ["🌱", "🌧️", "🌿", "🌸", "🍎"],
   sequences: ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣"],
@@ -70,16 +70,20 @@ export default function MemoryEngine({ game, onInteraction, onComplete }: Props)
     () => (Array.isArray(game.config.cardItems) ? (game.config.cardItems as string[]) : memoryThemes[theme] || memoryThemes.default),
     [game.config.cardItems, theme]
   );
-  const itemCount = difficulty === "easy" || supportLevel === "high" ? 3 : difficulty === "medium" ? 4 : 5;
+  const adaptiveCount = difficulty === "easy" || supportLevel === "high" ? 3 : difficulty === "medium" ? 4 : 5;
+  const configuredCount = Number(game.config.items || 0);
+  const itemCount = Math.min(adaptiveCount, configuredCount > 0 ? configuredCount : adaptiveCount, items.length);
   const visibleItems = useMemo(() => items.slice(0, itemCount), [itemCount, items]);
   const answerIndex = difficulty === "hard" && supportLevel === "light" ? visibleItems.length - 1 : Math.min(2, visibleItems.length - 1);
   const answer = visibleItems[answerIndex];
   const choices = useMemo(() => shuffleItems(visibleItems), [visibleItems]);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const [phase, setPhase] = useState<"show" | "quiz">("show");
+  const [previewCount, setPreviewCount] = useState(0);
   const [wrongPicks, setWrongPicks] = useState<string[]>([]);
   const [errors, setErrors] = useState(0);
   const [feedback, setFeedback] = useState("");
+  const finishedRef = useRef(false);
 
   const labelFor = (item: string) => {
     const label = memoryLabels[item] || item;
@@ -87,31 +91,15 @@ export default function MemoryEngine({ game, onInteraction, onComplete }: Props)
   };
 
   useEffect(() => {
-    rec.event("replay_memory_board_initialized", "Memory board captured", { items: visibleItems, choices, answerIndex });
+    rec.event("replay_memory_board_initialized", "Memory picture board shown", { items: visibleItems, choices, answerIndex, previewCount });
     rec.mark();
-    const timer = window.setTimeout(() => {
-      rec.mark();
-      rec.event("replay_memory_phase", "Memory quiz began", { phase: "quiz" });
-      setPhase("quiz");
-    }, supportLevel === "high" ? 2400 : supportLevel === "light" ? 1400 : 1800);
-    return () => window.clearTimeout(timer);
-  }, [rec, supportLevel, visibleItems, choices, answerIndex]);
+  }, [rec, visibleItems, choices, answerIndex, previewCount]);
 
   const handleSelect = (item: string) => {
-    if (phase !== "quiz" || wrongPicks.includes(item)) return;
+    if (finishedRef.current || phase !== "quiz" || wrongPicks.includes(item)) return;
     onInteraction();
-    const positionIndex = choices.indexOf(item);
     const isCorrect = item === answer;
-    rec.event("replay_memory_choice", "Memory choice selected", { item, positionIndex, correct: isCorrect });
-    rec.trial({
-      stimulus: `memory-position:${answerIndex + 1}`,
-      correct: isCorrect,
-      positionIndex,
-      choiceCount: choices.length,
-      prompted: false,
-      options: choices,
-    });
-
+    rec.event("replay_memory_choice", "Memory choice selected", { item, correct: isCorrect });
     if (!isCorrect) {
       setErrors((value) => value + 1);
       setWrongPicks((current) => [...current, item]);
@@ -120,19 +108,20 @@ export default function MemoryEngine({ game, onInteraction, onComplete }: Props)
       return;
     }
 
-    const totalTrials = errors + 1;
-    const metrics = buildCompletionMetrics({
-      trials: totalTrials,
-      correctTrials: 1,
-      errors,
-      masteryThreshold: masteryForSupport(supportLevel),
-      attemptsBySkill: { "visual-memory": totalTrials },
+    finishedRef.current = true;
+    const totalAttempts = errors + 1;
+    const metrics = {
+      completedSuccessfully: true,
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
       observations: [
-        `Identified the item in position ${answerIndex + 1} after ${totalTrials} attempt${totalTrials === 1 ? "" : "s"}.`,
-        errors > 0 ? "A self-correction opportunity was used after an incorrect choice." : "The target was selected on the first attempt.",
+        "Child selected the item shown at position " + (answerIndex + 1) + " after " + totalAttempts + " in-game choice(s).",
+        "Individual choices, including revisions after an incorrect selection, remain in the session trace; this single activity is not a measure of memory ability or clinical progress.",
       ],
-    });
-    onComplete(metrics.accuracy, undefined, withTrace(rec, metrics));
+    };
+    onComplete(0, undefined, withTrace(rec, metrics));
   };
 
   return (
@@ -150,6 +139,14 @@ export default function MemoryEngine({ game, onInteraction, onComplete }: Props)
               <span key={`${item}-${index}`} aria-label={labelFor(item)} className="text-4xl">{item}</span>
             ))}
           </div>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <button type="button" onClick={() => { if (finishedRef.current) return; onInteraction(); rec.event("memory_preview_hidden", "Child chose to hide the memory board"); setPhase("quiz"); }} className="touch-target rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground">
+              {sq ? "Fshihi figurat" : "Hide pictures now"}
+            </button>
+            <button type="button" onClick={() => { if (finishedRef.current) return; finishedRef.current = true; onInteraction(); rec.event("child_requested_stop", "Child chose to stop memory activity"); onComplete(0, undefined, withTrace(rec, { completedSuccessfully: false, trials: 0, correctTrials: 0, errors: 0, accuracy: 0, observations: ["Child chose to stop during the preview; no memory performance was scored."] })); }} className="touch-target rounded-xl border border-border bg-card px-5 py-3 font-semibold">
+              {sq ? "Ndalo për tani" : "Stop for now"}
+            </button>
+          </div>
         </div>
       ) : (
         <div className="rounded-2xl bg-muted p-8">
@@ -159,6 +156,14 @@ export default function MemoryEngine({ game, onInteraction, onComplete }: Props)
           <p role="status" aria-live="polite" className="mb-3 min-h-6 text-sm text-muted-foreground">
             {feedback || (sq ? "Zgjidh figurën që mban mend." : "Choose the picture you remember.")}
           </p>
+          <div className="mb-4 flex flex-wrap justify-center gap-3">
+            <button type="button" onClick={() => { if (finishedRef.current) return; onInteraction(); setWrongPicks([]); setFeedback(""); setPhase("show"); setPreviewCount((value) => value + 1); rec.event("memory_preview_replayed", "Child requested to see the memory board again"); }} className="touch-target rounded-xl border border-border bg-card px-4 py-3 font-semibold">
+              {sq ? "Shfaq figurat përsëri" : "Show pictures again"}
+            </button>
+            <button type="button" onClick={() => { if (finishedRef.current) return; finishedRef.current = true; onInteraction(); rec.event("child_requested_stop", "Child chose to stop memory activity"); onComplete(0, undefined, withTrace(rec, { completedSuccessfully: false, trials: 0, correctTrials: 0, errors: 0, accuracy: 0, observations: ["Child chose to stop during recall; no memory performance was scored."] })); }} className="touch-target rounded-xl border border-border bg-card px-4 py-3 font-semibold">
+              {sq ? "Ndalo për tani" : "Stop for now"}
+            </button>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             {choices.map((item) => {
               const disabled = wrongPicks.includes(item);
