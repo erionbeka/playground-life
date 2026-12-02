@@ -371,8 +371,16 @@ async function playGame(game: GameConfig, onComplete: ReturnType<typeof vi.fn>, 
       fireEvent.click(screen.getByTestId("echoic-finish"));
       break;
     }
+    case "pattern-next": {
+      for (let round = 0; round < 3; round += 1) {
+        const choice = screen.getAllByRole("button", { name: /^Choose / })[0];
+        fireEvent.click(choice);
+        const next = screen.queryByRole("button", { name: round === 2 ? "Finish activity" : "Continue" });
+        if (next) fireEvent.click(next);
+      }
+      break;
+    }
     case "magic-toys":
-    case "pattern-next":
     case "odd-one-out": {
       let safety = 0;
       while (!onComplete.mock.calls.length && safety < 60) {
@@ -1257,15 +1265,15 @@ describe("regressions", () => {
     expect(screen.getByTestId("sorting-current-item").textContent).not.toBe(initialItem);
   });
 
-  it("includes incorrect pattern choices in therapist accuracy", () => {
+  it("keeps What Comes Next child-led, revisable, and unscored", () => {
     const game: GameConfig = {
-      id: "pattern-next-evidence",
+      id: "pattern-next-child-led",
       name: "What Comes Next?",
       emoji: "🔮",
       category: "thinking",
       engine: "pattern-next",
       description: "",
-      skills: ["pattern prediction"],
+      skills: ["pattern exploration"],
       difficulty: "easy",
       estimatedMinutes: 1,
       supportsShared: false,
@@ -1273,21 +1281,58 @@ describe("regressions", () => {
       config: { theme: "colors" },
     };
     const onComplete = vi.fn();
-    const view = renderGame(game, onComplete);
+    renderGame(game, onComplete);
 
-    fireEvent.click(view.container.querySelectorAll("button")[0]);
-    fireEvent.click(Array.from(view.container.querySelectorAll("button")).find((button) => button.textContent?.trim() === "🔴")!);
-    fireEvent.click(Array.from(view.container.querySelectorAll("button")).find((button) => button.textContent?.trim() === "🟡")!);
-    fireEvent.click(Array.from(view.container.querySelectorAll("button")).find((button) => button.textContent?.trim() === "🟣")!);
+    const choices = screen.getAllByRole("button", { name: /^Choose / });
+    fireEvent.click(choices[0]);
+    fireEvent.click(choices[1]);
+    expect(choices[1]).toHaveAttribute("aria-pressed", "true");
+    expect(onComplete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    fireEvent.click(screen.getAllByRole("button", { name: /^Choose / })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getAllByRole("button", { name: /^Choose / })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Finish activity" }));
 
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete.mock.calls[0][0]).toBe(75);
+    expect(onComplete.mock.calls[0][0]).toBe(0);
     expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
-      trials: 4,
-      correctTrials: 3,
-      errors: 1,
-      accuracy: 75,
-      promptsNeeded: 1,
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
+      observations: expect.arrayContaining([
+        expect.stringContaining("explored 3 of 3"),
+        expect.stringContaining("no prediction"),
+      ]),
+    }));
+  });
+
+  it("allows stopping What Comes Next without finalizing a pattern", () => {
+    const game: GameConfig = {
+      id: "pattern-next-stop",
+      name: "What Comes Next?",
+      emoji: "🔮",
+      category: "thinking",
+      engine: "pattern-next",
+      description: "",
+      skills: [],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "colors" },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+    fireEvent.click(screen.getByRole("button", { name: "Stop for now" }));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      completedSuccessfully: false,
+      trials: 0,
+      accuracy: 0,
+      observations: expect.arrayContaining([expect.stringContaining("chose to stop")]),
     }));
   });
 
