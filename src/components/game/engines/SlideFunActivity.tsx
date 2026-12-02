@@ -33,6 +33,9 @@ const COPY = {
     wait: "Wait until the slide is clear",
     climbPrompt: "The slide is clear. Move up the steps when you are ready.",
     climb: "Move up one step",
+    reachTop: "I'm at the top now",
+    stop: "Stop for now",
+    stopped: "The child chose to stop the slide-play rehearsal.",
     step: "Step",
     steps: "Steps climbed",
     help: "Ask for help",
@@ -67,6 +70,9 @@ const COPY = {
     wait: "Prit derisa rrëshqitësja të lirohet",
     climbPrompt: "Rrëshqitësja është e lirë. Ngjitu shkallëve kur të jesh gati.",
     climb: "Ngjitu një shkallë",
+    reachTop: "Tani jam në majë",
+    stop: "Ndalu për tani",
+    stopped: "Fëmija zgjodhi ta ndërpresë ushtrimin digjital me rrëshqitëse.",
     step: "Shkalla",
     steps: "Shkallë të ngjitura",
     help: "Kërko ndihmë",
@@ -107,6 +113,24 @@ export default function SlideFunActivity({ game, onInteraction, onComplete }: Pr
     if (completedRef.current) return;
     onInteraction();
     rec.event(event, description, data);
+  };
+
+  const stop = () => {
+    if (completedRef.current) return;
+    onInteraction();
+    completedRef.current = true;
+    rec.event("slide_play_stopped", copy.stopped, {
+      phase, climbSteps, askedForTurn: asked, watchedFriend: watched, requestedHelp: helpRequested,
+    });
+    const metrics: GameCompletionMetrics = withTrace(rec, {
+      completedSuccessfully: false, trials: 0, correctTrials: 0, errors: 0, accuracy: 0,
+      observations: [
+        `The child chose to stop the digital slide-play rehearsal during the "${phase}" stage after ${climbSteps} climb-step activation(s).`,
+        `In-app choices before stopping: asked for a turn: ${asked ? "yes" : "no"}; watched the modeled friend: ${watched ? "yes" : "no"}; requested help: ${helpRequested ? "yes" : "no"}. `,
+        copy.observation, copy.participation,
+      ],
+    });
+    onComplete(0, undefined, metrics);
   };
 
   const finish = (invitedFriend = false) => {
@@ -213,13 +237,18 @@ export default function SlideFunActivity({ game, onInteraction, onComplete }: Pr
           <>
             <h3 className="text-center text-lg font-bold text-foreground">{copy.climbPrompt}</h3>
             <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-              <button type="button" data-testid="slide-climb-step" onClick={() => {
+              <button type="button" data-testid="slide-climb-step" disabled={climbSteps >= 3} onClick={() => {
                 act("slide_climb_step", "The child activated one in-app climb-step control.", { step: climbSteps + 1 });
                 const next = climbSteps + 1;
-                setClimbSteps(next);
-                if (next >= 3) setPhase("ready");
+                setClimbSteps(Math.min(next, 3));
               }} className="touch-target flex-1 rounded-2xl bg-primary px-4 py-4 font-bold text-primary-foreground">
                 {copy.climb}
+              </button>
+              <button type="button" data-testid="slide-reached-top" onClick={() => {
+                act("slide_reached_top", "The child chose to move from the climbing scene to the top-of-slide choices.", { climbSteps });
+                setPhase("ready");
+              }} className="touch-target flex-1 rounded-2xl border-2 border-border px-4 py-4 font-semibold text-foreground">
+                {copy.reachTop}
               </button>
               <button type="button" data-testid="slide-ask-help" onClick={() => {
                 act("slide_help_requested", "The child selected the in-app ask-for-help option.");
@@ -277,6 +306,9 @@ export default function SlideFunActivity({ game, onInteraction, onComplete }: Pr
             </div>
           </>
         ) : null}
+        <button type="button" data-testid="slide-stop" onClick={stop} className="mt-4 w-full touch-target rounded-2xl border-2 border-border px-4 py-3 font-semibold text-foreground">
+          {copy.stop}
+        </button>
       </section>
     </div>
   );
