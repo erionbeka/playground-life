@@ -38,7 +38,7 @@ export default function TappingEngine({ game, onInteraction, onComplete }: Props
   const { lang } = useLanguage();
   const theme = String(game.config.theme || "default").toLowerCase();
   const visual = themeVisuals[theme] || themeVisuals.default;
-  const countValue = Number(game.config.targetCount);
+  const countValue = Number(game.config.targetCount ?? game.config.targets);
   const targetCount = Number.isFinite(countValue) ? Math.min(10, Math.max(3, Math.floor(countValue))) : 6;
   const recorder = useMemo(() => createSessionRecorder(game.id), [game.id]);
   const [selected, setSelected] = useState<number[]>([]);
