@@ -2,10 +2,11 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { allGames, GameConfig } from "@/data/games";
 import FlexibleThinkingEngine from "@/components/game/engines/FlexibleThinkingEngine";
+import { LanguageProvider } from "@/context/LanguageContext";
 
 const flexibleGames = allGames.filter((game) => game.engine === "flexible");
 
-const ENTITLED_ACTIONS = ["give space", "ask an adult", "say no", "take a break", "use aac", "gesture"];
+const ENTITLED_LABELS = ["Give it some space", "Ask an adult", "Say no thank you", "Take a break", "Use my AAC to ask", "Use a gesture"];
 
 async function advance(ms: number) {
   await act(async () => {
@@ -23,9 +24,11 @@ async function finishByClickingAnyOption(game: GameConfig) {
   renderFlexibleGame(game, onComplete);
   let safety = 0;
   while (!onComplete.mock.calls.length && safety < 14) {
-    const buttons = screen.queryAllByRole("button");
-    if (buttons.length === 0) break;
-    fireEvent.click(buttons[buttons.length - 1]);
+    const choice = screen.getAllByRole("button").find((button) => button.hasAttribute("aria-pressed"));
+    if (!choice) break;
+    fireEvent.click(choice);
+    const continueButton = screen.queryByRole("button", { name: /^(continue|finish activity)$/i });
+    if (continueButton && !(continueButton as HTMLButtonElement).disabled) fireEvent.click(continueButton);
     await advance(300);
     safety += 1;
   }
@@ -75,12 +78,11 @@ describe("flexible thinking engine", () => {
     renderFlexibleGame(game);
 
     expect(screen.getByText(/plan was/i)).toBeTruthy();
-    const buttons = screen.getAllByRole("button");
-    expect(buttons.length).toBeGreaterThan(1);
-    for (const button of buttons) {
+    const optionButtons = screen.getAllByRole("button").filter((button) => button.hasAttribute("aria-pressed"));
+    expect(optionButtons).toHaveLength(4);
+    for (const button of optionButtons) {
       const label = (button.getAttribute("aria-label") || "").toLowerCase();
-      if (label.includes("stop")) continue;
-      expect(ENTITLED_ACTIONS).toContain(label);
+      expect(ENTITLED_LABELS.map((item) => item.toLowerCase())).toContain(label);
     }
   });
 
@@ -109,6 +111,58 @@ describe("flexible thinking engine", () => {
     fireEvent.click(screen.getByRole("button", { name: /stop/i }));
     await advance(300);
     expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a child revise a choice before continuing and records no scored trials", () => {
+    const game = flexibleGames[0];
+    const onComplete = vi.fn();
+    renderFlexibleGame(game, onComplete);
+
+    const firstChoice = screen.getByRole("button", { name: "Ask an adult" });
+    fireEvent.click(firstChoice);
+    expect(firstChoice).toHaveAttribute("aria-pressed", "true");
+
+    const revisedChoice = screen.getByRole("button", { name: "Give it some space" });
+    fireEvent.click(revisedChoice);
+    expect(revisedChoice).toHaveAttribute("aria-pressed", "true");
+    expect(firstChoice).toHaveAttribute("aria-pressed", "false");
+    expect(onComplete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByText(/scissors/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Use a gesture" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finish activity" }));
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 0, correctTrials: 0, errors: 0, accuracy: 0,
+      trace: expect.objectContaining({
+        trials: [],
+        events: expect.arrayContaining([
+          expect.objectContaining({ type: "flexible_choice_revised" }),
+          expect.objectContaining({ type: "flexible_scenario_choice_finalized" }),
+        ]),
+      }),
+    }));
+  });
+
+  it("renders core child-facing controls in Albanian", () => {
+    const previousLanguage = localStorage.getItem("playground-life-language");
+    localStorage.setItem("playground-life-language", "sq");
+    try {
+      const game = flexibleGames[0];
+      render(
+        <LanguageProvider>
+          <FlexibleThinkingEngine game={game} onInteraction={vi.fn()} onComplete={vi.fn()} />
+        </LanguageProvider>,
+      );
+      expect(screen.getByText("Kur planet ndryshojnë")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Lëri pak hapësirë" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Ndalu për tani" })).toBeInTheDocument();
+    } finally {
+      if (previousLanguage === null) localStorage.removeItem("playground-life-language");
+      else localStorage.setItem("playground-life-language", previousLanguage);
+    }
   });
 
   it("never times out on its own and keeps options available", async () => {

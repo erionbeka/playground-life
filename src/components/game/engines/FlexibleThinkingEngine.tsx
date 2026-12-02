@@ -1,11 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { GameConfig } from "@/data/games";
-import { getAdaptiveGameConfig } from "@/lib/gameProgression";
-import { speak } from "@/lib/speech";
+import { useLanguage } from "@/context/LanguageContext";
 import TokenStrip from "../TokenStrip";
 import LearningLabel from "../LearningLabel";
 import RoundProgress from "../RoundProgress";
-import { buildCompletionMetrics, GameCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
+import { GameCompletionMetrics, withTrace } from "../gameCompletion";
 import { createSessionRecorder } from "@/lib/gameAnalytics";
 
 interface Props {
@@ -37,62 +36,63 @@ const ENTITLED_OPTIONS: Record<EntitledAction, EntitledOption> = {
 
 const SCENARIO_PACKS: Record<string, FlexScenario[]> = {
   "plan-b": [
-    {
-      context: "Our plan was to build with the blocks, then the blocks were picked up.",
-      options: ["ask an adult", "give space", "take a break", "use aac"],
-    },
-    {
-      context: "Our plan was to cut with scissors, then the scissors were not there.",
-      options: ["say no", "ask an adult", "gesture", "give space"],
-    },
+    { context: "Our plan was to build with the blocks, then the blocks were picked up.", options: ["ask an adult", "give space", "take a break", "use aac"] },
+    { context: "Our plan was to cut with scissors, then the scissors were not there.", options: ["say no", "ask an adult", "gesture", "give space"] },
   ],
   change: [
-    {
-      context: "Our plan was to have a snack outside, then the rain came.",
-      options: ["take a break", "ask an adult", "use aac", "say no"],
-    },
-    {
-      context: "Our plan was to be first in line, then someone else was first.",
-      options: ["give space", "ask an adult", "gesture", "take a break"],
-    },
+    { context: "Our plan was to have a snack outside, then the rain came.", options: ["take a break", "ask an adult", "use aac", "say no"] },
+    { context: "Our plan was to be first in line, then someone else was first.", options: ["give space", "ask an adult", "gesture", "take a break"] },
   ],
   "new-way": [
-    {
-      context: "Our plan was to color with crayons, then the crayons were gone.",
-      options: ["use aac", "ask an adult", "say no", "give space"],
-    },
-    {
-      context: "Our plan was to ride the swing, then the swings were busy.",
-      options: ["take a break", "gesture", "ask an adult", "say no"],
-    },
+    { context: "Our plan was to color with crayons, then the crayons were gone.", options: ["use aac", "ask an adult", "say no", "give space"] },
+    { context: "Our plan was to ride the swing, then the swings were busy.", options: ["take a break", "gesture", "ask an adult", "say no"] },
   ],
   "when-change": [
-    {
-      context: "Our plan was to watch the red train, then the blue train came.",
-      options: ["give space", "use aac", "ask an adult", "take a break"],
-    },
-    {
-      context: "Our plan was to make a sandcastle, then the sandbox closed.",
-      options: ["say no", "ask an adult", "gesture", "give space"],
-    },
+    { context: "Our plan was to watch the red train, then the blue train came.", options: ["give space", "use aac", "ask an adult", "take a break"] },
+    { context: "Our plan was to make a sandcastle, then the sandbox closed.", options: ["say no", "ask an adult", "gesture", "give space"] },
   ],
   "different-way": [
-    {
-      context: "Our plan was to walk to the library, then it started to pour.",
-      options: ["take a break", "ask an adult", "say no", "use aac"],
-    },
-    {
-      context: "Our plan was to draw with chalk, then the chalk box was empty.",
-      options: ["gesture", "ask an adult", "give space", "take a break"],
-    },
+    { context: "Our plan was to walk to the library, then it started to pour.", options: ["take a break", "ask an adult", "say no", "use aac"] },
+    { context: "Our plan was to draw with chalk, then the chalk box was empty.", options: ["gesture", "ask an adult", "give space", "take a break"] },
   ],
   default: [
-    {
-      context: "Our plan was to play with a friend, then the friend had to go.",
-      options: ["give space", "ask an adult", "take a break", "say no"],
-    },
+    { context: "Our plan was to play with a friend, then the friend had to go.", options: ["give space", "ask an adult", "take a break", "say no"] },
   ],
 };
+
+const SQ: Record<string, string> = {
+  "When plans change": "Kur planet ndryshojnë",
+  "Plans can change. Choose any option that feels useful to you.": "Planet mund të ndryshojnë. Zgjidh cilëndo mundësi që të duket e dobishme.",
+  "Choose an option, or change your choice before continuing.": "Zgjidh një mundësi ose ndryshoje zgjedhjen para se të vazhdosh.",
+  "Continue": "Vazhdo",
+  "Finish activity": "Përfundo lojën",
+  "Stop for now": "Ndalu për tani",
+  "You chose to stop. That is okay.": "Zgjodhe të ndalesh. Kjo është në rregull.",
+  "You explored the available options.": "Eksplorove mundësitë e ofruara.",
+  "No option is a test or a wrong answer.": "Asnjë mundësi nuk është test apo përgjigje e gabuar.",
+  "Give it some space": "Lëri pak hapësirë",
+  "Ask an adult": "Kërko ndihmë nga një i rritur",
+  "Say no thank you": "Thuaj jo, faleminderit",
+  "Take a break": "Bëj një pushim",
+  "Use my AAC to ask": "Përdor AAC për të kërkuar",
+  "Use a gesture": "Përdor një gjest",
+  "Our plan was to build with the blocks, then the blocks were picked up.": "Plani ishte të ndërtonim me kuba, por kubat u mblodhën.",
+  "Our plan was to cut with scissors, then the scissors were not there.": "Plani ishte të prisnim me gërshërë, por gërshërët nuk ishin aty.",
+  "Our plan was to have a snack outside, then the rain came.": "Plani ishte të hanim diçka jashtë, por filloi shiu.",
+  "Our plan was to be first in line, then someone else was first.": "Plani ishte të ishim të parët në radhë, por dikush tjetër doli i pari.",
+  "Our plan was to color with crayons, then the crayons were gone.": "Plani ishte të ngjyrosnim me lapsa, por lapsat nuk ishin më aty.",
+  "Our plan was to ride the swing, then the swings were busy.": "Plani ishte të luhateshim, por luhatëset ishin të zëna.",
+  "Our plan was to watch the red train, then the blue train came.": "Plani ishte të shikonim trenin e kuq, por erdhi treni blu.",
+  "Our plan was to make a sandcastle, then the sandbox closed.": "Plani ishte të ndërtonim një kështjellë rëre, por këndi i rërës u mbyll.",
+  "Our plan was to walk to the library, then it started to pour.": "Plani ishte të ecnim deri te biblioteka, por filloi rrebesh.",
+  "Our plan was to draw with chalk, then the chalk box was empty.": "Plani ishte të vizatonim me shkumësa, por kutia ishte bosh.",
+  "Our plan was to play with a friend, then the friend had to go.": "Plani ishte të luanim me një shok, por atij iu desh të largohej.",
+  "Plans can change, and you explored an option.": "Planet mund të ndryshojnë dhe ti eksplorove një mundësi.",
+};
+
+function translate(value: string, lang: "en" | "sq") {
+  return lang === "sq" ? SQ[value] || value : value;
+}
 
 function scenariosFor(game: GameConfig) {
   const steps = Math.max(1, Number(game.config.scenarioCount) || 2);
@@ -101,69 +101,72 @@ function scenariosFor(game: GameConfig) {
 }
 
 export default function FlexibleThinkingEngine({ game, onInteraction, onComplete }: Props) {
-  const { supportLevel } = getAdaptiveGameConfig(game);
+  const { lang } = useLanguage();
   const scenarios = useMemo(() => scenariosFor(game), [game]);
-  const difficulty = (game.config.assignedDifficulty as string | undefined) || game.difficulty;
-  const optionLimit = difficulty === "easy" ? 3 : difficulty === "medium" ? 4 : 5;
-
   const [scenarioIndex, setScenarioIndex] = useState(0);
-  const [choices, setChoices] = useState<string[]>([]);
+  const [selected, setSelected] = useState<EntitledAction | null>(null);
+  const [finalChoices, setFinalChoices] = useState<EntitledAction[]>([]);
   const [done, setDone] = useState(false);
-  const [feedback, setFeedback] = useState("Plans can change. Any of these plans can work.");
+  const completedRef = useRef(false);
   const rec = useMemo(() => createSessionRecorder(game.id), [game.id]);
+  const scenario = done ? null : scenarios[scenarioIndex];
 
-  const scenario = done ? null : scenarios[Math.min(scenarioIndex, scenarios.length - 1)];
-  const options = scenario ? scenario.options.slice(0, optionLimit) : [];
-
-  const finish = (safeExit: boolean, finalChoices: string[]) => {
-    const completedScenarios = finalChoices.length;
-    onComplete(100, undefined, withTrace(rec, buildCompletionMetrics({
-      trials: completedScenarios,
-      correctTrials: completedScenarios,
+  const finish = (stopped: boolean, choices: EntitledAction[]) => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    rec.event(stopped ? "child_requested_stop" : "flexible_activity_finished", stopped ? "The child chose to stop" : "The child chose to finish", {
+      completedScenarios: choices.length,
+      selectedOptions: choices,
+    });
+    const metrics: GameCompletionMetrics = withTrace(rec, {
+      completedSuccessfully: !stopped,
+      trials: 0,
+      correctTrials: 0,
       errors: 0,
-      masteryThreshold: masteryForSupport(supportLevel),
-      attemptsBySkill: { "flexible-thinking": completedScenarios, "self-advocacy": completedScenarios },
+      accuracy: 0,
       observations: [
-        `Completed ${completedScenarios} of ${scenarios.length} changed-plan scenarios.${safeExit ? " The child chose to stop before finishing the activity." : ""}`,
-        `Chose ${completedScenarios} entitled alternatives: ${finalChoices.join(", ") || "none"}.`,
-        "No alternative was ever treated as a wrong answer.",
+        `The child explored ${choices.length} of ${scenarios.length} changed-plan scenarios.`,
+        `Final child-selected options: ${choices.join(", ") || "none"}.`,
+        "Every option was accepted as a possible choice. No flexibility, coping, or self-advocacy ability was scored or inferred.",
+        stopped ? "The child chose to stop; stopping is a valid outcome." : "The child chose when to finish.",
       ],
-    })));
+    });
+    onComplete(0, undefined, metrics);
   };
 
-  const handleOption = (action: EntitledAction) => {
+  const choose = (action: EntitledAction) => {
     if (done || !scenario) return;
     onInteraction();
-    const chosen = ENTITLED_OPTIONS[action].label;
-    speak(`${chosen}. That plan can work.`);
-    rec.event("choice", `${scenario.context}|${action}`);
-    rec.trial({
-      stimulus: scenario.context,
-      correct: true,
-      positionIndex: scenario.options.indexOf(action),
-      choiceCount: scenario.options.length,
-      options: scenario.options.map((option) => ENTITLED_OPTIONS[option].label),
-    });
-    const nextChoices = [...choices, action];
-    setChoices(nextChoices);
-    const nextIndex = scenarioIndex + 1;
-    if (nextIndex >= scenarios.length) {
-      setDone(true);
-      setFeedback("Plans can change, and you found a way. Well done.");
-      finish(false, nextChoices);
-    } else {
-      setScenarioIndex(nextIndex);
-      setFeedback(scenarios[nextIndex].context);
+    if (selected !== action) {
+      rec.event(selected ? "flexible_choice_revised" : "flexible_choice_selected", action, {
+        scenarioIndex,
+        previousChoice: selected,
+        selectedChoice: action,
+      });
+      setSelected(action);
     }
   };
 
-  const handleStop = () => {
+  const continueScenario = () => {
+    if (!selected || !scenario || done) return;
+    onInteraction();
+    const nextChoices = [...finalChoices, selected];
+    rec.event("flexible_scenario_choice_finalized", selected, { scenarioIndex });
+    setFinalChoices(nextChoices);
+    setSelected(null);
+    if (scenarioIndex + 1 >= scenarios.length) {
+      setDone(true);
+      finish(false, nextChoices);
+    } else {
+      setScenarioIndex((value) => value + 1);
+    }
+  };
+
+  const stop = () => {
     if (done) return;
     onInteraction();
-    speak("That is okay. We can stop anytime.");
     setDone(true);
-    setFeedback("Stopping is always okay.");
-    finish(true, choices);
+    finish(true, finalChoices);
   };
 
   return (
@@ -171,53 +174,53 @@ export default function FlexibleThinkingEngine({ game, onInteraction, onComplete
       <LearningLabel game={game} />
       <div className="mb-4 rounded-2xl bg-muted/70 p-4 text-center">
         <div className="mb-3 flex items-center justify-between">
-          <span className="text-xs font-black uppercase tracking-[0.2em] text-primary">When plans change</span>
+          <span className="text-xs font-black uppercase tracking-[0.2em] text-primary">{translate("When plans change", lang)}</span>
           <TokenStrip earned={scenarioIndex} total={scenarios.length} token="🔀" />
         </div>
         <p className="mt-1 text-sm font-semibold text-foreground">
-          {done ? feedback : scenario?.context || feedback}
+          {scenario ? translate(scenario.context, lang) : translate("You explored the available options.", lang)}
         </p>
-        <div className="mt-2 text-xs text-muted-foreground">
-          {done ? "All set — you handled the change." : <RoundProgress current={scenarioIndex} total={scenarios.length} />}
-        </div>
-      </div>
-
-      <div className="mb-4 rounded-2xl border-2 border-border bg-card p-4 text-center text-3xl" aria-hidden="true">
-        {done ? "✅" : "🪄"}
+        <p className="mt-2 text-xs text-muted-foreground">
+          {scenario ? translate("Choose an option, or change your choice before continuing.", lang) : translate("No option is a test or a wrong answer.", lang)}
+        </p>
+        {scenario && <div className="mt-2"><RoundProgress current={scenarioIndex} total={scenarios.length} /></div>}
       </div>
 
       {scenario ? (
-        <div className="grid grid-cols-2 gap-3">
-          {options.map((action) => {
-            const option = ENTITLED_OPTIONS[action];
-            return (
-              <button
-                key={action}
-                type="button"
-                onClick={() => handleOption(action)}
-                aria-label={action}
-                className="touch-target flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-primary bg-card p-3 text-center shadow-lg transition hover:border-secondary"
-              >
-                <span aria-hidden="true" className="text-4xl">{option.emoji}</span>
-                <span className="text-sm font-black uppercase tracking-wide text-foreground">{option.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <>
+          <div className="grid grid-cols-2 gap-3">
+            {scenario.options.map((action) => {
+              const option = ENTITLED_OPTIONS[action];
+              const label = translate(option.label, lang);
+              return (
+                <button
+                  key={action}
+                  type="button"
+                  aria-label={label}
+                  aria-pressed={selected === action}
+                  onClick={() => choose(action)}
+                  className={`touch-target flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 bg-card p-3 text-center shadow-sm transition ${selected === action ? "border-primary ring-2 ring-primary/30" : "border-border hover:border-primary"}`}
+                >
+                  <span aria-hidden="true" className="text-4xl">{option.emoji}</span>
+                  <span className="text-sm font-semibold text-foreground">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-4 flex flex-wrap justify-center gap-3">
+            <button type="button" disabled={!selected} onClick={continueScenario} className="touch-target rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground disabled:opacity-40">
+              {translate(scenarioIndex + 1 === scenarios.length ? "Finish activity" : "Continue", lang)}
+            </button>
+            <button type="button" onClick={stop} className="touch-target rounded-2xl border border-border bg-card px-5 py-3 text-sm font-semibold text-muted-foreground">
+              {translate("Stop for now", lang)}
+            </button>
+          </div>
+        </>
       ) : (
-        <p className="rounded-2xl border-2 border-secondary bg-secondary/20 p-6 text-center text-2xl">✅</p>
+        <div className="rounded-2xl border border-border bg-card p-6 text-center text-lg font-semibold">
+          {translate("No option is a test or a wrong answer.", lang)}
+        </div>
       )}
-
-      <div className="mt-4 flex justify-center gap-2">
-        <button
-          type="button"
-          onClick={handleStop}
-          aria-label="I need to stop"
-          className="rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-muted-foreground transition hover:border-primary hover:text-foreground"
-        >
-          🛑 I need to stop
-        </button>
-      </div>
     </div>
   );
 }

@@ -1721,7 +1721,7 @@ describe("regressions", () => {
     );
   });
 
-  it("records only answered flexible-thinking scenarios when the child chooses to stop", () => {
+  it("records flexible-thinking choices as unscored participation and preserves stop as a valid outcome", () => {
     const game: GameConfig = {
       id: "flexible-early-stop-evidence",
       name: "When Plans Change",
@@ -1739,22 +1739,28 @@ describe("regressions", () => {
     const onComplete = vi.fn();
     renderGame(game, onComplete);
 
-    fireEvent.click(screen.getByRole("button", { name: "give space" }));
-    fireEvent.click(screen.getByRole("button", { name: "I need to stop" }));
+    fireEvent.click(screen.getByRole("button", { name: "Give it some space" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stop for now" }));
 
     expect(onComplete).toHaveBeenCalledWith(
-      100,
+      0,
       undefined,
       expect.objectContaining({
-        trials: 1,
-        correctTrials: 1,
+        completedSuccessfully: false,
+        trials: 0,
+        correctTrials: 0,
         errors: 0,
-        attemptsBySkill: { "flexible-thinking": 1, "self-advocacy": 1 },
+        accuracy: 0,
         observations: expect.arrayContaining([
-          expect.stringContaining("Completed 1 of 2 changed-plan scenarios"),
+          expect.stringContaining("explored 0 of 2 changed-plan scenarios"),
+          expect.stringContaining("No flexibility, coping, or self-advocacy ability was scored"),
         ]),
         trace: expect.objectContaining({
-          trials: [expect.objectContaining({ correct: true, stimulus: expect.stringContaining("blocks") })],
+          trials: [],
+          events: expect.arrayContaining([
+            expect.objectContaining({ type: "flexible_choice_selected" }),
+            expect.objectContaining({ type: "child_requested_stop" }),
+          ]),
         }),
       }),
     );
