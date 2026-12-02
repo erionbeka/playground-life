@@ -193,7 +193,9 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
 
       // Rewards are secondary to the activity record. A reward API failure
       // must not misrepresent the result submission as failed.
-      if (outcome.status === "saved") {
+      // Action Words is deliberately unscored. Its neutral completion score (0)
+      // must not pass through computeStars(0) and award a score-derived star.
+      if (outcome.status === "saved" && gameEngine !== "action-imitation") {
         try {
           const current = await getChildRewards(assignment.childId);
           const participationOnly = ["choice-request", "social", "sandbox", "slide", "bench"].includes(gameEngine ?? "");

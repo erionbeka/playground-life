@@ -91,6 +91,36 @@ describe("game player safety", () => {
     expect(payload.durationSeconds).toBeLessThan(5);
   });
 
+  it("saves unscored Action Words without reading or writing score-based rewards", async () => {
+    // This flow does not depend on time; real timers let Testing Library wait for
+    // the async save/refresh chain without stalling its findBy* polling.
+    vi.useRealTimers();
+    const game = allGames.find((entry) => entry.engine === "action-imitation");
+    if (!game) throw new Error("no action-imitation game in catalog");
+    const onComplete = vi.fn();
+    const saveSpy = vi.spyOn(fakeApi, "recordGameResult");
+    const rewardsSpy = vi.spyOn(fakeApi, "getChildRewards");
+    const saveRewardsSpy = vi.spyOn(fakeApi, "saveChildRewards");
+
+    render(
+      <ApiAppProvider>
+        <GamePlayer gameId={game.id} assignment={assignmentFor(game.id)} onComplete={onComplete} />
+      </ApiAppProvider>,
+    );
+
+    fireEvent.click(screen.getByText("Start"));
+    fireEvent.click(screen.getByTestId("action-imitation-choice-wave"));
+    fireEvent.click(screen.getByTestId("action-imitation-finish"));
+
+    await screen.findByText("Session Complete");
+    expect(screen.getByText("Activity record saved to the clinic.")).toBeInTheDocument();
+    expect(saveSpy).toHaveBeenCalledTimes(1);
+    expect(saveSpy.mock.calls[0][1]).toEqual(expect.objectContaining({ gameId: game.id, score: 0 }));
+    expect(rewardsSpy).not.toHaveBeenCalled();
+    expect(saveRewardsSpy).not.toHaveBeenCalled();
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
   it("celebration waits for the child to press Continue instead of auto-advancing", async () => {
     const game = findMagicGame();
     const onComplete = vi.fn();
