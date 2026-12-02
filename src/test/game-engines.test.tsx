@@ -479,7 +479,7 @@ describe("game engine smoke coverage", () => {
     }));
   });
 
-  it("records wrong choices as errors, not adult prompts, in What's Missing", async () => {
+  it("keeps What's Missing child-paced, revisable, and unscored", async () => {
     const game: GameConfig = {
       id: "whats-missing-evidence",
       name: "What's Missing?",
@@ -487,7 +487,56 @@ describe("game engine smoke coverage", () => {
       category: "memory",
       engine: "whats-missing",
       description: "",
-      skills: ["visual memory"],
+      skills: ["visual exploration"],
+      difficulty: "easy",
+      estimatedMinutes: 1,
+      supportsShared: false,
+      supportsMultiplayer: false,
+      config: { theme: "animals", rounds: 2 },
+    };
+    const onComplete = vi.fn();
+    renderGame(game, onComplete);
+
+    expect(screen.getByRole("button", { name: "Hide pictures" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /choice/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hide pictures" }));
+
+    const choices = screen.getAllByRole("button", { name: /^Choose / });
+    fireEvent.click(choices[0]);
+    fireEvent.click(choices[1]);
+    expect(choices[1]).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Show pictures again" })).toBeInTheDocument();
+    expect(onComplete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByRole("button", { name: "Hide pictures" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hide pictures" }));
+    fireEvent.click(screen.getAllByRole("button", { name: /^Choose / })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Finish activity" }));
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toBe(0);
+    expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
+      trials: 0,
+      correctTrials: 0,
+      errors: 0,
+      accuracy: 0,
+      observations: expect.arrayContaining([
+        expect.stringContaining("explored 2 of 2"),
+        expect.stringContaining("no visual-memory"),
+      ]),
+    }));
+  });
+
+  it("allows stopping What's Missing during the preview without completing a round", () => {
+    const game: GameConfig = {
+      id: "whats-missing-stop",
+      name: "What's Missing?",
+      emoji: "🔍",
+      category: "memory",
+      engine: "whats-missing",
+      description: "",
+      skills: [],
       difficulty: "easy",
       estimatedMinutes: 1,
       supportsShared: false,
@@ -496,24 +545,13 @@ describe("game engine smoke coverage", () => {
     };
     const onComplete = vi.fn();
     renderGame(game, onComplete);
-
-    await advance(2500);
-    fireEvent.click(screen.getAllByRole("button", { name: /choice/ })[0]);
-    expect(onComplete).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "choice 🐰" }));
-
-    for (let round = 1; round < 3; round += 1) {
-      await advance(2500);
-      fireEvent.click(screen.getByRole("button", { name: "choice 🐰" }));
-    }
-
+    fireEvent.click(screen.getByRole("button", { name: "Stop for now" }));
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(onComplete.mock.calls[0][2]).toEqual(expect.objectContaining({
-      trials: 4,
-      correctTrials: 3,
-      errors: 1,
-      accuracy: 75,
-      promptsNeeded: undefined,
+      completedSuccessfully: false,
+      trials: 0,
+      accuracy: 0,
+      observations: expect.arrayContaining([expect.stringContaining("chose to stop")]),
     }));
   });
 
