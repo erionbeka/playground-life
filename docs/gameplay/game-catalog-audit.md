@@ -214,6 +214,20 @@ Do not mass-rename or remove config fields until the complete active-catalog inv
 
 Do not mark Batch 0 complete until the above checks have evidence. The source inventory narrows the work; it does not replace the remaining runtime and clinic review.
 
+### P1 — Tapping and Tracing need child-paced, accessible interaction
+
+**Sources:** `TappingEngine.tsx`, `TracingEngine.tsx`, `games.ts`
+
+The previous Tapping engine spawned moving targets, expired unselected targets, introduced decoys, and could impose a countdown. It scored target hits, omissions, and decoy taps as motor/attention performance. The previous Tracing engine used a time limit for some support settings, required pointer movement to reach checkpoints, automatically completed at a coverage threshold, and reported path coverage as a score. Neither engine had a child-controlled finish/stop path or app-language-driven copy.
+
+**Current slice — Tapping:** targets now remain visible until selected. There are no moving/expiring targets, decoys, countdowns, reaction-speed requirements, or scored trials. Children may select any number of targets and choose when to finish or stop. Native buttons provide keyboard and switch-compatible activation. The trace records target selections and the child's finish/stop choice as participation events only.
+
+**Current slice — Tracing:** the visual path remains available without a timer or automatic completion threshold. Children may explore by pointer drawing or activate individual checkpoint buttons using keyboard, switch, or dwell input. They can restart, stop, or finish at any point. Checkpoint and drawing activity is descriptive participation evidence only; no path-accuracy, handwriting, grip, pressure, coordination, or fine-motor score is calculated.
+
+Both engines now use the app's English/Albanian language setting for core child-facing instructions and controls. Catalog descriptions and category guidance have been revised to match the actual mechanics and avoid claims about motor improvement.
+
+**Verification boundary:** rendered tests cover child-paced completion, stop paths, participation-only metrics, checkpoint button access, and catalog smoke flows. Runtime switch/dwell behavior, screen-reader announcements, device-specific pointer handling, report rendering, and supervised therapist/caregiver playthroughs remain open. These activities are not validated motor assessments or evidence of real-world transfer.
+
 ### P1 — action-imitation activity did not implement imitation
 
 **Catalog entry:** `game-239`, “Action Words: Move & Copy”  
