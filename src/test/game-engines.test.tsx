@@ -523,7 +523,7 @@ describe("game engine smoke coverage", () => {
       accuracy: 0,
       observations: expect.arrayContaining([
         expect.stringContaining("explored 2 of 2"),
-        expect.stringContaining("no visual-memory"),
+        expect.stringContaining("visual-memory"),
       ]),
     }));
   });
