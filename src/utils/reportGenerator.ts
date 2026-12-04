@@ -2,10 +2,12 @@ import { AuditEntry, Child, GameResult, HomeworkAssignment } from "@/context/App
 import { getCatalogGameById } from "@/lib/customCatalog";
 import { analyzeMonthlyPlanWeekOutcome, isScoredGameResult } from "@/lib/personalization";
 import jsPDF from "jspdf";
+import { formatAppDate, formatAppDateTime, type AppLanguage } from "@/lib/dateTime";
 
 interface ReportData {
   childName: string;
   filterType: string;
+  language?: AppLanguage;
   assignments: HomeworkAssignment[];
   children: Child[];
   allResults: GameResult[];
@@ -24,6 +26,7 @@ interface ReportData {
 
 export function generateReport(data: ReportData) {
   const doc = new jsPDF();
+  const language = data.language || "en";
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = 20;
 
@@ -53,7 +56,7 @@ export function generateReport(data: ReportData) {
   y += 7;
   addText("Accepted results are app-submitted records reviewed by a therapist; acceptance does not independently verify every metric or establish clinical progress. Compare with direct observations and agreed goal criteria.", 15, y, { fontSize: 8, color: [100, 100, 100], maxWidth: 180 });
   y += 10;
-  addText(`Generated: ${new Date().toLocaleDateString()} | Child: ${data.childName} | Type: ${data.filterType}`, 15, y, { fontSize: 9, color: [120, 120, 120] });
+  addText(`Generated: ${formatAppDate(new Date(), language)} | Child: ${data.childName} | Type: ${data.filterType}`, 15, y, { fontSize: 9, color: [120, 120, 120] });
   y += 5;
   addLine(y);
   y += 10;
@@ -124,7 +127,7 @@ export function generateReport(data: ReportData) {
       checkPage();
       doc.setFillColor(239, 246, 255);
       doc.roundedRect(15, y - 4, pageWidth - 30, 8, 2, 2, "F");
-      addText(evidenceRef + " · " + childName + " · " + gameName + " · " + result.completedAt, 18, y + 1, { fontSize: 8, fontStyle: "bold", color: [30, 64, 120] });
+      addText(evidenceRef + " · " + childName + " · " + gameName + " · " + formatAppDateTime(result.completedAt, language), 18, y + 1, { fontSize: 8, fontStyle: "bold", color: [30, 64, 120] });
       y += 8;
       result.insights?.forEach((insight) => {
         const line = insight.label + ": " + insight.detail + " [" + evidenceRef + "]";
@@ -154,7 +157,7 @@ export function generateReport(data: ReportData) {
 
     addText(`${child?.name || "Unknown"} - ${assignment.type} (${assignment.status})`, 17, y, { fontSize: 9, fontStyle: "bold" });
     y += 5;
-    addText(`Due: ${assignment.dueDate} | Progress: ${progress}% | Mode: ${assignment.mode} | Difficulty: ${assignment.difficulty}`, 20, y, { fontSize: 8, color: [100, 100, 100] });
+    addText(`Due: ${formatAppDate(assignment.dueDate, language)} | Progress: ${progress}% | Mode: ${assignment.mode} | Difficulty: ${assignment.difficulty}`, 20, y, { fontSize: 8, color: [100, 100, 100] });
     y += 5;
     addText(`Approval: ${assignment.therapistApproval} | Skill focus: ${assignment.skillFocus.join(", ")}`, 20, y, { fontSize: 8, color: [100, 100, 100] });
     y += 5;
@@ -197,6 +200,7 @@ export function generateReport(data: ReportData) {
         !isScoredGameResult(result)
           ? `${game?.name || result.gameId}: Exploratory participation — not scored (${reviewLabel})`
           : `${game?.name || result.gameId}: Score ${result.score} (${reviewLabel})`,
+        formatAppDateTime(result.completedAt, language),
         `${result.interactions} interactions`,
         `${Math.round(result.durationSeconds / 60)}m`,
         accepted && result.attentionSpan != null ? `Attention ${result.attentionSpan}/10` : null,
@@ -218,7 +222,7 @@ export function generateReport(data: ReportData) {
     y += 8;
     data.auditLog.slice(0, 6).forEach((entry) => {
       checkPage();
-      addText(`- ${entry.action.replace(/_/g, " ")} | ${new Date(entry.createdAt).toLocaleString()} | ${entry.details}`, 20, y, { fontSize: 8 });
+      addText(`- ${entry.action.replace(/_/g, " ")} | ${formatAppDateTime(entry.createdAt, language)} | ${entry.details}`, 20, y, { fontSize: 8 });
       y += 6;
     });
     y += 4;

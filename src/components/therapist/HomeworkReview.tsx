@@ -255,6 +255,7 @@ export default function HomeworkReview() {
       generateReport({
         childName,
         filterType,
+        language: lang,
         assignments: filteredAssignments,
         children,
         allResults,
