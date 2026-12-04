@@ -7,6 +7,7 @@ import SessionObservations from "./SessionObservations";
 import type { HomeworkAssignment, GameResult } from "@/context/AppContext";
 import { getCatalogGameById, useCatalog } from "@/lib/customCatalog";
 import { isScoredGameResult } from "@/lib/personalization";
+import { formatAppDate, formatAppDateTime } from "@/lib/dateTime";
 
 interface Props {
   assignment: Omit<HomeworkAssignment, "childName"> & { childName?: string };
@@ -46,7 +47,7 @@ export default function ReviewBook({ assignment, initialPage, onClose }: Props) 
         <div className="flex items-center justify-between border-b border-amber-900/10 px-6 py-4" style={{ background: "rgba(253,248,236,0.9)" }}>
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-800/70">
-              {assignment.childName || (lang === "sq" ? "Fëmija" : "Child")} · {lang === "sq" ? (assignment.type === "homework" ? "Detyrë shtëpie" : "Detyrë klase") : assignment.type} · {lang === "sq" ? "afati" : "due"} {assignment.dueDate}
+              {assignment.childName || (lang === "sq" ? "Fëmija" : "Child")} · {lang === "sq" ? (assignment.type === "homework" ? "Detyrë shtëpie" : "Detyrë klase") : assignment.type} · {lang === "sq" ? "afati" : "due"} {formatAppDate(assignment.dueDate, lang)}
             </p>
             <h3 className="font-display text-lg font-extrabold text-slate-900">{assignment.notes?.split(" - ")[0] || (lang === "sq" ? "Shqyrtimi i seancës" : "Session review")}</h3>
           </div>
@@ -68,7 +69,7 @@ export default function ReviewBook({ assignment, initialPage, onClose }: Props) 
                   </span>
                   <div>
                     <p className="font-display text-base font-extrabold text-slate-900">{game?.name || result.gameId}</p>
-                    <p className="text-xs text-slate-500">{lang === "sq" ? "Luajtur më" : "Played"} {result.completedAt} · {Math.round(result.durationSeconds / 60)} {lang === "sq" ? "min" : "min"}</p>
+                    <p className="text-xs text-slate-500">{lang === "sq" ? "Luajtur më" : "Played"} {formatAppDateTime(result.completedAt, lang)} · {Math.round(result.durationSeconds / 60)} {lang === "sq" ? "min" : "min"}</p>
                   </div>
                 </div>
                 <span

@@ -5,6 +5,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { analyzeMonthlyPlanWeekOutcome, findAcceptedGameResultLocation, getPersonalizationSummary, getRecentAcceptedScoreTrend } from "@/lib/personalization";
 import ReviewBook from "./ReviewBook";
 import { getPendingResultReviewCount } from "@/lib/therapistQueues";
+import { formatAppDate, formatAppDateTime } from "@/lib/dateTime";
 
 type CaseloadStatus = "review" | "step-back" | "advance" | "active" | "stable";
 
@@ -266,7 +267,7 @@ export default function CaseloadOverview() {
                   <div className="mt-2 space-y-1">
                     {entry.scoreTrend.map((point) => (
                       <div key={point.id || `${point.session}-${point.completedAt}`} className="flex items-center justify-between gap-2 text-[10px]">
-                        <span className="min-w-0 truncate text-muted-foreground">{copy.session} {point.session} · {point.completedAt} · {point.score}%</span>
+                        <span className="min-w-0 truncate text-muted-foreground">{copy.session} {point.session} · {formatAppDate(point.completedAt, lang)} · {point.score}%</span>
                         {point.id ? (
                           <button type="button" onClick={() => openRecordedSession(entry.child.id, point.id)} className="shrink-0 font-semibold text-primary underline-offset-2 hover:underline">
                             {copy.viewRecordedSession}
@@ -300,8 +301,8 @@ export default function CaseloadOverview() {
                         {goalEvidence.slice(0, 5).map((item) => (
                           <article key={item.id} className="rounded-md border border-border p-2 text-[10px] text-muted-foreground">
                             <p className="font-semibold text-foreground">{getEvidenceTypeLabel(item.evidenceType)}</p>
-                            <p>{copy.observed}: {new Date(item.observedAt).toLocaleString()}</p>
-                            <p>{copy.recorded}: {item.createdAt ? new Date(item.createdAt).toLocaleString() : "—"} · {getActorRoleLabel(item.actorRole)}</p>
+                            <p>{copy.observed}: {formatAppDateTime(item.observedAt, lang)}</p>
+                            <p>{copy.recorded}: {item.createdAt ? formatAppDateTime(item.createdAt, lang) : "—"} · {getActorRoleLabel(item.actorRole)}</p>
                             <p>{item.setting} · {item.measure}</p>
                             <p className="mt-1 whitespace-pre-wrap text-foreground">{item.summary}</p>
                             {item.gameResultId ? (
