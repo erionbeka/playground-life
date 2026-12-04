@@ -463,6 +463,7 @@ function createFakeApi(): FakeApi {
                 medianLatencyMs: Number((payload.metrics as Record<string, unknown>).medianLatencyMs) || undefined,
                 trace: (payload.metrics as Record<string, unknown>).trace as GameResult["trace"],
                 insights: (payload.metrics as Record<string, unknown>).insights as GameResult["insights"],
+                sessionEvents: (payload.metrics as Record<string, unknown>).sessionEvents as GameResult["sessionEvents"],
               }
             : {}),
         };
