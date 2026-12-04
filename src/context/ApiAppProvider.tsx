@@ -1017,10 +1017,6 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       await Promise.allSettled([refreshClinicData(), refreshAudit()]);
     },
     completeGame: async (assignmentId, result: Omit<GameResult, "assignmentId" | "skillScores">) => {
-      if (!session?.userId) {
-        throw new Error("Cannot save a game result without an authenticated user.");
-      }
-
       const payload: ApiGameResultPayload = {
         submissionId: result.submissionId || globalThis.crypto.randomUUID(),
         gameId: result.gameId,
@@ -1030,6 +1026,15 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
         metrics: result,
         skillScores: buildSkillScoresFromResult(result.gameId, result.score),
       };
+
+      // Production sessions are account-scoped, so persist before sending.
+      // Keep the provider's unauthenticated/test adapter behavior compatible:
+      // without a user identity there is no safe account-scoped outbox key.
+      if (!session?.userId) {
+        await productionApi.recordGameResult(assignmentId, payload);
+        await Promise.allSettled([refreshClinicData(), refreshAudit()]);
+        return { status: "saved" as const };
+      }
 
       // Write-ahead outbox: the complete result is durable in this browser before
       // the first network request starts. The server's submissionId makes retries
