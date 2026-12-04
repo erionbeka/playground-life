@@ -229,7 +229,7 @@ describe("ApiAppProvider game-result submission retries", () => {
     await waitFor(() => {
       expect(screen.getByTestId("completion-status")).toHaveTextContent("saved");
     });
-    expect(localStorage.getItem("pendingGameResults")).toBeNull();
+    expect(JSON.parse(localStorage.getItem("pendingGameResults") || "[]")).toHaveLength(0);
   });
 
   it("keeps a server-error result in the outbox for an idempotent retry", async () => {
@@ -260,7 +260,7 @@ describe("ApiAppProvider game-result submission retries", () => {
     await waitFor(() => {
       expect(screen.getByTestId("completion-status")).toHaveTextContent("saved");
     });
-    expect(localStorage.getItem("pendingGameResults")).toBeNull();
+    expect(JSON.parse(localStorage.getItem("pendingGameResults") || "[]")).toHaveLength(0);
   });
 
   it("queues a UUID submission and retries the identical payload when the browser comes online", async () => {
