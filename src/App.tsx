@@ -10,6 +10,8 @@ import ApiStatusBanner from "@/components/ApiStatusBanner";
 import BackButtonHandler from "@/components/BackButtonHandler";
 import { LanguageProvider } from "@/context/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import TherapistRoute from "@/components/auth/TherapistRoute";
+import FamilyRoute from "@/components/auth/FamilyRoute";
 
 const Index = lazy(() => import("./pages/Index.tsx"));
 const RoleSelector = lazy(() => import("@/components/RoleSelector"));
@@ -17,8 +19,6 @@ const TermsPage = lazy(() => import("./pages/Terms.tsx"));
 const AcceptInvite = lazy(() => import("./pages/AcceptInvite.tsx"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword.tsx"));
 const AdminDashboard = lazy(() => import("@/components/admin/AdminDashboard"));
-const TherapistDashboard = lazy(() => import("@/components/therapist/TherapistDashboard"));
-const ParentDashboard = lazy(() => import("@/components/parent/ParentDashboard"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 const GameLab = lazy(() => import("./pages/GameLab.tsx"));
 
@@ -37,43 +37,39 @@ const App = () => {
   }
 
   return (
-  <LanguageProvider>
-  <QueryClientProvider client={queryClient}>
-    <ApiAppProvider>
-      <TooltipProvider>
-        <div className="relative min-h-screen overflow-x-clip bg-background">
-          <BlobBackground />
-          <LanguageSwitcher />
-          <ApiStatusBanner />
-          <div className="relative z-10 min-h-screen">
-            <Toaster />
-            <Sonner />
-            <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-              <BackButtonHandler />
-              <Suspense
-                fallback={
-                  <div className="flex min-h-screen items-center justify-center" aria-busy="true" aria-label="Loading" />
-                }
-              >
-                <Routes>
-                  <Route path="/" element={<Index />} />
-                  <Route path="/enter" element={<RoleSelector />} />
-                  <Route path="/terms" element={<TermsPage />} />
-                  <Route path="/accept-invite" element={<AcceptInvite />} />
-                  <Route path="/reset" element={<ResetPassword />} />
-                  <Route path="/therapist" element={<TherapistDashboard />} />
-                  <Route path="/family" element={<ParentDashboard />} />
-                  <Route path="/admin" element={<AdminDashboard />} />
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
-              </Suspense>
-            </BrowserRouter>
-          </div>
-        </div>
-      </TooltipProvider>
-    </ApiAppProvider>
-  </QueryClientProvider>
-  </LanguageProvider>
+    <LanguageProvider>
+      <QueryClientProvider client={queryClient}>
+        <ApiAppProvider>
+          <TooltipProvider>
+            <div className="relative min-h-screen overflow-x-clip bg-background">
+              <BlobBackground />
+              <LanguageSwitcher />
+              <ApiStatusBanner />
+              <div className="relative z-10 min-h-screen">
+                <Toaster />
+                <Sonner />
+                <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+                  <BackButtonHandler />
+                  <Suspense fallback={<div className="flex min-h-screen items-center justify-center" aria-busy="true" aria-label="Loading" />}>
+                    <Routes>
+                      <Route path="/" element={<Index />} />
+                      <Route path="/enter" element={<RoleSelector />} />
+                      <Route path="/terms" element={<TermsPage />} />
+                      <Route path="/accept-invite" element={<AcceptInvite />} />
+                      <Route path="/reset" element={<ResetPassword />} />
+                      <Route path="/therapist" element={<TherapistRoute />} />
+                      <Route path="/family" element={<FamilyRoute />} />
+                      <Route path="/admin" element={<AdminDashboard />} />
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </Suspense>
+                </BrowserRouter>
+              </div>
+            </div>
+          </TooltipProvider>
+        </ApiAppProvider>
+      </QueryClientProvider>
+    </LanguageProvider>
   );
 };
 
