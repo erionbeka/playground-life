@@ -6,6 +6,7 @@ import { getPersonalizationSummary } from "@/lib/personalization";
 import { emptySkillProfile } from "@/lib/skills";
 import { buildGoalFromTemplate, goalTemplates } from "@/lib/goalTemplates";
 import { toast } from "@/components/ui/sonner";
+import { formatAppDateTime } from "@/lib/dateTime";
 
 function splitTags(value: string) {
   return value
@@ -600,7 +601,7 @@ export default function ChildList() {
                             {goalEvidenceRows.map((entry) => (
                               <label key={entry.id} className="flex gap-2 rounded-md bg-muted p-2 text-[10px] text-foreground">
                                 <input type="radio" name={`achievement-evidence-${goal.id}`} checked={achievementEvidenceId === entry.id} onChange={() => setAchievementEvidenceId(entry.id)} />
-                                <span><strong>{entry.evidenceType.replace(/_/g, " ")}</strong> · observed {new Date(entry.observedAt).toLocaleString()}<br />Recorded {entry.createdAt ? new Date(entry.createdAt).toLocaleString() : "date unavailable"} by {entry.actorRole || "clinic staff"}{entry.gameResultId ? ` · linked accepted result: ${entry.linkedGameId || "activity"}${typeof entry.linkedGameScore === "number" ? ` (score ${entry.linkedGameScore})` : ""}${entry.linkedGameCompletedAt ? ` at ${new Date(entry.linkedGameCompletedAt).toLocaleString()}` : ""}` : ""}<br />{entry.measure} · {entry.setting}<br />{entry.summary}</span>
+                                <span><strong>{entry.evidenceType.replace(/_/g, " ")}</strong> · observed {formatAppDateTime(entry.observedAt, lang)}<br />Recorded {entry.createdAt ? formatAppDateTime(entry.createdAt, lang) : t("date unavailable", "data e padisponueshme")} by {entry.actorRole || "clinic staff"}{entry.gameResultId ? ` · linked accepted result: ${entry.linkedGameId || "activity"}${typeof entry.linkedGameScore === "number" ? ` (score ${entry.linkedGameScore})` : ""}${entry.linkedGameCompletedAt ? ` at ${formatAppDateTime(entry.linkedGameCompletedAt, lang)}` : ""}` : ""}<br />{entry.measure} · {entry.setting}<br />{entry.summary}</span>
                               </label>
                             ))}
                             {goalEvidenceRows.length === 0 ? <p className="text-[10px] text-muted-foreground">{t("No evidence recorded yet.", "Ende nuk ka dëshmi të regjistruara.")}</p> : null}
@@ -615,7 +616,7 @@ export default function ChildList() {
                               <select value={evidenceGameResultId} onChange={(event) => setEvidenceGameResultId(event.target.value)} className="w-full rounded-lg border border-border bg-background px-2 py-2 text-xs text-foreground">
                                 <option value="">{t("Select accepted activity result", "Zgjedh rezultatin e pranuar të aktivitetit")}</option>
                                 {assignments.filter((assignment) => assignment.childId === child.id).flatMap((assignment) => assignment.results.filter((result) => result.id && result.reviewStatus === "accepted").map((result) => ({ assignment, result }))).map(({ assignment, result }) => (
-                                  <option key={result.id} value={result.id}>{result.gameId} · {new Date(result.completedAt).toLocaleString()} · score {result.score} · {assignment.type}</option>
+                                  <option key={result.id} value={result.id}>{result.gameId} · {formatAppDateTime(result.completedAt, lang)} · score {result.score} · {assignment.type}</option>
                                 ))}
                               </select>
                             ) : null}

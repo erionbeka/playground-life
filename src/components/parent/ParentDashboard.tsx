@@ -8,6 +8,7 @@ import { ApiError } from "@/lib/productionApi";
 import { getCatalogGameById, useCatalog } from "@/lib/customCatalog";
 import GamePlayer from "../game/GamePlayer";
 import { getPersonalizationSummary } from "@/lib/personalization";
+import { formatAppDate } from "@/lib/dateTime";
 
 export default function ParentDashboard() {
   const { setRole, children, assignments, selectedChildId, setSelectedChildId, currentAssignment, setCurrentAssignment, signInFamily, signOut, session, sessionRestoreStatus, retrySessionRestore } = useApp();
@@ -326,7 +327,7 @@ export default function ParentDashboard() {
                     ) : null}
                   </div>
                   <span className="rounded-full bg-accent/20 px-3 py-1 text-xs font-semibold text-foreground">
-                    {copy.due} {nextAssignment.dueDate}
+                    {copy.due} {formatAppDate(nextAssignment.dueDate, lang)}
                   </span>
                 </div>
                 <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
@@ -391,7 +392,7 @@ export default function ParentDashboard() {
                   <motion.div key={assignment.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
                     <div className="mb-3 flex items-center justify-between">
                       <div>
-                        <p className="text-sm text-muted-foreground">{copy.due} {assignment.dueDate}</p>
+                        <p className="text-sm text-muted-foreground">{copy.due} {formatAppDate(assignment.dueDate, lang)}</p>
                         <p className="text-sm font-semibold text-foreground">
                           {assignment.gameIds.length} games - {assignment.difficulty} - {assignment.mode === "shared" ? "With Family" : "Solo"}
                         </p>
