@@ -366,6 +366,14 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     setClinicDataStale(false);
   }, []);
 
+  // Family accounts may read their own assignments, but cannot load the clinic-wide
+  // staff, family-link, goals, or audit datasets. Refresh this one permitted
+  // dataset after a family game result is saved so Today's Session stays current.
+  const refreshAssignments = useCallback(async () => {
+    const response = await productionApi.listAssignments();
+    setAssignments(response.assignments.map((entry) => mapAssignment(entry as Record<string, unknown>)));
+  }, []);
+
   const refreshArchivedChildren = useCallback(async () => {
     try {
     const [childResponse, familyResponse, goalResponse] = await Promise.all([
@@ -703,8 +711,12 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
         );
 
         if (completedAny) {
-          await refreshClinicData().catch(() => undefined);
-          await refreshAudit().catch(() => undefined);
+          if (session?.role === "parent") {
+            await refreshAssignments().catch(() => undefined);
+          } else {
+            await refreshClinicData().catch(() => undefined);
+            await refreshAudit().catch(() => undefined);
+          }
         }
       } finally {
         retrying = false;
@@ -717,7 +729,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       cancelled = true;
       window.removeEventListener("online", retry);
     };
-  }, [refreshAudit, refreshClinicData, currentUserId, sessionRestoreStatus]);
+  }, [refreshAssignments, refreshAudit, refreshClinicData, currentUserId, session?.role, sessionRestoreStatus]);
 
   const signIn = useCallback(async (identifier: string, password: string, expectedRole: AuthSession["role"]) => {
     let user: ApiSessionUser;
@@ -1045,8 +1057,13 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       }
 
       // A successful result write is authoritative. Dashboard refresh failures
-      // must never turn a saved result into an offline queue entry.
-      await Promise.allSettled([refreshClinicData(), refreshAudit()]);
+      // must never turn a saved result into an offline queue entry. Family accounts
+      // can read their own assignments, but cannot refresh clinic-wide datasets.
+      if (session?.role === "parent") {
+        await refreshAssignments().catch(() => undefined);
+      } else {
+        await Promise.allSettled([refreshClinicData(), refreshAudit()]);
+      }
       return { status: "saved" as const };
     },
     removeGameFromAssignment: async (assignmentId, gameId) => {
@@ -1066,7 +1083,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     currentAssignment,
     setCurrentAssignment,
     auditLog,
-  }), [assignments, archivedChildren, auditLog, children, currentAssignment, refreshArchivedChildren, refreshAudit, refreshClinicData, refreshStaff, retrySessionRestore, role, selectedChildId, session, sessionRestoreStatus, signIn, signInFamily, staffUsers, therapistStaffUsers]);
+  }), [assignments, archivedChildren, auditLog, children, currentAssignment, refreshArchivedChildren, refreshAssignments, refreshAudit, refreshClinicData, refreshStaff, retrySessionRestore, role, selectedChildId, session, sessionRestoreStatus, signIn, signInFamily, staffUsers, therapistStaffUsers]);
 
   return (
     <AppContext.Provider value={value}>
