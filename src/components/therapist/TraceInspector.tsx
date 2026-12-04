@@ -394,7 +394,27 @@ export default function TraceInspector({ trace }: Props) {
 
       {view === "replay" ? (
         trials.length === 0 ? (
-          <p className="py-4 text-sm text-muted-foreground">{lang === "sq" ? "Në këtë seancë është regjistruar vetëm eksplorimi — nuk ka prova me rezultat për t’u riluajtur." : "This session recorded exploration only — no scored trials to replay."}</p>
+          trace.events.some((event) => [
+            "replay_board_initialized",
+            "replay_sequence_board_initialized",
+            "replay_counting_board_initialized",
+            "replay_sorting_board_initialized",
+            "replay_memory_board_initialized",
+          ].includes(event.type)) ? (
+            <div className="space-y-2">
+              <p className="text-xs text-muted-foreground">
+                {lang === "sq"
+                  ? "Kjo seancë nuk ka prova me pikë. Pamja e aktivitetit të regjistruar shfaqet më poshtë."
+                  : "This session has no scored trials. Its recorded activity snapshot is shown below."}
+              </p>
+              {trace.provenance?.engine === "matching" ? (
+                <MatchingBoardReplay trace={trace} at={Math.max(0, trace.endedAt - trace.startedAt)} />
+              ) : null}
+              <ActivityBoardReplay trace={trace} at={Math.max(0, trace.endedAt - trace.startedAt)} />
+            </div>
+          ) : (
+            <p className="py-4 text-sm text-muted-foreground">{lang === "sq" ? "Në këtë seancë është regjistruar vetëm eksplorimi — nuk ka prova me rezultat për t’u riluajtur." : "This session recorded exploration only — no scored trials or replay snapshot were captured."}</p>
+          )
         ) : (
           <>
             <div className="flex items-center gap-3">
