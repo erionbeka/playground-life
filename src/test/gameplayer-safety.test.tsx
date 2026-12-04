@@ -74,7 +74,11 @@ describe("game player safety", () => {
       </ApiAppProvider>,
     );
 
+    // The toolbar is rendered only after the child starts the game.
+    fireEvent.click(screen.getByText("Start"));
+
     const toolbar = document.querySelector(".game-player-toolbar");
+    expect(toolbar).not.toBeNull();
     expect(toolbar).toHaveClass("pr-32", "sm:pr-36");
     expect(screen.getByRole("button", { name: "Exit" })).toBeInTheDocument();
   });
