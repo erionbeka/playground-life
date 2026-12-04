@@ -59,6 +59,22 @@ describe("lightweight role sign-in routes", () => {
     });
   });
 
+  it("keeps the family route protected after sign-out", () => {
+    mocks.useApp.mockReturnValue({
+      session: null,
+      sessionRestoreStatus: "ready",
+      retrySessionRestore: vi.fn(),
+      signInTherapist,
+      signInFamily,
+      setSelectedChildId,
+    });
+
+    render(<MemoryRouter><FamilyRoute /></MemoryRouter>);
+
+    expect(screen.getByRole("heading", { name: "Family Sign In" })).toBeInTheDocument();
+    expect(screen.queryByText("Activities")).not.toBeInTheDocument();
+  });
+
   it("shows a session restoration state before rendering sign-in", () => {
     mocks.useApp.mockReturnValue({
       session: null,
