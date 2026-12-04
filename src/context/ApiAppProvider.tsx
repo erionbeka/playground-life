@@ -555,12 +555,13 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
         }
 
         // Ancillary dashboard data must not invalidate an authenticated session.
-        await Promise.allSettled([
+        const refreshTasks = [
           refreshClinicData(),
           refreshAudit(),
-          refreshStaff(),
           loadCustomGames(),
-        ]);
+        ];
+        if (resolvedRole === "admin") refreshTasks.push(refreshStaff());
+        await Promise.allSettled(refreshTasks);
 
         if (cancelled) return;
         setSessionRestoreStatus("ready");
@@ -767,7 +768,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     try {
       await refreshClinicData();
       await refreshAudit();
-      await refreshStaff();
+      if (resolvedRole === "admin") await refreshStaff();
       await loadCustomGames();
     } catch {
       // Reported by the API status banner.

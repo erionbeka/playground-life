@@ -64,6 +64,25 @@ function CompletionProbe() {
   );
 }
 
+function SessionRestoreProbe() {
+  const { session, sessionRestoreStatus } = useApp();
+  return <span data-testid="restored-session">{session?.role || "none"}:{sessionRestoreStatus}</span>;
+}
+
+function AdminSignInProbe() {
+  const { signInAdmin } = useApp();
+  const [status, setStatus] = useState("idle");
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void Promise.resolve(signInAdmin("admin@example.com", "password")).then((ok) => setStatus(ok ? "signed-in" : "failed"));
+  }, [signInAdmin]);
+
+  return <span data-testid="admin-sign-in-status">{status}</span>;
+}
+
 function FamilyCompletionProbe() {
   const { signInFamily, completeGame, assignments } = useApp();
   const [ready, setReady] = useState(false);
@@ -142,6 +161,7 @@ describe("ApiAppProvider game-result submission retries", () => {
 
   afterEach(() => {
     localStorage.clear();
+    window.history.replaceState({}, "", "/");
   });
 
   it("refreshes a family's own assignments after saving a game even when clinic-only refreshes are forbidden", async () => {
@@ -200,6 +220,45 @@ describe("ApiAppProvider game-result submission retries", () => {
       expect(screen.getByTestId("family-assignment-status")).toHaveTextContent("completed");
     });
     expect(productionApi.listAssignments).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not request the admin-only staff roster during therapist sign-in", async () => {
+    renderProvider();
+
+    await waitFor(() => expect(screen.getByText("Signed in")).toBeInTheDocument());
+    expect(productionApi.listStaff).not.toHaveBeenCalled();
+  });
+
+  it("does not request the admin-only staff roster when restoring a therapist session", async () => {
+    window.history.replaceState({}, "", "/therapist");
+    vi.mocked(productionApi.me).mockResolvedValueOnce({
+      user: { id: "therapist-1", clinicId: "clinic-1", role: "therapist", name: "Test Therapist" },
+    } as never);
+
+    render(
+      <ApiAppProvider>
+        <SessionRestoreProbe />
+      </ApiAppProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId("restored-session")).toHaveTextContent("therapist:ready"));
+    expect(productionApi.listStaff).not.toHaveBeenCalled();
+  });
+
+  it("continues loading the staff roster for admin sign-in", async () => {
+    vi.mocked(productionApi.login).mockResolvedValueOnce({
+      user: { id: "admin-1", clinicId: "clinic-1", role: "admin", name: "Test Admin" },
+    } as never);
+    vi.mocked(productionApi.listStaff).mockResolvedValueOnce({ staff: [] } as never);
+
+    render(
+      <ApiAppProvider>
+        <AdminSignInProbe />
+      </ApiAppProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId("admin-sign-in-status")).toHaveTextContent("signed-in"));
+    expect(productionApi.listStaff).toHaveBeenCalledTimes(1);
   });
 
   it("writes the full result to the outbox before the first API request", async () => {
