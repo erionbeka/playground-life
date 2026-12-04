@@ -147,10 +147,10 @@ gameRoutes.put("/drafts/:id", async (req: Request, res: Response) => {
     `UPDATE game_drafts SET title = $1, description = $2, emoji = $3, difficulty = $4,
        learning_goal = $5, success_criteria = $6, skills = $7, supports_shared = $8,
        engine = $9, config = $10, origin_confirmed = $11, updated_at = now()
-     WHERE id = $12`,
+     WHERE id = $12 AND clinic_id = $13`,
     [body.title, body.description, body.emoji, body.difficulty, body.learningGoal,
      body.successCriteria, body.skills, body.supportsShared, body.engine,
-     JSON.stringify(body.config || {}), Boolean(body.originConfirmed), req.params.id]
+     JSON.stringify(body.config || {}), Boolean(body.originConfirmed), req.params.id, req.user?.clinicId]
   );
   return res.json({ id: req.params.id });
 });
@@ -177,8 +177,8 @@ gameRoutes.post("/drafts/:id/submit", async (req: Request, res: Response) => {
   await query(
     `UPDATE game_drafts SET status = 'submitted', submitted_at = now(),
        originality_snapshot = $1, updated_at = now()
-     WHERE id = $2`,
-    [JSON.stringify({ tokenHits: audit.tokenHits.map((m) => m.text), banned: audit.banned.map((m) => m.text), runAt: new Date().toISOString() }), req.params.id]
+     WHERE id = $2 AND clinic_id = $3`,
+    [JSON.stringify({ tokenHits: audit.tokenHits.map((m) => m.text), banned: audit.banned.map((m) => m.text), runAt: new Date().toISOString() }), req.params.id, req.user?.clinicId]
   );
   return res.json({ id: req.params.id, status: "submitted" });
 });
@@ -198,8 +198,8 @@ gameRoutes.post("/drafts/:id/decide", requireRole("admin"), async (req: Request,
   if (String(row.status) === nextStatus) return res.json({ id: req.params.id, status: nextStatus });
   if (String(row.status) !== "submitted") return res.status(409).json({ error: "Only submitted drafts can be decided" });
   await query(
-    `UPDATE game_drafts SET status = $1, decided_by = $2, decided_at = now(), decision_note = $3, updated_at = now() WHERE id = $4`,
-    [nextStatus, req.user?.id, note || null, req.params.id]
+    `UPDATE game_drafts SET status = $1, decided_by = $2, decided_at = now(), decision_note = $3, updated_at = now() WHERE id = $4 AND clinic_id = $5`,
+    [nextStatus, req.user?.id, note || null, req.params.id, req.user?.clinicId]
   );
   return res.json({ id: req.params.id, status: nextStatus });
 });
