@@ -263,6 +263,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
                 medianLatencyMs: metrics.medianLatencyMs,
                 trace: metrics.trace,
                 insights: metrics.insights,
+                sessionEvents: metrics.sessionEvents,
               }
             : {}),
         },
