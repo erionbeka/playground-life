@@ -8,6 +8,7 @@ import { ApiError, productionApi, type ApiPlatformClinic, type ApiPlatformUser }
 import { emptySkillProfile } from "@/lib/skills";
 import { toast } from "@/components/ui/sonner";
 import GameApprovals from "./GameApprovals";
+import { formatAppDateTime } from "@/lib/dateTime";
 
 type Tab = "overview" | "staff" | "families" | "content" | "settings" | "activity";
 
@@ -492,7 +493,7 @@ export default function AdminDashboard() {
                       <td className="px-3 py-3 capitalize text-muted-foreground">{user.role}</td>
                       <td className="px-3 py-3 text-muted-foreground">{user.clinic_name}</td>
                       <td className="px-3 py-3 text-muted-foreground">{user.credential_status}</td>
-                      <td className="px-3 py-3 text-muted-foreground">{user.last_signed_in_at ? new Date(user.last_signed_in_at).toLocaleString() : copy.never}</td>
+                      <td className="px-3 py-3 text-muted-foreground">{user.last_signed_in_at ? formatAppDateTime(user.last_signed_in_at, lang) : copy.never}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -563,7 +564,7 @@ export default function AdminDashboard() {
                       <p className="text-sm font-semibold text-foreground">{entry.action.replace(/_/g, " ")}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{entry.details}</p>
                       <p className="mt-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                        {entry.actorRole} · {new Date(entry.createdAt).toLocaleString()}
+                        {entry.actorRole} · {formatAppDateTime(entry.createdAt, lang)}
                       </p>
                     </div>
                   ))}
@@ -1035,7 +1036,7 @@ export default function AdminDashboard() {
                 auditLog.filter((e) => e.actorRole === "therapist").map((entry) => (
                   <div key={entry.id} className="rounded-xl border border-border bg-card/60 p-3 text-sm">
                     <p className="font-semibold text-foreground">{entry.action}</p>
-                    <p className="text-xs text-muted-foreground">{entry.entityType} · {new Date(entry.createdAt).toLocaleString()}</p>
+                    <p className="text-xs text-muted-foreground">{entry.entityType} · {formatAppDateTime(entry.createdAt, lang)}</p>
                   </div>
                 ))
               )}
