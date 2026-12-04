@@ -42,6 +42,33 @@ describe("mapAssignment", () => {
     }
   );
 
+  it("derives session events from the persisted trace when no separate event list is supplied", () => {
+    const trace = {
+      gameId: "game-003",
+      startedAt: 100,
+      endedAt: 200,
+      trials: [],
+      events: [
+        { at: 30, type: "choice_made", source: "child" },
+        { at: 60, type: "caregiver_prompt", source: "caregiver", detail: "gesture" },
+      ],
+    };
+    const assignment = mapAssignment({
+      ...assignmentRow("monthlyPlan"),
+      results: [{
+        gameId: "game-003",
+        completedAt: "2026-12-04T10:00:00.000Z",
+        durationSeconds: 35,
+        score: 80,
+        interactions: 5,
+        metrics: { trace },
+      }],
+    });
+
+    expect(assignment.results[0].trace).toEqual(trace);
+    expect(assignment.results[0].sessionEvents).toEqual(trace.events);
+  });
+
   it("preserves therapist session evidence and derives completed games from review status", () => {
     const trace = {
       gameId: "game-003",
