@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { ChevronDown, Heart, HeartHandshake, Hospital, Stethoscope } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import BlobCritter from "@/components/home/BlobCritter";
@@ -73,7 +74,7 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     audienceTherapists: "Therapists", audienceTherapistsBody: "Assign activities, adapt support for each child, follow progress and review session results.",
     audienceFamilies: "Families", audienceFamiliesBody: "See assigned activities, play together at home and share the results with the care team.",
     audienceClinics: "Clinics", audienceClinicsBody: "Coordinate teams, family access and caseloads in one clinic workspace.",
-    meetTeam: "Meet the team", meetTeamSub: "The people building Playground Life and shaping how it supports children, families and professionals.",
+    meetTeam: "Meet the team", showTeamProfiles: "View team profiles", hideTeamProfiles: "Hide team profiles", meetTeamSub: "The people building Playground Life and shaping how it supports children, families and professionals.",
     palsSub: "Each character represents a skill or idea children explore through play.",
     whoFor: "A shared approach, across settings",
     faqTitle: "Frequently asked questions",
@@ -115,7 +116,7 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     audienceTherapists: "Terapistët", audienceTherapistsBody: "Caktojnë aktivitete, përshtatin mbështetjen për secilin fëmijë, përcjellin përparimin dhe shqyrtojnë rezultatet.",
     audienceFamilies: "Familjet", audienceFamiliesBody: "Shohin aktivitetet e caktuara, luajnë së bashku në shtëpi dhe ndajnë rezultatet me ekipin profesional.",
     audienceClinics: "Klinikat", audienceClinicsBody: "Koordinojnë ekipin, qasjen e familjeve dhe rastet klinike në një hapësirë të vetme pune.",
-    meetTeam: "Njihuni me ekipin", meetTeamSub: "Njerëzit që po e zhvillojnë Playground Life dhe po kujdesen që platforma t’u shërbejë fëmijëve, familjeve dhe profesionistëve.",
+    meetTeam: "Njihuni me ekipin", showTeamProfiles: "Shihni profilet e ekipit", hideTeamProfiles: "Fshihni profilet e ekipit", meetTeamSub: "Njerëzit që po e zhvillojnë Playground Life dhe po kujdesen që platforma t’u shërbejë fëmijëve, familjeve dhe profesionistëve.",
     palsSub: "Secili personazh përfaqëson një aftësi ose koncept që fëmijët e zbulojnë përmes lojës.",
     whoFor: "Mbështetje e koordinuar, në çdo mjedis",
     faqTitle: "Pyetje të shpeshta",
@@ -195,6 +196,7 @@ const FAQ: Record<Lang, { q: string; a: string }[]> = {
 export default function HomePage() {
   const navigate = useNavigate();
   const { lang } = useLanguage();
+  const [showTeamProfiles, setShowTeamProfiles] = useState(false);
 
   const t = (key: string) => TEXTS[lang][key] || key;
 
@@ -454,8 +456,18 @@ export default function HomePage() {
             {t("meetTeam")}
           </h2>
           <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">{t("meetTeamSub")}</p>
+          <button
+            type="button"
+            aria-expanded={showTeamProfiles}
+            aria-controls="team-profiles"
+            onClick={() => setShowTeamProfiles((visible) => !visible)}
+            className="touch-target mt-5 inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-sm transition-transform hover:scale-[1.02] active:scale-[0.98]"
+          >
+            {showTeamProfiles ? t("hideTeamProfiles") : t("showTeamProfiles")}
+          </button>
         </motion.div>
-        <div className="mt-10 flex flex-wrap justify-center gap-5">
+        {showTeamProfiles ? (
+        <div id="team-profiles" className="mt-10 flex flex-wrap justify-center gap-5">
           {team.map((member, index) => (
             <motion.div
               key={member.id}
@@ -490,6 +502,7 @@ export default function HomePage() {
             </motion.div>
           ))}
         </div>
+        ) : null}
       </section>
 
       <motion.footer
