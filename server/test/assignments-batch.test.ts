@@ -175,6 +175,46 @@ describe("atomic assignment batches", () => {
     expect(withTransactionMock).not.toHaveBeenCalled();
   });
 
+  it("treats a repeated accepted decision as an idempotent replay", async () => {
+    transactionQueryMock.mockImplementation(async (sql: string) => {
+      if (sql.includes("SELECT gr.id, gr.review_status")) {
+        return { rows: [{ id: "result-1", review_status: "accepted", game_ids: ["game-1"] }] };
+      }
+      return { rows: [] };
+    });
+
+    const response = await request(buildApp())
+      .post("/api/assignments/assignment-1/results/result-1/review")
+      .send({ decision: "accepted" })
+      .expect(200);
+
+    expect(response.body).toMatchObject({
+      assignmentId: "assignment-1",
+      resultId: "result-1",
+      reviewStatus: "accepted",
+      replayed: true,
+    });
+    expect(transactionQueryMock.mock.calls.some(([sql]) => String(sql).includes("INSERT INTO game_result_reviews"))).toBe(false);
+    expect(writeAuditMock).not.toHaveBeenCalled();
+  });
+
+  it("does not allow a repeated request to change an already-final decision", async () => {
+    transactionQueryMock.mockImplementation(async (sql: string) => {
+      if (sql.includes("SELECT gr.id, gr.review_status")) {
+        return { rows: [{ id: "result-1", review_status: "accepted", game_ids: ["game-1"] }] };
+      }
+      return { rows: [] };
+    });
+
+    await request(buildApp())
+      .post("/api/assignments/assignment-1/results/result-1/review")
+      .send({ decision: "rejected", rationale: "Changed decision" })
+      .expect(409);
+
+    expect(transactionQueryMock.mock.calls.some(([sql]) => String(sql).includes("INSERT INTO game_result_reviews"))).toBe(false);
+    expect(writeAuditMock).not.toHaveBeenCalled();
+  });
+
   it("recalculates assignment completion after a result is rejected", async () => {
     transactionQueryMock.mockImplementation(async (sql: string) => {
       if (sql.includes("SELECT gr.id, gr.review_status")) {
