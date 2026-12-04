@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { buildMonthlyPlan, getPersonalizationSummary } from "@/lib/personalization";
 import { getGameSkillDomains } from "@/lib/skills";
 import { filterCatalogGames } from "@/lib/catalogFilters";
+import { formatAppDate } from "@/lib/dateTime";
 
 const categories = Object.entries(categoryMeta) as [GameCategory, typeof categoryMeta[GameCategory]][];
 type CatalogPathway = "recommended" | "goal-based" | "recent-success" | "needs-generalization" | "all";
@@ -324,7 +325,7 @@ export default function AssignHomework() {
               <div className="mt-3 space-y-2">
                 {pendingApprovals.slice(0, 3).map((assignment) => (
                   <div key={assignment.id} className="rounded-lg bg-white/80 p-3 text-xs text-foreground">
-                    <p className="font-semibold">{assignment.gameIds.length} games · {assignment.difficulty} · due {assignment.dueDate}</p>
+                    <p className="font-semibold">{assignment.gameIds.length} games · {assignment.difficulty} · {t("Due", "Afati")} {formatAppDate(assignment.dueDate, lang)}</p>
                     <p className="mt-1 text-muted-foreground">
                       Focus: {assignment.skillFocus.map((domain) => domain.replace("-", " ")).join(", ")}
                     </p>
