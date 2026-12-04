@@ -17,6 +17,7 @@ vi.mock("@/lib/productionApi", async () => {
       logout: vi.fn(),
       listChildren: vi.fn(),
       listAssignments: vi.fn(),
+      getFamilySession: vi.fn(),
       listAuditLog: vi.fn(),
       listFamilyLinks: vi.fn(),
       listGoals: vi.fn(),
@@ -63,6 +64,40 @@ function CompletionProbe() {
   );
 }
 
+function FamilyCompletionProbe() {
+  const { signInFamily, completeGame, assignments } = useApp();
+  const [ready, setReady] = useState(false);
+  const [completionStatus, setCompletionStatus] = useState("");
+  const signInStarted = useRef(false);
+
+  useEffect(() => {
+    if (signInStarted.current) return;
+    signInStarted.current = true;
+    void Promise.resolve(signInFamily("+38344123456", "password")).then(() => setReady(true));
+  }, [signInFamily]);
+
+  return (
+    <>
+      <span data-testid="family-assignment-status">{assignments[0]?.status || "none"}</span>
+      <span data-testid="family-completion-status">{completionStatus}</span>
+      <button
+        disabled={!ready}
+        onClick={() => {
+          void completeGame("assignment-family", {
+            gameId: "game-020",
+            completedAt: "2026-12-04",
+            durationSeconds: 90,
+            score: 85,
+            interactions: 12,
+          }).then((outcome) => setCompletionStatus(outcome.status));
+        }}
+      >
+        Complete family game
+      </button>
+    </>
+  );
+}
+
 function renderProvider() {
   render(
     <ApiAppProvider>
@@ -88,6 +123,7 @@ describe("ApiAppProvider game-result submission retries", () => {
     } as never);
 
     vi.mocked(productionApi.listChildren).mockResolvedValue({ children: [] } as never);
+    vi.mocked(productionApi.getFamilySession).mockResolvedValue({ children: [], assignments: [] } as never);
     vi.mocked(productionApi.listAssignments).mockResolvedValue({ assignments: [] } as never);
     vi.mocked(productionApi.listAuditLog).mockResolvedValue({ auditLog: [] } as never);
     vi.mocked(productionApi.listFamilyLinks).mockResolvedValue({ familyLinks: [] } as never);
@@ -106,6 +142,64 @@ describe("ApiAppProvider game-result submission retries", () => {
 
   afterEach(() => {
     localStorage.clear();
+  });
+
+  it("refreshes a family's own assignments after saving a game even when clinic-only refreshes are forbidden", async () => {
+    vi.mocked(productionApi.login).mockResolvedValueOnce({
+      user: { id: "family-user-1", clinicId: "clinic-1", role: "parent", name: "Test Family" },
+    } as never);
+    vi.mocked(productionApi.getFamilySession).mockResolvedValueOnce({
+      children: [{ id: "child-1", first_name: "Test", display_name: "Test Child", birth_date: "2020-01-01" }],
+      assignments: [{
+        id: "assignment-family",
+        child_id: "child-1",
+        game_ids: ["game-020"],
+        status: "in-progress",
+        results: [],
+        therapist_approval: "approved",
+      }],
+    } as never);
+    vi.mocked(productionApi.listAssignments).mockResolvedValueOnce({
+      assignments: [{
+        id: "assignment-family",
+        child_id: "child-1",
+        game_ids: ["game-020"],
+        status: "completed",
+        results: [{
+          id: "result-family-1",
+          submissionId: "submission-family-1",
+          reviewStatus: "pending",
+          gameId: "game-020",
+          completedAt: "2026-12-04T10:00:00.000Z",
+          durationSeconds: 90,
+          score: 85,
+          interactions: 12,
+          metrics: {},
+        }],
+        therapist_approval: "approved",
+      }],
+    } as never);
+    // Family accounts cannot read every clinic-only dataset. The old all-or-nothing
+    // refresh therefore left the in-memory assignment stale after a successful save.
+    vi.mocked(productionApi.listGoals).mockRejectedValueOnce(
+      new ApiError("Insufficient permissions", { status: 403, code: "http" })
+    );
+
+    render(
+      <ApiAppProvider>
+        <FamilyCompletionProbe />
+      </ApiAppProvider>
+    );
+
+    const button = await screen.findByRole("button", { name: "Complete family game" });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("family-completion-status")).toHaveTextContent("saved");
+      expect(screen.getByTestId("family-assignment-status")).toHaveTextContent("completed");
+    });
+    expect(productionApi.listAssignments).toHaveBeenCalledTimes(1);
   });
 
   it("reports a server-confirmed result as saved", async () => {
