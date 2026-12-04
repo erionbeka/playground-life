@@ -4,6 +4,7 @@ import ReviewBook from "@/components/therapist/ReviewBook";
 import { registerCustomGames } from "@/lib/customCatalog";
 import { authoredGameToGameConfig, PublishedGame } from "@/lib/gameAuthoring";
 import type { HomeworkAssignment } from "@/context/AppContext";
+import { formatAppDate, formatAppDateTime } from "@/lib/dateTime";
 
 const CUSTOM_ID = "d00998e2-c9f0-4b3a-9f7c-1a2b3c4d5e6f";
 
@@ -54,6 +55,13 @@ describe("ReviewBook merged catalog", () => {
     registerCustomGames([authoredGameToGameConfig(makePublished())]);
     render(<ReviewBook assignment={makeAssignment()} initialPage={0} onClose={() => {}} />);
     expect(screen.getByText("Dino Pairs")).toBeTruthy();
+  });
+
+  it("formats the assignment deadline and recorded session timestamp for the active locale", () => {
+    const assignment = makeAssignment();
+    render(<ReviewBook assignment={assignment} initialPage={0} onClose={() => {}} />);
+    expect(screen.getByText(new RegExp(`due ${formatAppDate(assignment.dueDate, "en")}`, "i"))).toBeTruthy();
+    expect(screen.getByText(new RegExp(`Played ${formatAppDateTime(assignment.results[0].completedAt, "en")}`, "i"))).toBeTruthy();
   });
 
   it("falls back to the game id for an unknown game", () => {
