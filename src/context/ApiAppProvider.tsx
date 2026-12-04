@@ -1017,8 +1017,11 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       await Promise.allSettled([refreshClinicData(), refreshAudit()]);
     },
     completeGame: async (assignmentId, result: Omit<GameResult, "assignmentId" | "skillScores">) => {
-      const payload = {
-        assignmentId,
+      if (!session?.userId) {
+        throw new Error("Cannot save a game result without an authenticated user.");
+      }
+
+      const payload: ApiGameResultPayload = {
         submissionId: result.submissionId || globalThis.crypto.randomUUID(),
         gameId: result.gameId,
         durationSeconds: result.durationSeconds,
@@ -1028,33 +1031,99 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
         skillScores: buildSkillScoresFromResult(result.gameId, result.score),
       };
 
+      // Write-ahead outbox: the complete result is durable in this browser before
+      // the first network request starts. The server's submissionId makes retries
+      // safe if the server committed but the response was lost.
+      let queue: unknown;
+      try {
+        queue = JSON.parse(localStorage.getItem("pendingGameResults") || "[]");
+      } catch {
+        throw new Error("The pending game-result queue is unreadable; the result was not sent.");
+      }
+      if (!Array.isArray(queue)) {
+        throw new Error("The pending game-result queue has an invalid format; the result was not sent.");
+      }
+
+      const queuedEntry = {
+        userId: session.userId,
+        assignmentId,
+        payload,
+        status: "pending",
+      };
+      const existingIndex = queue.findIndex((entry) => {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+        const candidate = entry as Record<string, unknown>;
+        const candidatePayload = candidate.payload;
+        return candidate.userId === session.userId &&
+          !!candidatePayload &&
+          typeof candidatePayload === "object" &&
+          !Array.isArray(candidatePayload) &&
+          (candidatePayload as Record<string, unknown>).submissionId === payload.submissionId;
+      });
+      if (existingIndex >= 0) {
+        queue[existingIndex] = queuedEntry;
+      } else {
+        queue.push(queuedEntry);
+      }
+      try {
+        localStorage.setItem("pendingGameResults", JSON.stringify(queue));
+      } catch (error) {
+        throw new Error("The completed result could not be stored safely on this device, so it was not sent.", { cause: error });
+      }
+
       try {
         await productionApi.recordGameResult(assignmentId, payload);
       } catch (error) {
-        if (!(error instanceof ApiError) || error.code !== "network") throw error;
-        if (!session?.userId) {
-          throw new Error("Cannot queue a game result without an authenticated user.", { cause: error });
+        if (error instanceof ApiError && error.code === "http" &&
+          error.status !== 408 && error.status !== 429 &&
+          !(error.status !== null && error.status >= 500)) {
+          // Keep rejected data for inspection, but prevent automatic retry loops.
+          try {
+            const latest = JSON.parse(localStorage.getItem("pendingGameResults") || "[]");
+            if (Array.isArray(latest)) {
+              const blocked = latest.map((entry) => {
+                if (!entry || typeof entry !== "object" || Array.isArray(entry)) return entry;
+                const candidate = entry as Record<string, unknown>;
+                const candidatePayload = candidate.payload;
+                return candidate.userId === session.userId &&
+                  !!candidatePayload &&
+                  typeof candidatePayload === "object" &&
+                  !Array.isArray(candidatePayload) &&
+                  (candidatePayload as Record<string, unknown>).submissionId === payload.submissionId
+                  ? { ...candidate, status: "blocked", lastErrorStatus: error.status }
+                  : entry;
+              });
+              localStorage.setItem("pendingGameResults", JSON.stringify(blocked));
+            }
+          } catch {
+            // The original write-ahead entry remains the safest available copy.
+          }
+          throw error;
         }
 
-        let queue: unknown;
-        try {
-          queue = JSON.parse(localStorage.getItem("pendingGameResults") || "[]");
-        } catch {
-          throw new Error("The pending game-result queue is unreadable; the result was not safely queued.");
-        }
-
-        if (!Array.isArray(queue)) {
-          throw new Error("The pending game-result queue has an invalid format; the result was not safely queued.", { cause: error });
-        }
-
-        queue.push({
-          userId: session.userId,
-          assignmentId,
-          payload,
-          status: "pending",
-        });
-        localStorage.setItem("pendingGameResults", JSON.stringify(queue));
+        // Network, timeout, rate-limit, server, and unexpected failures retain
+        // the exact same submission for the existing account-scoped retry worker.
         return { status: "queued" as const };
+      }
+
+      // The server acknowledged this idempotent submission. Remove only this
+      // account's matching outbox entry; if cleanup fails, a later retry is safe.
+      try {
+        const latest = JSON.parse(localStorage.getItem("pendingGameResults") || "[]");
+        if (Array.isArray(latest)) {
+          localStorage.setItem("pendingGameResults", JSON.stringify(latest.filter((entry) => {
+            if (!entry || typeof entry !== "object" || Array.isArray(entry)) return true;
+            const candidate = entry as Record<string, unknown>;
+            const candidatePayload = candidate.payload;
+            return !(candidate.userId === session.userId &&
+              !!candidatePayload &&
+              typeof candidatePayload === "object" &&
+              !Array.isArray(candidatePayload) &&
+              (candidatePayload as Record<string, unknown>).submissionId === payload.submissionId);
+          })));
+        }
+      } catch {
+        console.warn("The saved game result remains in the local outbox; its idempotent retry is safe.");
       }
 
       // A successful result write is authoritative. Dashboard refresh failures
