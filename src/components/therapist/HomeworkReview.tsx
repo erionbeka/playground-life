@@ -9,6 +9,7 @@ import { sumKnownValues } from "@/lib/knownMetrics";
 import { getNeedsAttentionAssignments, getPendingApprovalAssignments } from "@/lib/therapistQueues";
 import type { Insight } from "@/lib/gameAnalytics";
 import { filterEvidenceSignals } from "@/lib/therapistEvidence";
+import { formatAppDate, formatAppDateTime } from "@/lib/dateTime";
 
 const domainLabels: Record<SkillDomain, string> = {
   social: "Social",
@@ -332,7 +333,7 @@ export default function HomeworkReview() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-foreground">{childName} · {gameName}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {result.completedAt} · {result.trace
+                      {formatAppDateTime(result.completedAt, lang)} · {result.trace
                         ? t("Replay available", "Riluajtja është në dispozicion")
                         : t("Session summary", "Përmbledhja e seancës")}
                     </p>
@@ -371,7 +372,7 @@ export default function HomeworkReview() {
                         <div>
                           <p className="text-sm font-semibold text-foreground">{child?.name} · {assignment.type}</p>
                           <p className="mt-1 text-xs text-muted-foreground">
-                            {assignment.therapistApproval} · {assignment.difficulty} · due {assignment.dueDate}
+                            {assignment.therapistApproval} · {assignment.difficulty} · {t("Due", "Afati")} {formatAppDate(assignment.dueDate, lang)}
                           </p>
                           {review ? <p className="mt-1 text-xs text-foreground">{review.summary}</p> : null}
                         </div>
@@ -465,7 +466,7 @@ export default function HomeworkReview() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-foreground">{insight.label}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{getChild(assignment.childId)?.name || t("Child", "Fëmija")} · {game?.name || result.gameId} · {result.completedAt}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{getChild(assignment.childId)?.name || t("Child", "Fëmija")} · {game?.name || result.gameId} · {formatAppDateTime(result.completedAt, lang)}</p>
                     </div>
                     <span className={"shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold " + (insight.tone === "watch" ? "bg-amber-100 text-amber-900" : insight.tone === "good" ? "bg-emerald-100 text-emerald-900" : "bg-slate-100 text-slate-700")}>
                       {insight.tone === "watch" ? t("Review", "Shqyrto") : insight.tone === "good" ? t("Positive signal", "Sinjal pozitiv") : t("Info", "Info")}
@@ -746,7 +747,7 @@ export default function HomeworkReview() {
                         {getChild(assignment.childId)?.name} · {getCatalogGameById(result.gameId)?.name || result.gameId}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {result.reviewStatus?.replace(/_/g, " ") || "legacy unreviewed"} · submitted by {result.submittedByRole || "unknown role"} · {result.completedAt}
+                        {result.reviewStatus?.replace(/_/g, " ") || "legacy unreviewed"} · submitted by {result.submittedByRole || "unknown role"} · {formatAppDateTime(result.completedAt, lang)}
                       </p>
                     </div>
                     <span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-semibold text-amber-900">
@@ -818,7 +819,7 @@ export default function HomeworkReview() {
                   <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${assignment.status === "completed" ? "bg-secondary/20 text-foreground" : assignment.status === "in-progress" ? "bg-accent/20 text-foreground" : "bg-muted text-muted-foreground"}`}>{assignment.status}</span>
                   <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${assignment.therapistApproval === "approved" ? "bg-secondary/20 text-foreground" : assignment.therapistApproval === "adjusted" ? "bg-amber-100 text-amber-800" : "bg-muted text-muted-foreground"}`}>{assignment.therapistApproval}</span>
                 </div>
-                <span className="text-xs text-muted-foreground">Due: {assignment.dueDate}</span>
+                <span className="text-xs text-muted-foreground">{t("Due", "Afati")}: {formatAppDate(assignment.dueDate, lang)}</span>
               </div>
 
               <div className="mb-2 h-2 w-full rounded-full bg-muted">
@@ -851,7 +852,7 @@ export default function HomeworkReview() {
                       <div key={result.id || `${result.gameId}-${index}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/70 px-3 py-2">
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-foreground">{getCatalogGameById(result.gameId)?.name || result.gameId}</p>
-                          <p className="text-[11px] text-muted-foreground">{result.completedAt} · {result.reviewStatus?.replace(/_/g, " ") || "legacy unreviewed"}</p>
+                          <p className="text-[11px] text-muted-foreground">{formatAppDateTime(result.completedAt, lang)} · {result.reviewStatus?.replace(/_/g, " ") || "legacy unreviewed"}</p>
                         </div>
                         <button
                           type="button"
