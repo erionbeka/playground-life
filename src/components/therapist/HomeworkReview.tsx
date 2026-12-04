@@ -1,5 +1,5 @@
 import { useLanguage } from "@/context/LanguageContext";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ClinicalRatings, SkillDomain, useApp } from "@/context/AppContext";
 import { getCatalogGameById, useCatalog } from "@/lib/customCatalog";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line, Legend } from "recharts";
@@ -39,6 +39,7 @@ export default function HomeworkReview() {
   const [generating, setGenerating] = useState(false);
   const [reviewRationales, setReviewRationales] = useState<Record<string, string>>({});
   const [reviewingResultId, setReviewingResultId] = useState<string | null>(null);
+  const reviewInFlightRef = useRef(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
 
   const getChild = useCallback((id: string) => children.find((entry) => entry.id === id), [children]);
@@ -217,6 +218,9 @@ export default function HomeworkReview() {
     resultId: string,
     decision: "accepted" | "rejected" | "correction_requested"
   ) => {
+    // Prevent multiple result-review transactions and refreshes from overlapping.
+    if (reviewInFlightRef.current) return;
+    reviewInFlightRef.current = true;
     setReviewingResultId(resultId);
     setReviewError(null);
     try {
@@ -229,6 +233,7 @@ export default function HomeworkReview() {
     } catch (error) {
       setReviewError(error instanceof Error ? error.message : "Could not save the result review.");
     } finally {
+      reviewInFlightRef.current = false;
       setReviewingResultId(null);
     }
   };
@@ -696,7 +701,8 @@ export default function HomeworkReview() {
             {pendingResults.map(({ assignment, result }) => {
               if (!result.id) return null;
               const rationale = reviewRationales[result.id] || "";
-              const busy = reviewingResultId === result.id;
+              const busy = reviewingResultId !== null;
+              const savingThisResult = reviewingResultId === result.id;
               return (
                 <div key={result.id} className="rounded-xl border border-border bg-card p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -745,7 +751,7 @@ export default function HomeworkReview() {
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button disabled={busy} onClick={() => void handleResultReview(assignment.id, result.id!, "accepted")} className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">
-                      {busy ? "Saving..." : "Accept result"}
+                      {savingThisResult ? "Saving..." : "Accept result"}
                     </button>
                     <button disabled={busy || !rationale.trim()} onClick={() => void handleResultReview(assignment.id, result.id!, "correction_requested")} className="rounded-lg bg-muted px-3 py-2 text-xs font-semibold text-foreground disabled:opacity-50">
                       Request correction

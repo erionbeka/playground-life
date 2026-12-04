@@ -566,6 +566,18 @@ router.post("/:id/results/:resultId/review", requireAuth, requireRole("admin", "
     const result = locked.rows[0];
     if (!result) return { status: 404, body: { error: "Game result not found" } };
 
+    // A client may retry after a slow/lost response or a rapid repeated click.
+    // Treat the same final decision as successful without appending duplicate history.
+    if (
+      result.review_status === parsed.data.decision &&
+      (parsed.data.decision === "accepted" || parsed.data.decision === "rejected")
+    ) {
+      return {
+        status: 200,
+        body: { assignmentId, resultId, reviewStatus: parsed.data.decision, replayed: true },
+      };
+    }
+
     if (!["pending", "legacy_unreviewed", "correction_requested"].includes(result.review_status)) {
       return { status: 409, body: { error: "This game result has already received a final review decision" } };
     }

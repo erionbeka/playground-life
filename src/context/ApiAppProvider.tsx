@@ -1011,9 +1011,10 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       await refreshAudit();
     },
     reviewGameResult: async (assignmentId, resultId, decision, rationale = "") => {
+      // The API response confirms the decision. Dashboard refreshes are secondary
+      // and must not turn a saved review into an apparent failure.
       await productionApi.reviewGameResult(assignmentId, resultId, { decision, rationale });
-      await refreshClinicData();
-      await refreshAudit();
+      await Promise.allSettled([refreshClinicData(), refreshAudit()]);
     },
     completeGame: async (assignmentId, result: Omit<GameResult, "assignmentId" | "skillScores">) => {
       const payload = {
