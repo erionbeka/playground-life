@@ -410,6 +410,7 @@ export const productionApi = {
       assignmentId: string;
       resultId: string;
       reviewStatus: "accepted" | "rejected" | "correction_requested";
+      replayed?: boolean;
     }>(`/api/assignments/${assignmentId}/results/${resultId}/review`, {
       method: "POST",
       body: JSON.stringify(payload),
