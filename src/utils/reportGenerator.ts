@@ -127,7 +127,7 @@ export function generateReport(data: ReportData) {
       checkPage();
       doc.setFillColor(239, 246, 255);
       doc.roundedRect(15, y - 4, pageWidth - 30, 8, 2, 2, "F");
-      addText(evidenceRef + " · " + childName + " · " + gameName + " · " + result.completedAt, 18, y + 1, { fontSize: 8, fontStyle: "bold", color: [30, 64, 120] });
+      addText(evidenceRef + " · " + childName + " · " + gameName + " · " + formatAppDateTime(result.completedAt, language), 18, y + 1, { fontSize: 8, fontStyle: "bold", color: [30, 64, 120] });
       y += 8;
       result.insights?.forEach((insight) => {
         const line = insight.label + ": " + insight.detail + " [" + evidenceRef + "]";
@@ -222,7 +222,7 @@ export function generateReport(data: ReportData) {
     y += 8;
     data.auditLog.slice(0, 6).forEach((entry) => {
       checkPage();
-      addText(`- ${entry.action.replace(/_/g, " ")} | ${new Date(entry.createdAt).toLocaleString()} | ${entry.details}`, 20, y, { fontSize: 8 });
+      addText(`- ${entry.action.replace(/_/g, " ")} | ${formatAppDateTime(entry.createdAt, language)} | ${entry.details}`, 20, y, { fontSize: 8 });
       y += 6;
     });
     y += 4;
