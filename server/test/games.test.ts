@@ -90,7 +90,9 @@ describe("game draft lifecycle", () => {
     expect(res.status).toBe(200);
     const updateCall = updateCalls()[0];
     expect(String(updateCall[0])).toMatch(/origin_confirmed/);
+    expect(String(updateCall[0])).toMatch(/WHERE id = \$12 AND clinic_id = \$13/);
     expect(updateCall[1].includes(true)).toBe(true);
+    expect(updateCall[1][12]).toBe("clinic-1");
   });
 
   it("rejects invalid drafts with 400", async () => {
@@ -162,6 +164,9 @@ describe("game draft lifecycle", () => {
     const res = await request(app).post("/api/games/drafts/d00998e2-c9f0-4b3a-9f7c-1a2b3c4d5e6f/submit");
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("submitted");
+    const updateCall = updateCalls()[0];
+    expect(String(updateCall[0])).toMatch(/WHERE id = \$2 AND clinic_id = \$3/);
+    expect(updateCall[1][2]).toBe("clinic-1");
   });
 
   it("only an admin can decide a submission", async () => {
@@ -210,6 +215,31 @@ describe("game draft lifecycle", () => {
     await request(app).get("/api/games/drafts");
     const [sql] = vi.mocked(query).mock.calls[0];
     expect(String(sql)).toMatch(/COALESCE\s*\(\s*submitted_at\s*,\s*updated_at\s*\)\s*DESC/i);
+  });
+
+  it("does not edit a draft from another clinic", async () => {
+    vi.mocked(query).mockResolvedValueOnce({ rows: [] } as unknown as Awaited<ReturnType<typeof query>>);
+    const res = await request(app).put(`/api/games/drafts/${draftRow.id}`).send(validBody);
+    expect(res.status).toBe(404);
+    expect(updateCalls()).toHaveLength(0);
+    expect(vi.mocked(query).mock.calls[0][1]).toEqual([draftRow.id, "clinic-1"]);
+  });
+
+  it("does not submit a draft from another clinic", async () => {
+    vi.mocked(query).mockResolvedValueOnce({ rows: [] } as unknown as Awaited<ReturnType<typeof query>>);
+    const res = await request(app).post(`/api/games/drafts/${draftRow.id}/submit`);
+    expect(res.status).toBe(404);
+    expect(updateCalls()).toHaveLength(0);
+    expect(vi.mocked(query).mock.calls[0][1]).toEqual([draftRow.id, "clinic-1"]);
+  });
+
+  it("does not decide a draft from another clinic", async () => {
+    currentRole = "admin";
+    vi.mocked(query).mockResolvedValueOnce({ rows: [] } as unknown as Awaited<ReturnType<typeof query>>);
+    const res = await request(app).post(`/api/games/drafts/${draftRow.id}/decide`).send({ decision: "approve" });
+    expect(res.status).toBe(404);
+    expect(updateCalls()).toHaveLength(0);
+    expect(vi.mocked(query).mock.calls[0][1]).toEqual([draftRow.id, "clinic-1"]);
   });
 
   it("returns a single draft to its owner", async () => {
@@ -272,6 +302,8 @@ describe("game draft lifecycle", () => {
     const updateCall = updateCalls()[0];
     expect(updateCall[1][0]).toBe("rejected");
     expect(updateCall[1][2]).toBe("not an original idea");
+    expect(String(updateCall[0])).toMatch(/WHERE id = \$4 AND clinic_id = \$5/);
+    expect(updateCall[1][4]).toBe("clinic-1");
   });
 
   it("admin requesting changes sets the changes_requested status and persists the note", async () => {
