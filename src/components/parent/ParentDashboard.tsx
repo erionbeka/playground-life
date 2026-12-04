@@ -247,9 +247,6 @@ export default function ParentDashboard() {
     <div className="min-h-screen">
       <header className="flex items-center justify-between gap-3 border-b border-border bg-card/85 px-4 py-4 pr-24 backdrop-blur-md sm:px-6 sm:pr-28">
         <div className="flex items-center gap-3">
-          <button onClick={() => { void signOut(); resetFamilySession(); }} className="touch-target text-sm text-muted-foreground hover:text-foreground">
-            {copy.back}
-          </button>
           <span className="text-2xl">{child?.avatar}</span>
           <div>
             <h1 className="font-display text-xl font-bold text-foreground">{child?.name} · {copy.activities}</h1>
