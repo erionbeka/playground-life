@@ -7,6 +7,8 @@ import { analyzeMonthlyPlanWeekOutcome, getAcceptedGameResults, isScoredGameResu
 import ReviewBook from "./ReviewBook";
 import { sumKnownValues } from "@/lib/knownMetrics";
 import { getNeedsAttentionAssignments, getPendingApprovalAssignments } from "@/lib/therapistQueues";
+import type { Insight } from "@/lib/gameAnalytics";
+import { filterEvidenceSignals } from "@/lib/therapistEvidence";
 
 const domainLabels: Record<SkillDomain, string> = {
   social: "Social",
@@ -41,6 +43,7 @@ export default function HomeworkReview() {
   const [reviewingResultId, setReviewingResultId] = useState<string | null>(null);
   const reviewInFlightRef = useRef(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
+  const [insightFilter, setInsightFilter] = useState<Insight["kind"] | "all">("all");
 
   const getChild = useCallback((id: string) => children.find((entry) => entry.id === id), [children]);
   const selectedChildren = useMemo(
@@ -211,6 +214,11 @@ export default function HomeworkReview() {
       })
     ).slice(0, 24),
     [filteredAssignments]
+  );
+
+  const visibleEvidenceSignals = useMemo(
+    () => filterEvidenceSignals(evidenceSignals, insightFilter),
+    [evidenceSignals, insightFilter]
   );
 
   const handleResultReview = async (
@@ -424,8 +432,33 @@ export default function HomeworkReview() {
         {evidenceSignals.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("No recorded signals are available for the selected sessions.", "Nuk ka sinjale të regjistruara për seancat e zgjedhura.")}</p>
         ) : (
+          <>
+            <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={t("Filter session signals by category", "Filtro sinjalet e seancave sipas kategorisë")}>
+              {([
+                ["all", t("All", "Të gjitha")],
+                ["independence", t("Independence", "Pavarësia")],
+                ["fading", t("Prompting", "Ndihma")],
+                ["latency", t("Response time", "Koha e përgjigjes")],
+                ["side-bias", t("Side bias", "Anësia")],
+                ["perseveration", t("Repeated responses", "Përgjigjet e përsëritura")],
+                ["engagement", t("Engagement", "Angazhimi")],
+                ["trend", t("Trend", "Trendi")],
+              ] as const).map(([kind, label]) => {
+                const count = kind === "all" ? evidenceSignals.length : evidenceSignals.filter((entry) => entry.insight.kind === kind).length;
+                if (kind !== "all" && count === 0) return null;
+                return (
+                  <button key={kind} type="button" onClick={() => setInsightFilter(kind)} aria-pressed={insightFilter === kind}
+                    className={`rounded-full px-3 py-2 text-xs font-semibold transition-colors ${insightFilter === kind ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground"}`}>
+                    {label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+            {visibleEvidenceSignals.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("No signals match this category.", "Nuk ka sinjale në këtë kategori.")}</p>
+            ) : (
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            {evidenceSignals.map(({ id, assignment, result, page, insight }) => {
+            {visibleEvidenceSignals.map(({ id, assignment, result, page, insight }) => {
               const game = getCatalogGameById(result.gameId);
               return (
                 <article key={id} className="rounded-xl border border-border bg-card p-3">
@@ -453,6 +486,8 @@ export default function HomeworkReview() {
               );
             })}
           </div>
+            )}
+          </>
         )}
       </section>
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
