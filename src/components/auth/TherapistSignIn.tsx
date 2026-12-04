@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import PasswordInput from "@/components/ui/PasswordInput";
 import { useApp } from "@/context/AppContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -17,10 +17,10 @@ export default function TherapistSignIn({ restoreError = false, onRetryRestore }
   const [forgotMessage, setForgotMessage] = useState("");
   const sq = lang === "sq";
   const copy = sq
-    ? { title: "Hyrja e terapistit", description: "Qasje e sigurt në klinikë për detyra, miratime, raporte dhe historik.", email: "Email-i i klinikës", password: "Fjalëkalimi", submit: "Hyr", failed: "Nuk mundëm të të identifikojmë. Kontrollo email-in dhe fjalëkalimin.", unavailable: "Nuk mund të lidhemi me serverin. Kontrollo lidhjen dhe provo përsëri.", retry: "Nuk mundëm të të identifikojmë tani. Provo përsëri.", forgot: "Ke harruar fjalëkalimin?", resetHelp: "Nëse kjo adresë i përket një llogarie terapisti, do të dërgohet një lidhje për rivendosje.", sendReset: "Dërgo lidhjen", queued: "Nëse llogaria ekziston, udhëzimet do të dërgohen.", resetFailed: "Nuk mundëm ta dërgojmë kërkesën. Provo përsëri.", server: "Serveri nuk është i qasshëm." }
-    : { title: "Therapist Sign In", description: "Secure clinic access for assignments, approvals, reports, and audit history.", email: "Clinic email", password: "Password", submit: "Sign In", failed: "We couldn't sign you in. Check the clinic email and password.", unavailable: "Can't reach the clinic server. Check your connection and try again.", retry: "We couldn't sign you in right now. Please try again.", forgot: "Forgot password?", resetHelp: "A reset link will be sent if this is a therapist account with that email.", sendReset: "Send reset link", queued: "If the account exists, reset instructions will be sent.", resetFailed: "We couldn't send the request. Please try again.", server: "The server is unavailable." };
+    ? { title: "Hyrja e terapistit", description: "Qasje e sigurt në klinikë për detyra, miratime, raporte dhe historik.", email: "Email-i i klinikës", password: "Fjalëkalimi", submit: "Hyr", back: "Kthehu", restoreError: "Nuk mundëm ta rikthenim sesionin e mëparshëm. Mund të provosh të hysh përsëri.", failed: "Nuk mundëm të të identifikojmë. Kontrollo email-in dhe fjalëkalimin.", unavailable: "Nuk mund të lidhemi me serverin. Kontrollo lidhjen dhe provo përsëri.", retry: "Nuk mundëm të të identifikojmë tani. Provo përsëri.", forgot: "Ke harruar fjalëkalimin?", resetHelp: "Nëse kjo adresë i përket një llogarie terapisti, do të dërgohet një lidhje për rivendosje.", sendReset: "Dërgo lidhjen", queued: "Nëse llogaria ekziston, udhëzimet do të dërgohen.", resetFailed: "Nuk mundëm ta dërgojmë kërkesën. Provo përsëri.", server: "Serveri nuk është i qasshëm.", retryRestore: "Provo përsëri rikthimin e sesionit" }
+    : { title: "Therapist Sign In", description: "Secure clinic access for assignments, approvals, reports, and audit history.", email: "Clinic email", password: "Password", submit: "Sign In", back: "Back", restoreError: "We couldn't restore your previous session. You can try signing in again.", failed: "We couldn't sign you in. Check the clinic email and password.", unavailable: "Can't reach the clinic server. Check your connection and try again.", retry: "We couldn't sign you in right now. Please try again.", forgot: "Forgot password?", resetHelp: "A reset link will be sent if this is a therapist account with that email.", sendReset: "Send reset link", queued: "If the account exists, reset instructions will be sent.", resetFailed: "We couldn't send the request. Please try again.", server: "The server is unavailable.", retryRestore: "Retry session restoration" };
 
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     try {
       const authenticated = await signInTherapist(email, password);
@@ -33,7 +33,7 @@ export default function TherapistSignIn({ restoreError = false, onRetryRestore }
 
   return (
     <div>
-      <SignInCard title={copy.title} description={copy.description} submitLabel={copy.submit} error={error} restoreError={restoreError} onSubmit={submit}>
+      <SignInCard title={copy.title} description={copy.description} submitLabel={copy.submit} backLabel={copy.back} restoreErrorText={copy.restoreError} error={error} restoreError={restoreError} onSubmit={submit}>
         <div className="space-y-2">
           <label htmlFor="therapist-email" className="block text-sm font-semibold text-foreground">{copy.email}</label>
           <input id="therapist-email" type="email" required value={email} onChange={event => { setEmail(event.target.value); setError(""); }} autoComplete="email" className="h-12 w-full rounded-xl border border-border bg-background/85 px-4 text-base text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20" />
@@ -58,7 +58,7 @@ export default function TherapistSignIn({ restoreError = false, onRetryRestore }
           </div> : null}
         </div>
       </SignInCard>
-      {restoreError && onRetryRestore ? <div className="mx-auto -mt-24 max-w-md px-6"><button type="button" onClick={onRetryRestore} className="w-full text-sm text-muted-foreground underline">{sq ? "Provo përsëri rikthimin e sesionit" : "Retry session restoration"}</button></div> : null}
+      {restoreError && onRetryRestore ? <div className="mx-auto -mt-24 max-w-md px-6"><button type="button" onClick={onRetryRestore} className="w-full text-sm text-muted-foreground underline">{copy.retryRestore}</button></div> : null}
     </div>
   );
 }
