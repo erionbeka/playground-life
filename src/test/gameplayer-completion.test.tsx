@@ -13,11 +13,6 @@ vi.mock("@/lib/productionApi", async () => {
   return { ...actual, productionApi: api };
 });
 
-const sessionEvents = [
-  { type: "choice_made", at: 120, source: "child" },
-  { type: "caregiver_prompt", at: 240, detail: "gesture" },
-];
-
 vi.mock("@/components/game/GameEngineView", () => ({
   default: ({ onComplete }: { onComplete: (score: number, socialScore?: number, metrics?: {
     completedSuccessfully: boolean;
@@ -25,7 +20,7 @@ vi.mock("@/components/game/GameEngineView", () => ({
     correctTrials: number;
     errors: number;
     accuracy: number;
-    sessionEvents: typeof sessionEvents;
+    sessionEvents: Array<{ type: string; at: number; source?: string; detail?: string }>;
   }) => void }) => (
     <button onClick={() => void onComplete(85, undefined, {
       completedSuccessfully: true,
@@ -33,10 +28,18 @@ vi.mock("@/components/game/GameEngineView", () => ({
       correctTrials: 2,
       errors: 0,
       accuracy: 100,
-      sessionEvents,
+      sessionEvents: [
+        { type: "choice_made", at: 120, source: "child" },
+        { type: "caregiver_prompt", at: 240, detail: "gesture" },
+      ],
     })}>Finish activity</button>
   ),
 }));
+
+const expectedSessionEvents = [
+  { type: "choice_made", at: 120, source: "child" },
+  { type: "caregiver_prompt", at: 240, detail: "gesture" },
+];
 
 const assignment: HomeworkAssignment = {
   id: "hw-1",
@@ -115,7 +118,7 @@ describe("GamePlayer pending result protection", () => {
       trials: 2,
       correctTrials: 2,
       accuracy: 100,
-      sessionEvents,
+      sessionEvents: expectedSessionEvents,
     });
     expect(onExit).not.toHaveBeenCalled();
   });
