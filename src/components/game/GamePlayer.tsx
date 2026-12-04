@@ -352,7 +352,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   return (
     <InputModeProvider childId={assignment.childId} modeOverride={modeOverride}>
       <div className="game-player-canvas min-h-screen" data-game-engine={runtimeGame.engine} data-game-id={runtimeGame.id}>
-      <div className="game-player-toolbar flex items-center justify-between px-4 py-3 sm:px-6">
+      <div className="game-player-toolbar flex items-center justify-between px-4 py-3 pr-32 sm:px-6 sm:pr-36">
         <div className="flex min-w-0 items-center gap-2">
           <span role="img" aria-label={game.name} title={game.name} className="text-xl">{game.emoji}</span>
           <span className="truncate text-sm font-semibold text-foreground">{game.name}</span>

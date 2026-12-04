@@ -66,6 +66,23 @@ describe("game player safety", () => {
     vi.restoreAllMocks();
   });
 
+  it("reserves toolbar space so the fixed language switcher cannot cover Exit", () => {
+    const game = findMagicGame();
+    render(
+      <ApiAppProvider>
+        <GamePlayer gameId={game.id} assignment={assignmentFor(game.id)} onComplete={vi.fn()} />
+      </ApiAppProvider>,
+    );
+
+    // The toolbar is rendered only after the child starts the game.
+    fireEvent.click(screen.getByText("Start"));
+
+    const toolbar = document.querySelector(".game-player-toolbar");
+    expect(toolbar).not.toBeNull();
+    expect(toolbar).toHaveClass("pr-32", "sm:pr-36");
+    expect(screen.getByRole("button", { name: "Exit" })).toBeInTheDocument();
+  });
+
   it("measures from Start and excludes a breathing break from active play duration", async () => {
     const game = findMagicGame();
     const onComplete = vi.fn();
