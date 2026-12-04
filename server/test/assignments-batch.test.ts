@@ -175,6 +175,111 @@ describe("atomic assignment batches", () => {
     expect(withTransactionMock).not.toHaveBeenCalled();
   });
 
+  it("records a family game result and recalculates assignment completion in the same transaction", async () => {
+    const submission = {
+      submissionId: "55555555-5555-4555-8555-555555555555",
+      gameId: "game-1",
+      durationSeconds: 35,
+      score: 80,
+      interactions: 5,
+      metrics: { trials: 4, correctTrials: 3, accuracy: 75 },
+    };
+    transactionQueryMock.mockImplementation(async (sql: string) => {
+      if (sql.includes("FROM assignments") && sql.includes("FOR UPDATE OF assignments, children")) {
+        return { rows: [{
+          id: "assignment-1",
+          child_id: childId,
+          game_ids: ["game-1", "game-2"],
+          therapist_approval: "approved",
+          child_archived: false,
+        }] };
+      }
+      if (sql.includes("FROM game_results") && sql.includes("WHERE submission_id = $1")) {
+        return { rows: [] };
+      }
+      if (sql.includes("INSERT INTO game_results")) {
+        return { rows: [{ id: "result-1", review_status: "pending" }] };
+      }
+      return { rows: [] };
+    });
+
+    const response = await request(buildApp())
+      .post("/api/assignments/assignment-1/results")
+      .send(submission)
+      .expect(201);
+
+    expect(response.body).toMatchObject({
+      assignmentId: "assignment-1",
+      gameId: "game-1",
+      resultId: "result-1",
+      submissionId: submission.submissionId,
+      reviewStatus: "pending",
+      replayed: false,
+    });
+    const statusUpdate = transactionQueryMock.mock.calls.find(([sql]) =>
+      String(sql).includes("UPDATE assignments")
+    );
+    expect(statusUpdate).toBeDefined();
+    expect(String(statusUpdate?.[0])).toContain("count(DISTINCT gr.game_id)");
+    expect(String(statusUpdate?.[0])).toContain("cardinality(assignments.game_ids)");
+    expect(String(statusUpdate?.[0])).toContain("gr.review_status IN ('pending', 'accepted', 'legacy_unreviewed')");
+    expect(writeAuditMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("replays a previously saved game result without inserting or auditing it twice", async () => {
+    const submission = {
+      submissionId: "66666666-6666-4666-8666-666666666666",
+      gameId: "game-1",
+      durationSeconds: 35,
+      score: 80,
+      interactions: 5,
+      metrics: { trials: 4, correctTrials: 3, accuracy: 75 },
+    };
+    transactionQueryMock.mockImplementation(async (sql: string) => {
+      if (sql.includes("FROM assignments") && sql.includes("FOR UPDATE OF assignments, children")) {
+        return { rows: [{
+          id: "assignment-1",
+          child_id: childId,
+          game_ids: ["game-1"],
+          therapist_approval: "approved",
+          child_archived: false,
+        }] };
+      }
+      if (sql.includes("FROM game_results") && sql.includes("WHERE submission_id = $1")) {
+        return { rows: [{
+          id: "result-1",
+          assignment_id: "assignment-1",
+          child_id: childId,
+          game_id: "game-1",
+          duration_seconds: submission.durationSeconds,
+          score: submission.score,
+          interactions: submission.interactions,
+          same_metrics: true,
+          submitted_by: "11111111-1111-4111-8111-111111111111",
+          submitted_by_role: "admin",
+          review_status: "pending",
+        }] };
+      }
+      return { rows: [] };
+    });
+
+    const response = await request(buildApp())
+      .post("/api/assignments/assignment-1/results")
+      .send(submission)
+      .expect(200);
+
+    expect(response.body).toMatchObject({
+      assignmentId: "assignment-1",
+      resultId: "result-1",
+      submissionId: submission.submissionId,
+      reviewStatus: "pending",
+      replayed: true,
+    });
+    expect(transactionQueryMock.mock.calls.some(([sql]) => String(sql).includes("INSERT INTO game_results"))).toBe(false);
+    expect(transactionQueryMock.mock.calls.some(([sql]) => String(sql).includes("UPDATE assignments"))).toBe(false);
+    expect(writeAuditMock).not.toHaveBeenCalled();
+  });
+
   it("treats a repeated accepted decision as an idempotent replay", async () => {
     transactionQueryMock.mockImplementation(async (sql: string) => {
       if (sql.includes("SELECT gr.id, gr.review_status")) {
