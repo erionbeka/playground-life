@@ -458,13 +458,33 @@ function createFakeApi(): FakeApi {
           interactions: Number(payload.interactions ?? 0),
           skillScores,
           ...(payload.metrics
-            ? {
-                independenceRate: Number((payload.metrics as Record<string, unknown>).independenceRate) || undefined,
-                medianLatencyMs: Number((payload.metrics as Record<string, unknown>).medianLatencyMs) || undefined,
-                trace: (payload.metrics as Record<string, unknown>).trace as GameResult["trace"],
-                insights: (payload.metrics as Record<string, unknown>).insights as GameResult["insights"],
-                sessionEvents: (payload.metrics as Record<string, unknown>).sessionEvents as GameResult["sessionEvents"],
-              }
+            ? (() => {
+                const metrics = payload.metrics as Record<string, unknown>;
+                return {
+                  completedSuccessfully: metrics.completedSuccessfully as GameResult["completedSuccessfully"],
+                  trials: Number(metrics.trials ?? 0),
+                  correctTrials: Number(metrics.correctTrials ?? 0),
+                  errors: Number(metrics.errors ?? 0),
+                  accuracy: Number(metrics.accuracy ?? 0),
+                  masteryThreshold: Number(metrics.masteryThreshold ?? 0) || undefined,
+                  attemptsBySkill: metrics.attemptsBySkill as GameResult["attemptsBySkill"],
+                  observations: metrics.observations as GameResult["observations"],
+                  socialScore: Number(metrics.socialScore ?? 0) || undefined,
+                  attentionSpan: Number(metrics.attentionSpan ?? 0) || undefined,
+                  promptsNeeded: Number(metrics.promptsNeeded ?? 0) || undefined,
+                  emotionalRegulation: Number(metrics.emotionalRegulation ?? 0) || undefined,
+                  communicationAttempts: Number(metrics.communicationAttempts ?? 0) || undefined,
+                  turnsCompleted: Number(metrics.turnsCompleted ?? 0) || undefined,
+                  frustrationEvents: Number(metrics.frustrationEvents ?? 0) || undefined,
+                  independenceLevel: Number(metrics.independenceLevel ?? 0) || undefined,
+                  transitionEase: Number(metrics.transitionEase ?? 0) || undefined,
+                  independenceRate: Number(metrics.independenceRate ?? 0) || undefined,
+                  medianLatencyMs: Number(metrics.medianLatencyMs ?? 0) || undefined,
+                  trace: metrics.trace as GameResult["trace"],
+                  insights: metrics.insights as GameResult["insights"],
+                  sessionEvents: metrics.sessionEvents as GameResult["sessionEvents"],
+                };
+              })()
             : {}),
         };
         assignment.results = [...assignment.results.filter((entry) => entry.gameId !== gameId), result];
