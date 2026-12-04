@@ -202,6 +202,56 @@ describe("ApiAppProvider game-result submission retries", () => {
     expect(productionApi.listAssignments).toHaveBeenCalledTimes(1);
   });
 
+  it("writes the full result to the outbox before the first API request", async () => {
+    vi.mocked(productionApi.recordGameResult).mockImplementationOnce(async (_assignmentId, payload) => {
+      const [stored] = JSON.parse(localStorage.getItem("pendingGameResults") || "[]");
+      expect(stored).toEqual(expect.objectContaining({
+        userId: "therapist-1",
+        assignmentId: "assignment-1",
+        status: "pending",
+        payload,
+      }));
+      return {
+        assignmentId: "assignment-1",
+        gameId: payload.gameId,
+        resultId: "result-write-ahead",
+        submissionId: payload.submissionId,
+        reviewStatus: "pending",
+        replayed: false,
+      };
+    });
+
+    renderProvider();
+    const button = await screen.findByRole("button", { name: "Complete game" });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("completion-status")).toHaveTextContent("saved");
+    });
+    expect(JSON.parse(localStorage.getItem("pendingGameResults") || "[]")).toHaveLength(0);
+  });
+
+  it("keeps a server-error result in the outbox for an idempotent retry", async () => {
+    vi.mocked(productionApi.recordGameResult).mockRejectedValueOnce(
+      new ApiError("Server temporarily unavailable", { status: 503, code: "http" })
+    );
+
+    renderProvider();
+    const button = await screen.findByRole("button", { name: "Complete game" });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("completion-status")).toHaveTextContent("queued");
+      const [stored] = JSON.parse(localStorage.getItem("pendingGameResults") || "[]");
+      expect(stored?.status).toBe("pending");
+      expect(stored?.payload?.submissionId).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      );
+    });
+  });
+
   it("reports a server-confirmed result as saved", async () => {
     renderProvider();
     const button = await screen.findByRole("button", { name: "Complete game" });
@@ -210,7 +260,7 @@ describe("ApiAppProvider game-result submission retries", () => {
     await waitFor(() => {
       expect(screen.getByTestId("completion-status")).toHaveTextContent("saved");
     });
-    expect(localStorage.getItem("pendingGameResults")).toBeNull();
+    expect(JSON.parse(localStorage.getItem("pendingGameResults") || "[]")).toHaveLength(0);
   });
 
   it("queues a UUID submission and retries the identical payload when the browser comes online", async () => {

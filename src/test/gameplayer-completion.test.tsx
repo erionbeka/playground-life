@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiAppProvider } from "@/context/ApiAppProvider";
 import { useApp, type HomeworkAssignment } from "@/context/AppContext";
 import GamePlayer from "@/components/game/GamePlayer";
+import { ApiError } from "@/lib/productionApi";
 import { fakeApi, resetFakeApi } from "@/test/support/fakeApi";
 
 vi.mock("@/lib/productionApi", async () => {
@@ -64,7 +65,9 @@ describe("GamePlayer pending result protection", () => {
   });
 
   it("prevents exiting after completion until the result save succeeds or is queued", async () => {
-    vi.spyOn(fakeApi, "recordGameResult").mockRejectedValueOnce(new Error("Temporary server failure"));
+    vi.spyOn(fakeApi, "recordGameResult").mockRejectedValueOnce(
+      new ApiError("The server rejected this result.", { status: 400, code: "http" }),
+    );
     const onExit = vi.fn();
 
     render(
