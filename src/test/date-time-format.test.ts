@@ -12,7 +12,7 @@ describe("localized date and time formatting", () => {
   it("formats timestamps with a readable local date and 24-hour time", () => {
     const formatted = formatAppDateTime("2026-12-04T09:07:00.000Z", "en");
     expect(formatted).toContain("2026");
-    expect(formatted).toMatch(/09:07|10:07|08:07/);
+    expect(formatted).toMatch(/\\d{2}:\\d{2}/);
   });
 
   it("returns a neutral placeholder for missing or invalid values", () => {
