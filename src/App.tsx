@@ -25,7 +25,7 @@ const GameLab = lazy(() => import("./pages/GameLab.tsx"));
 const queryClient = new QueryClient();
 
 const App = () => {
-  const isDevLab = import.meta.env.DEV && /\\/dev\\/lab\\/?$/.test(window.location.pathname);
+  const isDevLab = import.meta.env.DEV && /\/dev\/lab\/?$/.test(window.location.pathname);
   if (isDevLab) {
     return (
       <LanguageProvider>
@@ -48,7 +48,7 @@ const App = () => {
               <div className="relative z-10 min-h-screen">
                 <Toaster />
                 <Sonner />
-                <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\\/$/, "")}>
+                <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
                   <BackButtonHandler />
                   <Suspense fallback={<div className="flex min-h-screen items-center justify-center" aria-busy="true" aria-label="Loading" />}>
                     <Routes>
