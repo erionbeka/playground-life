@@ -38,6 +38,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   const [interactions, setInteractions] = useState(0);
   const [celebrationVisible, setCelebrationVisible] = useState(false);
   const [completionError, setCompletionError] = useState(false);
+  const [completionSaving, setCompletionSaving] = useState(false);
   const [resultQueued, setResultQueued] = useState(false);
   const [eventPersistenceWarning, setEventPersistenceWarning] = useState(false);
   const pendingCompletionRef = useRef<{ submissionId: string; score: number; result: Omit<import("@/context/AppContext").GameResult, "assignmentId" | "skillScores"> } | null>(null);
@@ -140,12 +141,15 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   }, [onComplete, onExit]);
 
   const requestExit = useCallback(() => {
+    // Never discard a completed activity while its result is being saved or
+    // while a failed save is waiting for the user's retry.
+    if (completionSaving || completionError || pendingCompletionRef.current) return;
     if (started && interactions > 0 && !celebrationVisible) {
       setQuitVisible(true);
     } else {
       leaveSession();
     }
-  }, [interactions, leaveSession, started, celebrationVisible]);
+  }, [completionError, completionSaving, interactions, leaveSession, started, celebrationVisible]);
 
   const confirmQuit = useCallback(() => {
     recordActivityEvent("quit_mid_game", `after ${interactions} interactions`);
@@ -187,9 +191,15 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
     if (!pending) return;
 
     setCompletionError(false);
+    setCompletionSaving(true);
     try {
       const outcome = await completeGame(assignment.id, pending.result);
+      // A server-confirmed save or durable local queue means the result is safe.
+      // Clear the in-memory pending marker before secondary reward work.
+      pendingCompletionRef.current = null;
+      setCompletionSaving(false);
       setResultQueued(outcome.status === "queued");
+      setCelebrationVisible(true);
 
       // Rewards are secondary to the activity record. A reward API failure
       // must not misrepresent the result submission as failed.
@@ -212,10 +222,9 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
         }
       }
 
-      pendingCompletionRef.current = null;
-      setCelebrationVisible(true);
     } catch (error) {
       console.error("Failed to save game completion:", error);
+      setCompletionSaving(false);
       setCompletionError(true);
     }
   }, [assignment.id, assignment.childId, completeGame, gameEngine, gameId, getChildRewards, saveChildRewards]);
@@ -227,6 +236,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
       const startedAt = startedAtRef.current ?? now;
       const durationSeconds = Math.max(0, Math.round((now - startedAt - pausedDurationMsRef.current) / 1000));
       const submissionId = globalThis.crypto.randomUUID();
+      setQuitVisible(false);
       pendingCompletionRef.current = {
         submissionId,
         score,
@@ -348,8 +358,13 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
         </div>
         <div className="flex items-center gap-2">
           <SensoryControls onBreathingBreak={openBreathing} />
-          <button onClick={requestExit} className="text-xs text-muted-foreground hover:text-foreground touch-target px-3">
-            {copy.exit}
+          <button
+            onClick={requestExit}
+            disabled={completionSaving || completionError || pendingCompletionRef.current !== null}
+            aria-label={completionSaving ? "Saving result" : copy.exit}
+            className="text-xs text-muted-foreground hover:text-foreground touch-target px-3 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {completionSaving ? "Saving…" : copy.exit}
           </button>
         </div>
       </div>
