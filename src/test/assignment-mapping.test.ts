@@ -41,4 +41,84 @@ describe("mapAssignment", () => {
       expect(assignment.monthlyPlan).toEqual(monthlyPlan);
     }
   );
+
+  it("preserves therapist session evidence and derives completed games from review status", () => {
+    const trace = {
+      gameId: "game-003",
+      startedAt: 100,
+      endedAt: 200,
+      trials: [{ at: 20, stimulus: "red circle", correct: true, latencyMs: 300, positionIndex: 0, choiceCount: 2, prompted: false }],
+      events: [{ at: 30, type: "choice_made", source: "child" }],
+      schemaVersion: "1.0",
+      provenance: { engine: "matching", contentVersion: "v1.2.0", activityId: "game-003" },
+    };
+    const insights = [{ kind: "independence", tone: "good", label: "Independent choices", detail: "Most choices were independent." }];
+    const sessionEvents = [{ type: "choice_made", at: 30 }];
+    const row = {
+      ...assignmentRow("monthlyPlan"),
+      game_ids: ["game-003", "game-004", "game-005"],
+      results: [
+        {
+          id: "result-pending",
+          submissionId: "submission-pending",
+          reviewStatus: "pending",
+          submittedByRole: "parent",
+          gameId: "game-003",
+          completedAt: "2026-12-04T10:00:00.000Z",
+          durationSeconds: 35,
+          score: 80,
+          interactions: 5,
+          metrics: {
+            completedSuccessfully: true,
+            trials: 4,
+            correctTrials: 3,
+            accuracy: 75,
+            attentionSpan: 8,
+            trace,
+            insights,
+            sessionEvents,
+          },
+        },
+        {
+          id: "result-rejected",
+          reviewStatus: "rejected",
+          gameId: "game-004",
+          completedAt: "2026-12-04T10:05:00.000Z",
+          durationSeconds: 20,
+          score: 40,
+          interactions: 3,
+          metrics: {},
+        },
+        {
+          id: "result-accepted",
+          reviewStatus: "accepted",
+          gameId: "game-005",
+          completedAt: "2026-12-04T10:10:00.000Z",
+          durationSeconds: 45,
+          score: 90,
+          interactions: 6,
+          metrics: {},
+        },
+      ],
+    };
+
+    const assignment = mapAssignment(row);
+    const pending = assignment.results.find((result) => result.id === "result-pending");
+
+    expect(pending).toMatchObject({
+      submissionId: "submission-pending",
+      reviewStatus: "pending",
+      submittedByRole: "parent",
+      completedSuccessfully: true,
+      trials: 4,
+      correctTrials: 3,
+      accuracy: 75,
+      attentionSpan: 8,
+      trace,
+      insights,
+      sessionEvents,
+    });
+    expect(assignment.completedGames).toEqual(["game-003", "game-005"]);
+    expect(assignment.results.find((result) => result.id === "result-rejected")?.reviewStatus).toBe("rejected");
+  });
 });
