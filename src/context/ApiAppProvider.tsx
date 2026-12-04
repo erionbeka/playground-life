@@ -159,6 +159,9 @@ export function mapAssignment(row: Record<string, unknown>): HomeworkAssignment 
         typeof score === "number" && Number.isFinite(score)
       )
     ) as GameResult["skillScores"];
+    const trace = metrics.trace && typeof metrics.trace === "object" && !Array.isArray(metrics.trace)
+      ? metrics.trace as SessionTrace
+      : undefined;
     const reviewStatuses = [
       "legacy_unreviewed",
       "pending",
@@ -203,13 +206,16 @@ export function mapAssignment(row: Record<string, unknown>): HomeworkAssignment 
       skillScores,
       independenceRate: metricNumber("independenceRate"),
       medianLatencyMs: metricNumber("medianLatencyMs"),
-      trace: metrics.trace && typeof metrics.trace === "object" && !Array.isArray(metrics.trace)
-        ? metrics.trace as SessionTrace
-        : undefined,
+      trace,
       insights: Array.isArray(metrics.insights) ? metrics.insights as Insight[] : undefined,
+      // Older and current game engines store their event timeline in trace.events.
+      // Prefer an explicit sessionEvents field when present; otherwise expose the
+      // already-persisted trace events without duplicating them in the API payload.
       sessionEvents: Array.isArray(metrics.sessionEvents)
         ? metrics.sessionEvents as GameResult["sessionEvents"]
-        : undefined,
+        : Array.isArray(trace?.events)
+          ? trace.events
+          : undefined,
     };
   });
   const completedGames = Array.from(new Set(
