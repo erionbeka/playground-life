@@ -13,9 +13,28 @@ vi.mock("@/lib/productionApi", async () => {
   return { ...actual, productionApi: api };
 });
 
+const sessionEvents = [
+  { type: "choice_made", at: 120, source: "child" },
+  { type: "caregiver_prompt", at: 240, detail: "gesture" },
+];
+
 vi.mock("@/components/game/GameEngineView", () => ({
-  default: ({ onComplete }: { onComplete: (score: number) => void }) => (
-    <button onClick={() => void onComplete(85)}>Finish activity</button>
+  default: ({ onComplete }: { onComplete: (score: number, socialScore?: number, metrics?: {
+    completedSuccessfully: boolean;
+    trials: number;
+    correctTrials: number;
+    errors: number;
+    accuracy: number;
+    sessionEvents: typeof sessionEvents;
+  }) => void }) => (
+    <button onClick={() => void onComplete(85, undefined, {
+      completedSuccessfully: true,
+      trials: 2,
+      correctTrials: 2,
+      errors: 0,
+      accuracy: 100,
+      sessionEvents,
+    })}>Finish activity</button>
   ),
 }));
 
@@ -91,7 +110,13 @@ describe("GamePlayer pending result protection", () => {
     await waitFor(() => expect(screen.getByText(/did it|finished strong|completed another challenge/i)).toBeInTheDocument());
 
     const saved = await fakeApi.listAssignments();
-    expect(saved.assignments.find((entry) => entry.id === "hw-1")?.results).toHaveLength(1);
+    const savedResult = saved.assignments.find((entry) => entry.id === "hw-1")?.results[0];
+    expect(savedResult).toMatchObject({
+      trials: 2,
+      correctTrials: 2,
+      accuracy: 100,
+      sessionEvents,
+    });
     expect(onExit).not.toHaveBeenCalled();
   });
 });
