@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AppContext, AppState, AuditEntry, AuthSession, Child, FamilyMember, GameResult, HomeworkAssignment, SkillDomain, TherapyGoal, TherapyGoalEvidence, AdminUser, TherapistUser } from "@/context/AppContext";
-import { ApiError, type ApiSessionUser, productionApi } from "@/lib/productionApi";
+import { ApiError, type ApiGameResultPayload, type ApiSessionUser, productionApi } from "@/lib/productionApi";
 import type { Insight, SessionTrace } from "@/lib/gameAnalytics";
 import { registerPublishedGames, clearCustomGames, initCustomCatalog } from "@/lib/customCatalog";
 import { PublishedGame } from "@/lib/gameAuthoring";
