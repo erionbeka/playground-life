@@ -59,10 +59,10 @@ jobs:
       - name: Build web app
         run: npm run build
 
-      - name: Install browser for visual smoke
+      - name: Install browsers for visual and end-to-end tests
         run: npx playwright install --with-deps chromium
 
-      - name: Visual smoke test
+      - name: Visual smoke test with deterministic synthetic fixtures
         shell: bash
         run: |
           npm run dev -- --host 127.0.0.1 --port 8081 > /tmp/playground-vite.log 2>&1 &
@@ -72,6 +72,7 @@ jobs:
           for i in {1..30}; do
             if curl -fsS http://127.0.0.1:8081 > /dev/null; then
               VISUAL_SMOKE_BASE_URL=http://127.0.0.1:8081 npm run visual:smoke
+              PLAYWRIGHT_BASE_URL=http://127.0.0.1:8081 npm run test:e2e
               exit 0
             fi
             sleep 1
@@ -79,3 +80,15 @@ jobs:
 
           cat /tmp/playground-vite.log
           exit 1
+
+      - name: Upload visual and Playwright evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: playground-qa-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: ignore
+          retention-days: 14
+          path: |
+            test-results/visual-smoke/
+            test-results/e2e/
+            playwright-report/
