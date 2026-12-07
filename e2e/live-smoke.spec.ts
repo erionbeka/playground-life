@@ -11,14 +11,32 @@ const isolatedAuthEnabled = process.env.PLAYWRIGHT_AUTH_ENV === "isolated-test";
 
 function collectBrowserFailures(page: Page) {
   const failures: string[] = [];
+  let expectedSessionRestore401s = 0;
+
   page.on("pageerror", (error) => failures.push(`pageerror: ${error.message}`));
-  page.on("console", (message) => {
-    if (message.type() === "error") failures.push(`console: ${message.text()}`);
-  });
+  // Session restoration deliberately returns 401 for signed-out visitors on
+  // role-specific routes. Track that exact endpoint so its browser-generated
+  // console message is not mistaken for an application failure.
   page.on("response", (response) => {
+    const url = new URL(response.url());
+    if (response.status() === 401 && url.pathname === "/api/auth/me") {
+      expectedSessionRestore401s += 1;
+    }
     if (response.status() >= 500) {
       failures.push(`HTTP ${response.status()}: ${response.url()}`);
     }
+  });
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    const text = message.text();
+    const isExpectedUnauthorizedResource =
+      expectedSessionRestore401s > 0 &&
+      /Failed to load resource: the server responded with a status of 401 \(Unauthorized\)/.test(text);
+    if (isExpectedUnauthorizedResource) {
+      expectedSessionRestore401s -= 1;
+      return;
+    }
+    failures.push(`console: ${text}`);
   });
   return failures;
 }
