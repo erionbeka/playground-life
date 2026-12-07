@@ -59,6 +59,13 @@ test.describe("Deployed application public smoke checks", () => {
   for (const route of ["/", "/therapist", "/family"]) {
     test(`public route ${route} renders cleanly`, async ({ page }, testInfo) => {
       const failures = collectBrowserFailures(page);
+      // Public-shell checks do not need the API. Intercept the health probe so
+      // this test remains deterministic and does not require a database/API.
+      await page.route("**/api/health", (request) => request.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, database: "test-mocked" }),
+      }));
       const response = await page.goto(route, { waitUntil: "domcontentloaded" });
 
       expect(response, `No HTML response for ${route}`).not.toBeNull();
