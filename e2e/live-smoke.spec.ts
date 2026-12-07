@@ -66,6 +66,14 @@ test.describe("Deployed application public smoke checks", () => {
         contentType: "application/json",
         body: JSON.stringify({ ok: true, database: "test-mocked" }),
       }));
+      // Role-specific entry routes attempt session restoration on load. Return
+      // the API's normal unauthenticated response so the sign-in screen renders
+      // without requiring an API server or creating a fake authenticated user.
+      await page.route("**/api/auth/me", (request) => request.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "Authentication required" }),
+      }));
       const response = await page.goto(route, { waitUntil: "domcontentloaded" });
 
       expect(response, `No HTML response for ${route}`).not.toBeNull();
