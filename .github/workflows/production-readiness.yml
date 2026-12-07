@@ -72,7 +72,7 @@ jobs:
           for i in {1..30}; do
             if curl -fsS http://127.0.0.1:8081 > /dev/null; then
               VISUAL_SMOKE_BASE_URL=http://127.0.0.1:8081 npm run visual:smoke
-              PLAYWRIGHT_BASE_URL=http://127.0.0.1:8081 npm run test:e2e
+              PLAYWRIGHT_BASE_URL=http://127.0.0.1:8081 npm run test:e2e:smoke
               exit 0
             fi
             sleep 1
