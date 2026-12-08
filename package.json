@@ -27,7 +27,8 @@
     "notices": "node scripts/third-party-notices.mjs",
     "headers": "node scripts/license-headers.mjs",
     "headers:check": "node scripts/license-headers.mjs --check",
-    "headers:write": "node scripts/license-headers.mjs --write"
+    "headers:write": "node scripts/license-headers.mjs --write",
+    "qa:live": "playwright test --config=playwright.live.config.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
