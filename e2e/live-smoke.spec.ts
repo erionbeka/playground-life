@@ -44,7 +44,7 @@ function collectBrowserFailures(page: Page) {
 async function assertIsolatedAuthTarget(page: Page) {
   const hostname = new URL(page.url()).hostname.toLowerCase();
   expect(hostname, "Authenticated Playwright tests must never log into the production site")
-    .not.toMatch(/(^|\\.)playground-life\\.com$/);
+    .not.toMatch(/(^|\.)playground-life\.com$/);
   expect(isolatedAuthEnabled, "Set PLAYWRIGHT_AUTH_ENV=isolated-test only for the isolated synthetic-data environment")
     .toBe(true);
 }
