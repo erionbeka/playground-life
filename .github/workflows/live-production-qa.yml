@@ -1,6 +1,12 @@
 name: Live Production QA Agent
 
 on:
+  pull_request:
+    paths:
+      - 'e2e/live-production-agent.spec.ts'
+      - 'playwright.live.config.ts'
+      - '.github/workflows/live-production-qa.yml'
+      - 'package.json'
   workflow_dispatch:
   schedule:
     - cron: "17 */6 * * *"
