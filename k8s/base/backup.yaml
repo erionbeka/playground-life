@@ -32,7 +32,8 @@ spec:
             fsGroup: 70
             seccompProfile:
               type: RuntimeDefault
-          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+      restartPolicy: OnFailure
           containers:
             - name: backup
               image: postgres:18-alpine
