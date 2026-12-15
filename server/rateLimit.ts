@@ -58,3 +58,12 @@ export const mfaLimiter: RateLimitRequestHandler = rateLimit({
   legacyHeaders: false,
   message: message("Too many MFA verification attempts. Wait before trying again."),
 });
+
+/** TOTP login verification is stricter than ordinary authenticated API traffic. */
+export const mfaLoginLimiter: RateLimitRequestHandler = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 8,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: message("Too many MFA verification attempts. Wait before trying again."),
+});
