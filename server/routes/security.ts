@@ -146,8 +146,8 @@ securityRoutes.post("/reset-confirm", resetConfirmLimiter, async (req: Request, 
     }
 
     const updated = await client.query(
-      `UPDATE users SET password_hash = $1,
-         session_version = session_version + 1, updated_at = now()
+      `UPDATE users SET password_hash = $1, failed_login_attempts = 0,
+         locked_until = NULL, session_version = session_version + 1, updated_at = now()
        WHERE id = $2`,
       [passwordHash, tokenRow.user_id]
     );
