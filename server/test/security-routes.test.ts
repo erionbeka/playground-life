@@ -94,6 +94,7 @@ describe("security route session invalidation", () => {
     expect(queryMock.mock.calls[1][0]).toContain("mfa_secret = $1");
     expect(response.body.secret).toBe("JBSWY3DPEHPK3PXP");
     expect(response.body.uri).toContain("admin%40example.com");
+    expect(response.body.backupCodes).toHaveLength(10);
   });
 
   it("does not set up MFA when the account has no email", async () => {
