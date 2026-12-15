@@ -72,7 +72,10 @@ router.post("/login", signInLimiter, async (req, res) => {
   );
 
   const user = result.rows[0];
-  if (user?.locked_until && new Date(user.locked_until).getTime() > Date.now()) {
+  const lockedUntilMs = user?.locked_until
+    ? (user.locked_until instanceof Date ? user.locked_until.getTime() : Date.parse(user.locked_until))
+    : 0;
+  if (lockedUntilMs > Date.now()) {
     return res.status(429).json({ error: "Too many failed sign-in attempts. Try again in 15 minutes." });
   }
 
