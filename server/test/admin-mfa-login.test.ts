@@ -11,6 +11,7 @@ const {
   verifyPasswordMock,
   decryptMfaSecretMock,
   verifyTotpStepMock,
+  sha256Mock,
 } = vi.hoisted(() => ({
   queryMock: vi.fn(),
   writeAuditMock: vi.fn(),
@@ -20,6 +21,7 @@ const {
   verifyPasswordMock: vi.fn(async () => true),
   decryptMfaSecretMock: vi.fn(() => "decrypted-totp-secret"),
   verifyTotpStepMock: vi.fn(() => 12345),
+  sha256Mock: vi.fn((value: string) => `hash-${value}`),
 }));
 
 vi.mock("../db.ts", () => ({
@@ -48,7 +50,7 @@ vi.mock("../lib/compliance.ts", () => ({
   decryptMfaSecret: decryptMfaSecretMock,
   verifyTotpStep: verifyTotpStepMock,
   randomToken: vi.fn(),
-  sha256: vi.fn(),
+  sha256: sha256Mock,
 }));
 
 const admin = {
@@ -87,11 +89,17 @@ beforeEach(() => {
   decryptMfaSecretMock.mockClear();
   verifyTotpStepMock.mockReset();
   verifyTotpStepMock.mockReturnValue(12345);
+  sha256Mock.mockImplementation((value: string) => `hash-${value}`);
+  admin.mfa_backup_codes = ["hash-ABCDEF123456"];
   queryMock.mockImplementation(async (sql: string) => {
     if (sql.includes("FROM users") && (sql.includes("WHERE lower(email)") || sql.includes("WHERE id = $1 LIMIT 1"))) {
       return { rows: [admin] };
     }
     if (sql.includes("UPDATE users") && sql.includes("mfa_last_used_step")) {
+      return { rows: [{ id: admin.id }] };
+    }
+    if (sql.includes("UPDATE users") && sql.includes("mfa_backup_codes - $1")) {
+      admin.mfa_backup_codes = (admin.mfa_backup_codes || []).filter((code) => code !== "hash-ABCDEF123456");
       return { rows: [{ id: admin.id }] };
     }
     return { rows: [] };
@@ -125,6 +133,25 @@ describe("admin MFA login enforcement", () => {
     expect(decryptMfaSecretMock).toHaveBeenCalledWith("v1:encrypted");
     expect(queryMock.mock.calls.some(([sql]) => String(sql).includes("mfa_last_used_step"))).toBe(true);
     expect(writeAuditMock).toHaveBeenCalled();
+  });
+
+  it("accepts a hashed backup code and removes it after one use", async () => {
+    const app = await loadApp();
+    await request(app)
+      .post("/api/auth/login")
+      .send({ identifier: "admin@example.com", password: "correct-password" })
+      .expect(200);
+
+    const verified = await request(app)
+      .post("/api/auth/mfa/verify")
+      .set("Cookie", "mfa_challenge=short-lived-challenge")
+      .set("Origin", "http://localhost:8080")
+      .send({ code: "abcdef123456" })
+      .expect(200);
+
+    expect(verified.body.user.id).toBe("admin-1");
+    expect(admin.mfa_backup_codes).toEqual([]);
+    expect(queryMock.mock.calls.some(([sql]) => String(sql).includes("mfa_backup_codes - $1"))).toBe(true);
   });
 
   it("rejects invalid TOTP codes and does not create an authenticated cookie", async () => {
