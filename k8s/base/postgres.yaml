@@ -28,6 +28,7 @@ spec:
         app: playground-postgres
     spec:
       terminationGracePeriodSeconds: 60
+      automountServiceAccountToken: false
       containers:
         - name: postgres
           image: postgres:18-alpine
