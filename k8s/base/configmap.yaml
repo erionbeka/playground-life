@@ -9,7 +9,7 @@ data:
   JWT_EXPIRES_IN: "8h"
   CORS_ORIGIN: "https://playground-life.example.com"
   COOKIE_SECURE: "true"
-  TRUST_PROXY: "1"
+  TRUST_PROXY: "2"
   RESEARCH_EXPORT_ENABLED: "false"
   APP_URL: "https://playground-life.example.com"
   MAIL_TRANSPORT: "smtp"
