@@ -38,7 +38,7 @@ export function csrfOriginGuard(req: Request, res: Response, next: NextFunction)
   const source = req.header("origin") || req.header("referer");
   // Cookie-authenticated writes require origin metadata; explicit Bearer clients remain exempt.
   if (!source) {
-    return typeof req.cookies?.access_token === "string"
+    return typeof req.cookies?.access_token === "string" || typeof req.cookies?.mfa_challenge === "string"
       ? res.status(403).json({ error: "Request origin is required for cookie authentication" })
       : next();
   }
