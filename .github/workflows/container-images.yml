@@ -58,3 +58,43 @@ jobs:
           tags: ghcr.io/${{ github.repository }}-web:${{ github.sha }}
           cache-from: type=gha,scope=playground-web
           cache-to: type=gha,mode=max,scope=playground-web
+
+
+      - name: Docker Compose runtime smoke test
+        run: |
+          set -euo pipefail
+          COMPOSE=(docker compose -f docker-compose.prod.yml)
+          cleanup() {
+            "${COMPOSE[@]}" logs --no-color api web postgres || true
+            "${COMPOSE[@]}" down -v --remove-orphans || true
+          }
+          trap cleanup EXIT
+          "${COMPOSE[@]}" up -d --build
+
+          ready=false
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/health >/dev/null &&
+               curl -fsS http://127.0.0.1:8080/api/health >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$ready" != "true" ]]; then
+            echo "Docker Compose services did not become healthy in 120 seconds." >&2
+            exit 1
+          fi
+
+          curl -fsS http://127.0.0.1:8080/health >/dev/null
+          curl -fsS http://127.0.0.1:8080/api/health >/dev/null
+          metrics_status="$(curl -sS -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/api/metrics)"
+          test "$metrics_status" = "403"
+          curl -fsS -H "x-metrics-token: ci-metrics-token-not-secret" http://127.0.0.1:8080/api/metrics >/dev/null
+          "${COMPOSE[@]}" ps
+        env:
+          POSTGRES_PASSWORD: ci-compose-password-not-for-production
+          JWT_SECRET: ci-compose-jwt-secret-not-for-production-at-least-32
+          MFA_ENCRYPTION_KEY: ci-compose-mfa-key-not-for-production
+          METRICS_TOKEN: ci-metrics-token-not-secret
+          CORS_ORIGIN: https://playground-life.example.com
+          APP_URL: https://playground-life.example.com
