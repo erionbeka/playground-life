@@ -89,7 +89,7 @@ sudo k3s kubectl get storageclass
 sudo k3s kubectl get pods -A
 ```
 
-The installer uses the official K3s installer, enables Kubernetes Secret encryption at rest, and requires outbound internet access. Secure `/etc/rancher/k3s/k3s.yaml`; do not copy it to an untrusted workstation. Install ingress-nginx and Metrics Server using their official installation guides. Configure DNS for the public hostname to point to the ingress endpoint. Do not expose the Kubernetes API server publicly.
+The installer uses the official K3s installer, enables Kubernetes Secret encryption at rest, and requires outbound internet access. Secure `/etc/rancher/k3s/k3s.yaml`; do not copy it to an untrusted workstation. Install ingress-nginx using its official installation guide. K3s normally bundles Metrics Server; verify it with `sudo k3s kubectl get apiservice v1beta1.metrics.k8s.io` and install it separately only if that API is unavailable. Configure DNS for the public hostname to point to the ingress endpoint. Do not expose the Kubernetes API server publicly.
 
 ### Create namespace and secrets
 
