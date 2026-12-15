@@ -72,14 +72,16 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const { lang } = useLanguage();
   const copy = lang === "sq" ? {
-    back: "Mbrapa", signIn: "Hyrja e administratës së klinikës", signInHelp: "Menaxho qasjen në klinikë, regjistrimin e përdoruesve dhe gatishmërinë e platformës.", email: "Email-i i administratorit", password: "Fjalëkalimi", signInButton: "Hyr", signOut: "Dil", platformDirectory: "Lista e përdoruesve të platformës", signedIn: "Hyrë si", accountMetadata: "Të dhënat e llogarive nëpër klinika", clinics: "Klinikat", noClinics: "Nuk u gjet asnjë klinikë.", accounts: "Llogaritë", loading: "Duke ngarkuar llogaritë…", name: "Emri", emailCol: "Email-i", role: "Roli", clinic: "Klinika", accountStatus: "Statusi i llogarisë", lastSignIn: "Hyrja e fundit", never: "Asnjëherë", noAccounts: "Nuk u gjet asnjë llogari.", dashboard: "Paneli i administratës së klinikës", sections: "Seksionet e panelit", overview: "Përmbledhje", staff: "Stafi", families: "Familjet", content: "Përmbajtja", settings: "Cilësimet", activity: "Aktiviteti i terapistëve", staffAccounts: "Llogaritë e stafit të klinikës", familyActivation: "Familje që presin aktivizimin", approvals: "Caktime që presin miratim", goalsAchieved: "Qëllimet e arritura në të gjitha rastet", audit: "Aktiviteti i fundit i auditimit", watchlist: "Lista e çështjeve për përcjellje", allFamiliesActive: "Të gjitha llogaritë e familjeve janë aktive.", noBlockedApprovals: "Nuk ka caktime që presin miratim.", auditLight: "Aktiviteti i auditimit është ende i ulët, gjë që pritet në të dhënat demo.", auditConsistent: "Historiku i auditimit regjistrohet rregullisht për hyrjet dhe ndryshimet në caktime.", addStaff: "Shto llogari të stafit", therapist: "Terapist", admin: "Administrator", fullName: "Emri dhe mbiemri", tempPassword: "Fjalëkalim i përkohshëm", inviteEmail: "Adresa e email-it të terapistit", admins: "Administratorët", therapists: "Terapistët", onboarding: "Regjistrimi i fëmijëve dhe familjeve", childName: "Emri i fëmijës", diagnosis: "Zgjedh diagnozën…", other: "Tjetër", summary: "Përmbledhje", avatar: "Avatari", age: "Mosha", dateOfBirth: "Data e lindjes", dobNeedsConfirmation: "Duhet konfirmuar data e lindjes", signInLabel: "Hyrja", credentials: "Të dhënat e hyrjes", tempPasswordLabel: "Fjalëkalimi i përkohshëm", inviteCode: "Kodi i ftesës", noFamily: "Ende nuk ka anëtarë të familjes.", familyName: "Emri", phone: "Numri i telefonit", minPassword: "Fjalëkalim i përkohshëm (minimumi 12 karaktere)", parent: "Prindi", sibling: "Vëlla ose motër", grandparent: "Gjysh ose gjyshe", auntUncle: "Teze, hallë, dajë ose axhë", createCredentials: "Krijo të dhënat e hyrjes", cancel: "Anulo", noChildren: "Ende nuk ka fëmijë. Shto një fëmijë për të filluar.", archived: "Fëmijët e arkivuar", archivedHelp: "Profilet e arkivuara nuk përfshihen në aktivitetet aktuale të klinikës.", loadingArchived: "Duke ngarkuar profilet e arkivuara…", noArchived: "Nuk u gjetën fëmijë të arkivuar.", therapistActivity: "Aktiviteti i terapistëve", noTherapistActivity: "Ende nuk ka aktivitet të terapistëve.", clinicSettings: "Cilësimet e klinikës", clinicName: "Emri i klinikës"
+    back: "Mbrapa", signIn: "Hyrja e administratës së klinikës", signInHelp: "Menaxho qasjen në klinikë, regjistrimin e përdoruesve dhe gatishmërinë e platformës.", mfaCode: "Kodi i autentifikimit", mfaHelp: "Shkruaj kodin 6-shifror nga aplikacioni i autentifikimit.", mfaInvalid: "Kodi i autentifikimit nuk është i saktë. Provo përsëri.", verifyMfa: "Verifiko kodin", useAnotherAccount: "Përdor llogari tjetër", email: "Email-i i administratorit", password: "Fjalëkalimi", signInButton: "Hyr", signOut: "Dil", platformDirectory: "Lista e përdoruesve të platformës", signedIn: "Hyrë si", accountMetadata: "Të dhënat e llogarive nëpër klinika", clinics: "Klinikat", noClinics: "Nuk u gjet asnjë klinikë.", accounts: "Llogaritë", loading: "Duke ngarkuar llogaritë…", name: "Emri", emailCol: "Email-i", role: "Roli", clinic: "Klinika", accountStatus: "Statusi i llogarisë", lastSignIn: "Hyrja e fundit", never: "Asnjëherë", noAccounts: "Nuk u gjet asnjë llogari.", dashboard: "Paneli i administratës së klinikës", sections: "Seksionet e panelit", overview: "Përmbledhje", staff: "Stafi", families: "Familjet", content: "Përmbajtja", settings: "Cilësimet", activity: "Aktiviteti i terapistëve", staffAccounts: "Llogaritë e stafit të klinikës", familyActivation: "Familje që presin aktivizimin", approvals: "Caktime që presin miratim", goalsAchieved: "Qëllimet e arritura në të gjitha rastet", audit: "Aktiviteti i fundit i auditimit", watchlist: "Lista e çështjeve për përcjellje", allFamiliesActive: "Të gjitha llogaritë e familjeve janë aktive.", noBlockedApprovals: "Nuk ka caktime që presin miratim.", auditLight: "Aktiviteti i auditimit është ende i ulët, gjë që pritet në të dhënat demo.", auditConsistent: "Historiku i auditimit regjistrohet rregullisht për hyrjet dhe ndryshimet në caktime.", addStaff: "Shto llogari të stafit", therapist: "Terapist", admin: "Administrator", fullName: "Emri dhe mbiemri", tempPassword: "Fjalëkalim i përkohshëm", inviteEmail: "Adresa e email-it të terapistit", admins: "Administratorët", therapists: "Terapistët", onboarding: "Regjistrimi i fëmijëve dhe familjeve", childName: "Emri i fëmijës", diagnosis: "Zgjedh diagnozën…", other: "Tjetër", summary: "Përmbledhje", avatar: "Avatari", age: "Mosha", dateOfBirth: "Data e lindjes", dobNeedsConfirmation: "Duhet konfirmuar data e lindjes", signInLabel: "Hyrja", credentials: "Të dhënat e hyrjes", tempPasswordLabel: "Fjalëkalimi i përkohshëm", inviteCode: "Kodi i ftesës", noFamily: "Ende nuk ka anëtarë të familjes.", familyName: "Emri", phone: "Numri i telefonit", minPassword: "Fjalëkalim i përkohshëm (minimumi 12 karaktere)", parent: "Prindi", sibling: "Vëlla ose motër", grandparent: "Gjysh ose gjyshe", auntUncle: "Teze, hallë, dajë ose axhë", createCredentials: "Krijo të dhënat e hyrjes", cancel: "Anulo", noChildren: "Ende nuk ka fëmijë. Shto një fëmijë për të filluar.", archived: "Fëmijët e arkivuar", archivedHelp: "Profilet e arkivuara nuk përfshihen në aktivitetet aktuale të klinikës.", loadingArchived: "Duke ngarkuar profilet e arkivuara…", noArchived: "Nuk u gjetën fëmijë të arkivuar.", therapistActivity: "Aktiviteti i terapistëve", noTherapistActivity: "Ende nuk ka aktivitet të terapistëve.", clinicSettings: "Cilësimet e klinikës", clinicName: "Emri i klinikës"
   } : {
-    back: "Back", signIn: "Clinic Admin Sign In", signInHelp: "Manage clinic access, user onboarding, and platform settings.", email: "Admin email", password: "Password", signInButton: "Sign In", signOut: "Sign Out", platformDirectory: "Platform User Directory", signedIn: "Signed in as", accountMetadata: "account metadata across clinics", clinics: "Clinics", noClinics: "No clinics found.", accounts: "Accounts", loading: "Loading accounts…", name: "Name", emailCol: "Email", role: "Role", clinic: "Clinic", accountStatus: "Account status", lastSignIn: "Last sign-in", never: "Never", noAccounts: "No accounts found.", dashboard: "Clinic Admin Dashboard", sections: "Admin dashboard sections", overview: "Overview", staff: "Staff", families: "Families", content: "Content", settings: "Settings", activity: "Therapist activity", staffAccounts: "Clinic staff accounts", familyActivation: "Families awaiting activation", approvals: "Assignments awaiting approval", goalsAchieved: "Goals achieved across caseload", audit: "Recent Audit Activity", watchlist: "Operational Watchlist", allFamiliesActive: "All current family accounts are active.", noBlockedApprovals: "No assignments are blocked on approval.", auditLight: "Audit activity is still light, which is expected in demo data.", auditConsistent: "Audit history is being captured consistently for sign-ins and assignment changes.", addStaff: "Add Staff Account", therapist: "Therapist", admin: "Admin", fullName: "Full name", tempPassword: "Temporary password", inviteEmail: "Therapist email address", admins: "Admins", therapists: "Therapists", onboarding: "Children & Family Onboarding", childName: "Child's name", diagnosis: "Select diagnosis...", other: "Other", summary: "Summary", avatar: "Avatar", age: "Age", dateOfBirth: "Date of birth", dobNeedsConfirmation: "Date of birth needs confirmation", signInLabel: "Sign in", credentials: "Credentials", tempPasswordLabel: "Temporary password", inviteCode: "Invite code", noFamily: "No family members yet.", familyName: "Name", phone: "Phone number", minPassword: "Temporary password (min 12 characters)", parent: "Parent", sibling: "Sibling", grandparent: "Grandparent", auntUncle: "Aunt/Uncle", createCredentials: "Create Credentials", cancel: "Cancel", noChildren: "No children yet. Add a child to get started.", archived: "Archived children", archivedHelp: "Archived profiles are excluded from active clinic workflows.", loadingArchived: "Loading archived profiles...", noArchived: "No archived children found.", therapistActivity: "Therapist activity", noTherapistActivity: "No therapist activity yet.", clinicSettings: "Clinic settings", clinicName: "Clinic name"
+    back: "Back", signIn: "Clinic Admin Sign In", signInHelp: "Manage clinic access, user onboarding, and platform settings.", mfaCode: "Authenticator code", mfaHelp: "Enter the six-digit code from your authenticator app.", mfaInvalid: "That authenticator code is invalid. Try again.", verifyMfa: "Verify code", useAnotherAccount: "Use another account", email: "Admin email", password: "Password", signInButton: "Sign In", signOut: "Sign Out", platformDirectory: "Platform User Directory", signedIn: "Signed in as", accountMetadata: "account metadata across clinics", clinics: "Clinics", noClinics: "No clinics found.", accounts: "Accounts", loading: "Loading accounts…", name: "Name", emailCol: "Email", role: "Role", clinic: "Clinic", accountStatus: "Account status", lastSignIn: "Last sign-in", never: "Never", noAccounts: "No accounts found.", dashboard: "Clinic Admin Dashboard", sections: "Admin dashboard sections", overview: "Overview", staff: "Staff", families: "Families", content: "Content", settings: "Settings", activity: "Therapist activity", staffAccounts: "Clinic staff accounts", familyActivation: "Families awaiting activation", approvals: "Assignments awaiting approval", goalsAchieved: "Goals achieved across caseload", audit: "Recent Audit Activity", watchlist: "Operational Watchlist", allFamiliesActive: "All current family accounts are active.", noBlockedApprovals: "No assignments are blocked on approval.", auditLight: "Audit activity is still light, which is expected in demo data.", auditConsistent: "Audit history is being captured consistently for sign-ins and assignment changes.", addStaff: "Add Staff Account", therapist: "Therapist", admin: "Admin", fullName: "Full name", tempPassword: "Temporary password", inviteEmail: "Therapist email address", admins: "Admins", therapists: "Therapists", onboarding: "Children & Family Onboarding", childName: "Child's name", diagnosis: "Select diagnosis...", other: "Other", summary: "Summary", avatar: "Avatar", age: "Age", dateOfBirth: "Date of birth", dobNeedsConfirmation: "Date of birth needs confirmation", signInLabel: "Sign in", credentials: "Credentials", tempPasswordLabel: "Temporary password", inviteCode: "Invite code", noFamily: "No family members yet.", familyName: "Name", phone: "Phone number", minPassword: "Temporary password (min 12 characters)", parent: "Parent", sibling: "Sibling", grandparent: "Grandparent", auntUncle: "Aunt/Uncle", createCredentials: "Create Credentials", cancel: "Cancel", noChildren: "No children yet. Add a child to get started.", archived: "Archived children", archivedHelp: "Archived profiles are excluded from active clinic workflows.", loadingArchived: "Loading archived profiles...", noArchived: "No archived children found.", therapistActivity: "Therapist activity", noTherapistActivity: "No therapist activity yet.", clinicSettings: "Clinic settings", clinicName: "Clinic name"
   };
   const tabLabel = (key: Tab) => ({ overview: copy.overview, staff: copy.staff, families: copy.families, content: copy.content, settings: copy.settings, activity: copy.activity })[key];
   const [tab, setTab] = useState<Tab>("overview");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [mfaCode, setMfaCode] = useState("");
   const [error, setError] = useState("");
   const [clinicName, setClinicName] = useState("");
   const [clinicMsg, setClinicMsg] = useState("");
@@ -387,11 +389,18 @@ export default function AdminDashboard() {
               onSubmit={async (event) => {
                 event.preventDefault();
                 try {
-                  const authenticated = await signInAdmin(email, password);
-                  if (!authenticated) {
-                    setError("We couldn't sign you in. Check the admin email and password.");
+                  const authenticated = await signInAdmin(email, password, mfaRequired ? mfaCode : undefined);
+                  if (authenticated === "mfa-required") {
+                    setMfaRequired(true);
+                    setError("");
                     return;
                   }
+                  if (!authenticated) {
+                    setError(mfaRequired ? copy.mfaInvalid : "We couldn't sign you in. Check the admin email and password.");
+                    return;
+                  }
+                  setMfaRequired(false);
+                  setMfaCode("");
                   setError("");
                 } catch (err) {
                   setError(
@@ -415,7 +424,27 @@ export default function AdminDashboard() {
                 />
               </div>
 
-              <div className="space-y-2">
+              {mfaRequired ? (
+                <div className="space-y-2">
+                  <label htmlFor="admin-mfa-code" className="block text-sm font-semibold text-foreground">{copy.mfaCode}</label>
+                  <p className="text-xs text-muted-foreground">{copy.mfaHelp}</p>
+                  <input
+                    id="admin-mfa-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    value={mfaCode}
+                    onChange={(event) => {
+                      setMfaCode(event.target.value.replace(/\D/g, "").slice(0, 6));
+                      if (error) setError("");
+                    }}
+                    required
+                    className="h-12 w-full rounded-xl border border-border bg-background/85 px-4 text-center font-mono text-xl tracking-[0.35em] text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  />
+                </div>
+              ) :               <div className="space-y-2">
                 <label htmlFor="admin-password" className="block text-sm font-semibold text-foreground">{copy.password}</label>
                 <PasswordInput
                   id="admin-password"
@@ -430,8 +459,13 @@ export default function AdminDashboard() {
 
                {error ? <p className="text-sm text-destructive">{error}</p> : null}
                <button type="submit" className="touch-target w-full rounded-xl bg-amber-500 px-4 py-3 font-semibold text-white shadow-[0_16px_40px_rgba(194,120,27,0.28)] transition hover:brightness-105">
-                 Sign In
+                 {mfaRequired ? copy.verifyMfa : copy.signInButton}
                </button>
+               {mfaRequired ? (
+                 <button type="button" onClick={() => { setMfaRequired(false); setMfaCode(""); setPassword(""); setError(""); }} className="w-full rounded-xl px-4 py-2 text-sm font-semibold text-muted-foreground hover:bg-accent/15">
+                   {copy.useAnotherAccount}
+                 </button>
+               ) : null}
              </form>
           </motion.div>
         </div>
