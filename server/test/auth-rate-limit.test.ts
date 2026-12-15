@@ -76,7 +76,7 @@ describe("sign-in throttling", () => {
       failed.push(response.status);
     }
 
-    expect(failed.slice(0, 20).every((status) => status === 401)).toBe(true);
-    expect(failed.slice(20).every((status) => status === 429)).toBe(true);
+    expect(failed.slice(0, 8).every((status) => status === 401)).toBe(true);
+    expect(failed.slice(8).every((status) => status === 429)).toBe(true);
   });
 });
