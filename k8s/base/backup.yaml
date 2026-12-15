@@ -33,7 +33,7 @@ spec:
             seccompProfile:
               type: RuntimeDefault
           automountServiceAccountToken: false
-      restartPolicy: OnFailure
+          restartPolicy: OnFailure
           containers:
             - name: backup
               image: postgres:18-alpine
