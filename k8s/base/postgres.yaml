@@ -47,7 +47,7 @@ spec:
                   key: POSTGRES_PASSWORD
           volumeMounts:
             - name: data
-              mountPath: /var/lib/postgresql/data
+              mountPath: /var/lib/postgresql
           startupProbe:
             exec:
               command: ["sh", "-c", "pg_isready -U playground -d playground_life"]
