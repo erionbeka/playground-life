@@ -415,6 +415,7 @@ export default function AdminDashboard() {
                 <label htmlFor="admin-email" className="block text-sm font-semibold text-foreground">{copy.email}</label>
                 <input
                   id="admin-email"
+                  disabled={mfaRequired}
                   value={email}
                   onChange={(event) => {
                     setEmail(event.target.value);
@@ -444,7 +445,8 @@ export default function AdminDashboard() {
                     className="h-12 w-full rounded-xl border border-border bg-background/85 px-4 text-center font-mono text-xl tracking-[0.35em] text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
-              ) :               <div className="space-y-2">
+              ) : (
+                <div className="space-y-2">
                 <label htmlFor="admin-password" className="block text-sm font-semibold text-foreground">{copy.password}</label>
                 <PasswordInput
                   id="admin-password"
@@ -455,7 +457,8 @@ export default function AdminDashboard() {
                   }}
                   className="h-12 w-full rounded-xl border border-border bg-background/85 px-4 text-base text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
-              </div>
+                </div>
+              )}
 
                {error ? <p className="text-sm text-destructive">{error}</p> : null}
                <button type="submit" className="touch-target w-full rounded-xl bg-amber-500 px-4 py-3 font-semibold text-white shadow-[0_16px_40px_rgba(194,120,27,0.28)] transition hover:brightness-105">
