@@ -62,6 +62,33 @@ describe("persistent account lockout", () => {
     expect(verifyPasswordMock).not.toHaveBeenCalled();
   });
 
+  it("locks the account on the fifth bad password", async () => {
+    let failures = 0;
+    let lockedUntil: Date | null = null;
+    queryMock.mockImplementation(async (sql: string) => {
+      if (sql.includes("SELECT id, clinic_id")) {
+        return { rows: [{ ...account, failed_login_attempts: failures, locked_until: lockedUntil }] };
+      }
+      if (sql.includes("failed_login_attempts = failed_login_attempts + 1")) {
+        failures += 1;
+        if (failures >= 5) lockedUntil = new Date(Date.now() + 15 * 60 * 1000);
+        return { rows: [] };
+      }
+      return { rows: [] };
+    });
+    verifyPasswordMock.mockResolvedValue(false);
+    const app = await loadApp();
+
+    for (let attempt = 1; attempt <= 5; attempt += 1) {
+      await request(app)
+        .post("/api/auth/login")
+        .send({ identifier: "therapist@example.com", password: "wrong-password" })
+        .expect(attempt === 5 ? 429 : 401);
+    }
+
+    expect(failures).toBe(5);
+  });
+
   it("increments the persistent failure counter after an invalid password", async () => {
     queryMock.mockResolvedValue({ rows: [account] });
     verifyPasswordMock.mockResolvedValue(false);
