@@ -3,7 +3,7 @@ import { z } from "zod";
 import { pool, query, withTransaction } from "../db.ts";
 import { hashPassword } from "../auth.ts";
 import { requireAuth, requireRole } from "../middleware.ts";
-import { invitationAcceptLimiter, resetConfirmLimiter, resetRequestLimiter } from "../rateLimit.ts";
+import { invitationAcceptLimiter, mfaLimiter, resetConfirmLimiter, resetRequestLimiter } from "../rateLimit.ts";
 import {
   decryptMfaSecret,
   encryptMfaSecret,
@@ -203,7 +203,7 @@ securityRoutes.post("/mfa/setup", requireAuth, async (req: Request, res: Respons
   return res.json({ secret, uri: otpauthUri(secret, row.email) });
 });
 
-securityRoutes.post("/mfa/enable", requireAuth, async (req: Request, res: Response) => {
+securityRoutes.post("/mfa/enable", mfaLimiter, requireAuth, async (req: Request, res: Response) => {
   const user = req.user;
   const parsed = mfaTokenSchema.safeParse(req.body);
   if (!user || !parsed.success) return res.status(400).json({ error: "Token required" });
@@ -237,7 +237,7 @@ securityRoutes.post("/mfa/enable", requireAuth, async (req: Request, res: Respon
   return res.json({ ok: true });
 });
 
-securityRoutes.post("/mfa/disable", requireAuth, async (req: Request, res: Response) => {
+securityRoutes.post("/mfa/disable", mfaLimiter, requireAuth, async (req: Request, res: Response) => {
   const user = req.user;
   const parsed = mfaTokenSchema.safeParse(req.body);
   if (!user || !parsed.success) return res.status(400).json({ error: "Token required" });
