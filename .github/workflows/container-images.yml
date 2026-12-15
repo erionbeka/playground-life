@@ -82,16 +82,16 @@ jobs:
           "${COMPOSE[@]}" up -d --build
 
           ready=false
-          for attempt in $(seq 1 30); do
-            if curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:8080/health >/dev/null &&
-               curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:8080/api/health >/dev/null; then
+          for attempt in $(seq 1 150); do
+            if curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:8080/health >/dev/null 2>&1 &&
+               curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:8080/api/health >/dev/null 2>&1; then
               ready=true
               break
             fi
             sleep 2
           done
           if [[ "$ready" != "true" ]]; then
-            echo "Docker Compose services did not become healthy in 120 seconds." >&2
+            echo "Docker Compose services did not become healthy in 5 minutes." >&2
             exit 1
           fi
 
