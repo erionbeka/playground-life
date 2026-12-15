@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { hashPassword, signAccessToken, signMfaChallenge, verifyAccessToken, verifyMfaChallenge, verifyPassword } from "../auth.ts";
+import { hashPassword, signAccessToken, signMfaChallenge, verifyMfaChallenge, verifyPassword } from "../auth.ts";
 import { config, isProduction } from "../config.ts";
 import { pool, query, withTransaction } from "../db.ts";
 import { requireAuth, requireRole } from "../middleware.ts";
