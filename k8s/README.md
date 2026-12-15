@@ -75,22 +75,14 @@ sudo k3s kubectl get storageclass
 sudo k3s kubectl get pods -A
 ```
 
-The installer uses the official K3s installer and requires outbound internet access. Secure `/etc/rancher/k3s/k3s.yaml`; do not copy it to an untrusted workstation. Then install ingress-nginx and Metrics Server using their official installation guides, and verify:
-
-```sh
-sudo k3s kubectl get nodes -o wide
-sudo k3s kubectl get storageclass
-sudo k3s kubectl get pods -A
-```
-
-Install ingress-nginx and Metrics Server using their official installation guides. Configure DNS for the public hostname to point to the ingress endpoint. Do not expose the Kubernetes API server publicly.
+The installer uses the official K3s installer and requires outbound internet access. Secure `/etc/rancher/k3s/k3s.yaml`; do not copy it to an untrusted workstation. Install ingress-nginx and Metrics Server using their official installation guides. Configure DNS for the public hostname to point to the ingress endpoint. Do not expose the Kubernetes API server publicly.
 
 ### Create namespace and secrets
 
 First create the namespace:
 
 ```sh
-kubectl apply -f k8s/base/namespace.yaml
+sudo k3s kubectl apply -f k8s/base/namespace.yaml
 ```
 
 Generate secrets locally; do not commit the resulting values or a populated Secret manifest:
@@ -100,7 +92,7 @@ DB_PASSWORD="$(openssl rand -hex 32)"
 JWT_SECRET="$(openssl rand -hex 32)"
 MFA_KEY="$(openssl rand -hex 32)"
 METRICS_TOKEN="$(openssl rand -hex 32)"
-kubectl -n playground-life create secret generic playground-runtime \
+sudo k3s kubectl -n playground-life create secret generic playground-runtime \
   --from-literal=POSTGRES_PASSWORD="$DB_PASSWORD" \
   --from-literal=DATABASE_URL="postgres://playground:$DB_PASSWORD@postgres:5432/playground_life" \
   --from-literal=JWT_SECRET="$JWT_SECRET" \
@@ -114,7 +106,7 @@ Add SMTP_USER and SMTP_PASS to this Secret if email delivery is enabled. The Kub
 Create the TLS secret after obtaining a certificate:
 
 ```sh
-kubectl -n playground-life create secret tls playground-life-tls \
+sudo k3s kubectl -n playground-life create secret tls playground-life-tls \
   --cert=fullchain.pem --key=privkey.pem
 ```
 
