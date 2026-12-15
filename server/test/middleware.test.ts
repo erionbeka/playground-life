@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import express from "express";
+import cookieParser from "cookie-parser";
 import request from "supertest";
 
 const { queryMock, verifyAccessTokenMock } = vi.hoisted(() => ({
@@ -146,6 +147,7 @@ describe("requireAuth session validation", () => {
 
 function buildCsrfApp() {
   const app = express();
+  app.use(cookieParser());
   app.use(csrfOriginGuard);
   app.post("/change", (_req, res) => res.json({ ok: true }));
   app.get("/read", (_req, res) => res.json({ ok: true }));
@@ -182,8 +184,15 @@ describe("csrfOriginGuard", () => {
       .expect(403);
   });
 
-  it("allows requests with no origin or referer", async () => {
+  it("allows non-cookie requests with no origin or referer", async () => {
     await request(buildCsrfApp()).post("/change").expect(200);
+  });
+
+  it("rejects cookie-authenticated mutations with no origin or referer", async () => {
+    await request(buildCsrfApp())
+      .post("/change")
+      .set("Cookie", "access_token=opaque-session")
+      .expect(403);
   });
 
   it("exempts bearer-token clients", async () => {
