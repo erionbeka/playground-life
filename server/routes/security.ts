@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { pool, query, withTransaction } from "../db.ts";
 import { hashPassword, verifyPassword } from "../auth.ts";
+import { writeAudit } from "../audit.ts";
 import { requireAuth, requireRole } from "../middleware.ts";
 import { invitationAcceptLimiter, mfaLimiter, resetConfirmLimiter, resetRequestLimiter } from "../rateLimit.ts";
 import {
@@ -224,6 +225,7 @@ securityRoutes.post("/mfa/backup-codes", mfaLimiter, requireAuth, requireRole("a
     "UPDATE users SET mfa_backup_codes = $1::jsonb WHERE id = $2 AND mfa_enabled = true",
     [JSON.stringify(backupCodes.map(sha256)), user.id]
   );
+  try { await writeAudit(req, "admin_mfa_backup_codes_regenerated", "auth", user.id); } catch { /* non-fatal */ }
   return res.json({ backupCodes });
 });
 
@@ -288,6 +290,7 @@ securityRoutes.post("/mfa/enable", mfaLimiter, requireAuth, requireRole("admin",
      WHERE id = $1 AND mfa_enabled = false`,
     [user.id, step]
   );
+  try { await writeAudit(req, "admin_mfa_enabled", "auth", user.id); } catch { /* non-fatal */ }
   return res.json({ ok: true });
 });
 
@@ -321,6 +324,7 @@ securityRoutes.post("/mfa/disable", mfaLimiter, requireAuth, requireRole("admin"
      WHERE id = $1 AND mfa_enabled = true`,
     [user.id]
   );
+  try { await writeAudit(req, "admin_mfa_disabled", "auth", user.id); } catch { /* non-fatal */ }
   return res.json({ ok: true });
 });
 
