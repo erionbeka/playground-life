@@ -120,7 +120,7 @@ After the API and PostgreSQL are healthy, create the one-time bootstrap Secret a
 ```sh
 read -r -p "Initial admin email: " SEED_ADMIN_EMAIL
 read -r -s -p "Initial admin password (12+ characters): " SEED_ADMIN_PASSWORD
-printf '\\n'
+printf '\n'
 sudo k3s kubectl -n playground-life create secret generic playground-bootstrap \
   --from-literal=SEED_ADMIN_EMAIL="$SEED_ADMIN_EMAIL" \
   --from-literal=SEED_ADMIN_PASSWORD="$SEED_ADMIN_PASSWORD"
