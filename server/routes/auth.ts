@@ -19,6 +19,8 @@ interface UserRow {
   credential_status: string;
   can_manage_admins: boolean;
   session_version: number;
+  failed_login_attempts: number;
+  locked_until: Date | string | null;
 }
 
 const router = Router();
@@ -60,7 +62,8 @@ router.post("/login", signInLimiter, async (req, res) => {
   const identifier = parsed.data.identifier.trim();
   const normalizedPhone = identifier.replace(/\D/g, "");
   const result = await query<UserRow>(
-    `SELECT id, clinic_id, role, name, password_hash, credential_status, can_manage_admins, session_version
+    `SELECT id, clinic_id, role, name, password_hash, credential_status, can_manage_admins, session_version,
+            failed_login_attempts, locked_until
      FROM users
      WHERE lower(email) = lower($1)
         OR ($2 <> '' AND regexp_replace(coalesce(phone_number, ''), '\\D', '', 'g') = $2)
@@ -69,11 +72,39 @@ router.post("/login", signInLimiter, async (req, res) => {
   );
 
   const user = result.rows[0];
-  if (!user || user.credential_status !== "active" || !(await verifyPassword(user.password_hash, parsed.data.password))) {
+  if (user?.locked_until && new Date(user.locked_until).getTime() > Date.now()) {
+    return res.status(429).json({ error: "Too many failed sign-in attempts. Try again in 15 minutes." });
+  }
+
+  const passwordValid = Boolean(
+    user &&
+    user.credential_status === "active" &&
+    (await verifyPassword(user.password_hash, parsed.data.password))
+  );
+  if (!passwordValid) {
+    if (user) {
+      await query(
+        `UPDATE users
+         SET failed_login_attempts = failed_login_attempts + 1,
+             locked_until = CASE
+               WHEN failed_login_attempts + 1 >= 5 THEN now() + interval '15 minutes'
+               ELSE locked_until
+             END,
+             updated_at = now()
+         WHERE id = $1`,
+        [user.id]
+      );
+    }
     return res.status(401).json({ error: "Invalid credentials" });
   }
 
-  try { await query("UPDATE users SET last_signed_in_at = now(), updated_at = now() WHERE id = $1", [user.id]); } catch { /* non-fatal */ }
+  await query(
+    `UPDATE users
+     SET failed_login_attempts = 0, locked_until = NULL,
+         last_signed_in_at = now(), updated_at = now()
+     WHERE id = $1`,
+    [user.id]
+  );
 
   const sessionUser = { id: user.id, clinicId: user.clinic_id, role: user.role, name: user.name, sessionVersion: user.session_version, canManageAdmins: user.role === "admin" && user.can_manage_admins === true };
   req.user = sessionUser;
