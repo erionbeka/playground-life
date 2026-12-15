@@ -70,7 +70,7 @@ describe("persistent account lockout", () => {
     await request(app)
       .post("/api/auth/login")
       .send({ identifier: "therapist@example.com", password: "wrong-password" })
-      .expect(401);
+      .expect(429);
 
     const failureUpdate = queryMock.mock.calls.find(([sql]) =>
       String(sql).includes("failed_login_attempts = failed_login_attempts + 1")
