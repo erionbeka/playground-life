@@ -187,7 +187,7 @@ router.post("/mfa/verify", mfaLoginLimiter, async (req, res) => {
 
   const result = await query<UserRow>(
     `SELECT id, clinic_id, role, name, password_hash, credential_status, can_manage_admins, session_version,
-            failed_login_attempts, locked_until, mfa_enabled, mfa_secret, mfa_last_used_step
+            failed_login_attempts, locked_until, mfa_enabled, mfa_secret, mfa_last_used_step, mfa_backup_codes
      FROM users WHERE id = $1 LIMIT 1`,
     [challenge.userId]
   );
