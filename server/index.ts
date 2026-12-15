@@ -53,7 +53,15 @@ export function createApp() {
   app.use(cors({ origin: config.CORS_ORIGINS, credentials: true }));
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
-  app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }));
+  // Protect every mutating API route before any router can handle it.
+  app.use(csrfOriginGuard);
+  app.use("/api", rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 300,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    skip: (req) => req.path === "/health",
+  }));
 
   app.get("/health", (_req, res) => res.json({ ok: true }));
   app.use("/api", healthRoutes);
