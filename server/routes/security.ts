@@ -178,7 +178,7 @@ securityRoutes.post("/reset-confirm", resetConfirmLimiter, async (req: Request, 
   return res.json({ ok: true });
 });
 
-securityRoutes.post("/mfa/setup", requireAuth, async (req: Request, res: Response) => {
+securityRoutes.post("/mfa/setup", requireAuth, requireRole("admin", "superadmin"), async (req: Request, res: Response) => {
   const user = req.user;
   if (!user) return res.status(401).json({ error: "Authentication required" });
 
@@ -203,7 +203,7 @@ securityRoutes.post("/mfa/setup", requireAuth, async (req: Request, res: Respons
   return res.json({ secret, uri: otpauthUri(secret, row.email) });
 });
 
-securityRoutes.post("/mfa/enable", mfaLimiter, requireAuth, async (req: Request, res: Response) => {
+securityRoutes.post("/mfa/enable", mfaLimiter, requireAuth, requireRole("admin", "superadmin"), async (req: Request, res: Response) => {
   const user = req.user;
   const parsed = mfaTokenSchema.safeParse(req.body);
   if (!user || !parsed.success) return res.status(400).json({ error: "Token required" });
@@ -237,7 +237,7 @@ securityRoutes.post("/mfa/enable", mfaLimiter, requireAuth, async (req: Request,
   return res.json({ ok: true });
 });
 
-securityRoutes.post("/mfa/disable", mfaLimiter, requireAuth, async (req: Request, res: Response) => {
+securityRoutes.post("/mfa/disable", mfaLimiter, requireAuth, requireRole("admin", "superadmin"), async (req: Request, res: Response) => {
   const user = req.user;
   const parsed = mfaTokenSchema.safeParse(req.body);
   if (!user || !parsed.success) return res.status(400).json({ error: "Token required" });
