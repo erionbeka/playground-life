@@ -49,3 +49,12 @@ export const invitationAcceptLimiter: RateLimitRequestHandler = rateLimit({
   legacyHeaders: false,
   message: message("Too many attempts. Wait a few minutes and try again."),
 });
+
+/** MFA enrollment and disable require short numeric TOTP codes. */
+export const mfaLimiter: RateLimitRequestHandler = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 8,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: message("Too many MFA verification attempts. Wait before trying again."),
+});
