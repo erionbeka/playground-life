@@ -132,7 +132,7 @@ kubectl -n playground-life get cronjob,jobs
 
 ### Restore drill
 
-A successful dump is not proof of recoverability. Restore a recent `.dump` into an isolated PostgreSQL database with `pg_restore --clean --if-exists --no-owner`, verify migrations and representative records, then run application health and smoke tests. Never restore over the live database as a test.
+A successful dump is not proof of recoverability. Restore a recent `.dump` into an isolated PostgreSQL database with `pg_restore --clean --if-exists --no-owner`, verify migrations and representative records, then run application health and smoke tests. Run this drill at least monthly and after major schema changes. Set operational recovery objectives of RPO under 24 hours and RTO under one hour, then validate those targets with timed restore exercises. Keep a separate encrypted off-host copy; the local 30-day volume alone is not disaster recovery. Never restore over the live database as a test.
 
 ## Operational guardrails
 
