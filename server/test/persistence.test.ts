@@ -60,6 +60,7 @@ describe("clinic records persist to the database", () => {
     const response = await request(app)
       .post("/api/auth/staff")
       .set("Cookie", "access_token=admin-token")
+      .set("Origin", "http://localhost:8080")
       .send({ role: "therapist", name: "New Therapist", email: "n@example.com", password: "CorrectHorseBatteryStaple1" })
       .expect(201);
 
@@ -76,6 +77,7 @@ describe("clinic records persist to the database", () => {
     const response = await request(app)
       .post("/api/children")
       .set("Cookie", "access_token=admin-token")
+      .set("Origin", "http://localhost:8080")
       .send({
         firstName: "Robin",
         displayName: "Robin",
@@ -98,6 +100,7 @@ describe("clinic records persist to the database", () => {
     await request(app)
       .post("/api/children")
       .set("Cookie", "access_token=admin-token")
+      .set("Origin", "http://localhost:8080")
       .send({
         firstName: "Robin",
         displayName: "Robin",
