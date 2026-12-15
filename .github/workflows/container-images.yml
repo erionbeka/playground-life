@@ -82,9 +82,9 @@ jobs:
           "${COMPOSE[@]}" up -d --build
 
           ready=false
-          for attempt in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8080/health >/dev/null &&
-               curl -fsS http://127.0.0.1:8080/api/health >/dev/null; then
+          for attempt in $(seq 1 30); do
+            if curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:8080/health >/dev/null &&
+               curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:8080/api/health >/dev/null; then
               ready=true
               break
             fi
@@ -95,11 +95,11 @@ jobs:
             exit 1
           fi
 
-          curl -fsS http://127.0.0.1:8080/health >/dev/null
-          curl -fsS http://127.0.0.1:8080/api/health >/dev/null
-          metrics_status="$(curl -sS -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/api/metrics)"
+          curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:8080/health >/dev/null
+          curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:8080/api/health >/dev/null
+          metrics_status="$(curl --connect-timeout 2 --max-time 10 -sS -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/api/metrics)"
           test "$metrics_status" = "403"
-          curl -fsS -H "x-metrics-token: ci-metrics-token-not-secret" http://127.0.0.1:8080/api/metrics >/dev/null
+          curl --connect-timeout 2 --max-time 10 -fsS -H "x-metrics-token: ci-metrics-token-not-secret" http://127.0.0.1:8080/api/metrics >/dev/null
           "${COMPOSE[@]}" ps
         env:
           POSTGRES_PASSWORD: ci-compose-password-not-for-production
