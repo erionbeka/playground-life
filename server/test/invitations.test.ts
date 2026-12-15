@@ -63,6 +63,7 @@ describe("staff invitations", () => {
     const response = await request(app)
       .post("/api/security/invitations")
       .set("Cookie", "access_token=admin-token")
+      .set("Origin", "http://localhost:8080")
       .send({ email: "new.therapist@example.com", role: "therapist" })
       .expect(201);
 
@@ -78,6 +79,7 @@ describe("staff invitations", () => {
     await request(app)
       .post("/api/security/invitations")
       .set("Cookie", "access_token=therapist-token")
+      .set("Origin", "http://localhost:8080")
       .send({ email: "x@example.com", role: "therapist" })
       .expect(403);
   });
