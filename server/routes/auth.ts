@@ -24,6 +24,7 @@ interface UserRow {
   mfa_enabled: boolean;
   mfa_secret: string | null;
   mfa_last_used_step: number | string | null;
+  mfa_backup_codes: string[] | null;
 }
 
 const router = Router();
@@ -88,7 +89,7 @@ router.post("/login", signInLimiter, async (req, res) => {
   const normalizedPhone = identifier.replace(/\D/g, "");
   const result = await query<UserRow>(
     `SELECT id, clinic_id, role, name, password_hash, credential_status, can_manage_admins, session_version,
-            failed_login_attempts, locked_until, mfa_enabled, mfa_secret, mfa_last_used_step
+            failed_login_attempts, locked_until, mfa_enabled, mfa_secret, mfa_last_used_step, mfa_backup_codes
      FROM users
      WHERE lower(email) = lower($1)
         OR ($2 <> '' AND regexp_replace(coalesce(phone_number, ''), '\\D', '', 'g') = $2)
@@ -167,7 +168,7 @@ router.post("/login", signInLimiter, async (req, res) => {
 });
 
 
-const mfaLoginSchema = z.object({ code: z.string().regex(/^\d{6}$/) });
+const mfaLoginSchema = z.object({ code: z.string().trim().min(6).max(32) });
 
 router.post("/mfa/verify", mfaLoginLimiter, async (req, res) => {
   const parsed = mfaLoginSchema.safeParse(req.body);
@@ -216,8 +217,16 @@ router.post("/mfa/verify", mfaLoginLimiter, async (req, res) => {
   } catch {
     return res.status(503).json({ error: "MFA verification is temporarily unavailable" });
   }
-  const matchedStep = verifyTotpStep(secret, parsed.data.code);
-  if (matchedStep === null) {
+  const normalizedCode = parsed.data.code.trim().toUpperCase();
+  const matchedStep = /^\d{6}$/.test(normalizedCode)
+    ? verifyTotpStep(secret, normalizedCode)
+    : null;
+  const backupCodeHash = matchedStep === null ? sha256(normalizedCode) : null;
+  const backupCodeValid = backupCodeHash !== null &&
+    Array.isArray(user.mfa_backup_codes) &&
+    user.mfa_backup_codes.includes(backupCodeHash);
+
+  if (matchedStep === null && !backupCodeValid) {
     const failedAttempts = Number(user.failed_login_attempts ?? 0) + 1;
     await query(
       `UPDATE users
@@ -235,17 +244,28 @@ router.post("/mfa/verify", mfaLoginLimiter, async (req, res) => {
       : res.status(401).json({ error: "Invalid authenticator code" });
   }
 
-  const accepted = await query<{ id: string }>(
-    `UPDATE users
-     SET mfa_last_used_step = $1, failed_login_attempts = 0, locked_until = NULL,
-         last_signed_in_at = now(), updated_at = now()
-     WHERE id = $2 AND session_version = $3 AND mfa_enabled = true
-       AND (mfa_last_used_step IS NULL OR mfa_last_used_step < $1)
-     RETURNING id`,
-    [matchedStep, user.id, challenge.sessionVersion]
-  );
+  const accepted = matchedStep !== null
+    ? await query<{ id: string }>(
+        `UPDATE users
+         SET mfa_last_used_step = $1, failed_login_attempts = 0, locked_until = NULL,
+             last_signed_in_at = now(), updated_at = now()
+         WHERE id = $2 AND session_version = $3 AND mfa_enabled = true
+           AND (mfa_last_used_step IS NULL OR mfa_last_used_step < $1)
+         RETURNING id`,
+        [matchedStep, user.id, challenge.sessionVersion]
+      )
+    : await query<{ id: string }>(
+        `UPDATE users
+         SET mfa_backup_codes = mfa_backup_codes - $1,
+             failed_login_attempts = 0, locked_until = NULL,
+             last_signed_in_at = now(), updated_at = now()
+         WHERE id = $2 AND session_version = $3 AND mfa_enabled = true
+           AND mfa_backup_codes ? $1
+         RETURNING id`,
+        [backupCodeHash, user.id, challenge.sessionVersion]
+      );
   if (!accepted.rows[0]) {
-    return res.status(401).json({ error: "Authenticator code has already been used" });
+    return res.status(401).json({ error: "Authenticator code or backup code has already been used" });
   }
 
   const sessionUser = {
@@ -259,7 +279,7 @@ router.post("/mfa/verify", mfaLoginLimiter, async (req, res) => {
   req.user = sessionUser;
   setSessionCookie(res, signAccessToken(sessionUser));
   clearMfaChallengeCookie(res);
-  try { await writeAudit(req, "admin_sign_in_mfa", "auth", user.id, { method: "totp" }); } catch { /* non-fatal */ }
+  try { await writeAudit(req, "admin_sign_in_mfa", "auth", user.id, { method: matchedStep !== null ? "totp" : "backup_code" }); } catch { /* non-fatal */ }
   return res.json({ user: sessionUser });
 });
 
