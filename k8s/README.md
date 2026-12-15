@@ -33,7 +33,7 @@ Both Dockerfiles copy `vendor/` before `npm ci`; this repository uses a local pa
    docker compose -f docker-compose.prod.yml logs -f api
    ```
 
-The stack exposes only the web container (default host port 8080). PostgreSQL and the API are private to the Compose network. Put the web port behind an HTTPS reverse proxy or Cloudflare Tunnel; do not expose the API or PostgreSQL ports directly. Set `METRICS_TOKEN` to a random secret to enable `/api/metrics`; leave it empty to keep that endpoint disabled. The API applies migrations on startup and now fails closed in production if PostgreSQL or migrations are unavailable.
+The stack exposes only the web container (default host port 8080). The web/API, data, and API-egress networks are separated: web cannot connect directly to PostgreSQL, and PostgreSQL/backup have no outbound network. Put the web port behind an HTTPS reverse proxy or Cloudflare Tunnel; do not expose the API or PostgreSQL ports directly. Set `METRICS_TOKEN` to a random secret to enable `/api/metrics`; leave it empty to keep that endpoint disabled. The API applies migrations on startup and now fails closed in production if PostgreSQL or migrations are unavailable.
 
 The web image has a read-only root filesystem and runs as UID 101. The API runs as the Node user with a read-only root filesystem. The backup sidecar creates a PostgreSQL custom-format dump immediately on start and then daily, retaining 30 days in `./backups`. Backups on the same host are not disaster recovery: copy them off-host and periodically restore them into an isolated database.
 
@@ -52,7 +52,7 @@ The manifests in `k8s/base` deploy:
 - Two stateless API replicas and two static web replicas.
 - PostgreSQL 18 as a single-replica StatefulSet with a persistent volume.
 - ClusterIP services; only the web service is exposed through the Ingress.
-- TLS termination at ingress-nginx, request limits, health probes, resource requests/limits, restricted container security contexts, API HPA and a PodDisruptionBudget.
+- TLS termination at ingress-nginx, separate per-client auth/MFA and general API limits, health probes, resource requests/limits, restricted container security contexts, API HPA and a PodDisruptionBudget.
 - A daily PostgreSQL backup CronJob with 30-day local retention.
 
 ### Important production decisions
