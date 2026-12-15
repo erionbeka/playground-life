@@ -64,7 +64,7 @@ describe("mail outbox replica coordination", () => {
     expect(clientQueryMock.mock.calls.some(([sql]) =>
       String(sql).includes("status = 'sent'")
     )).toBe(true);
-    expect(clientQueryMock.mock.calls.at(-1)?.[0]).toContain("pg_advisory_unlock");
+    expect(clientQueryMock.mock.calls[clientQueryMock.mock.calls.length - 1]?.[0]).toContain("pg_advisory_unlock");
     expect(clientReleaseMock).toHaveBeenCalledOnce();
   });
 });
