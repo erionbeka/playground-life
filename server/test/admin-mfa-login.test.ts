@@ -136,6 +136,33 @@ describe("admin MFA login enforcement", () => {
     expect(writeAuditMock).toHaveBeenCalled();
   });
 
+  it("rejects a TOTP time step that has already been used", async () => {
+    queryMock.mockImplementation(async (sql: string) => {
+      if (sql.includes("FROM users") && (sql.includes("WHERE lower(email)") || sql.includes("WHERE id = $1 LIMIT 1"))) {
+        return { rows: [{ ...admin, mfa_last_used_step: 12345 }] };
+      }
+      if (sql.includes("UPDATE users") && sql.includes("mfa_last_used_step")) {
+        return { rows: [] };
+      }
+      return { rows: [] };
+    });
+    const app = await loadApp();
+    await request(app)
+      .post("/api/auth/login")
+      .send({ identifier: "admin@example.com", password: "correct-password" })
+      .expect(200);
+
+    const response = await request(app)
+      .post("/api/auth/mfa/verify")
+      .set("Cookie", "mfa_challenge=short-lived-challenge")
+      .set("Origin", "http://localhost:8080")
+      .send({ code: "123456" })
+      .expect(401);
+
+    expect(response.body.error).toContain("already been used");
+    expect(signAccessTokenMock).not.toHaveBeenCalled();
+  });
+
   it("accepts a hashed backup code and removes it after one use", async () => {
     const app = await loadApp();
     await request(app)
