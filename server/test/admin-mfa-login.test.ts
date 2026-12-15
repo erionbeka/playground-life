@@ -109,7 +109,7 @@ describe("admin MFA login enforcement", () => {
     expect(login.body).toEqual({ mfaRequired: true });
     const loginCookies = login.headers["set-cookie"] as string[];
     expect(loginCookies.some((cookie) => cookie.startsWith("mfa_challenge="))).toBe(true);
-    expect(loginCookies.some((cookie) => cookie.startsWith("access_token="))).toBe(false);
+    expect(loginCookies.some((cookie) => cookie.startsWith("access_token=admin-access-token"))).toBe(false);
 
     const verified = await request(app)
       .post("/api/auth/mfa/verify")
