@@ -67,6 +67,7 @@ const admin = {
   mfa_enabled: true,
   mfa_secret: "v1:encrypted",
   mfa_last_used_step: null,
+  mfa_backup_codes: ["hash-ABCDEF123456"] as string[],
 };
 
 async function loadApp() {
