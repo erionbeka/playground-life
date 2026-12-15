@@ -26,3 +26,39 @@ spec:
                 name: web
                 port:
                   number: 80
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: playground-auth-limits
+  namespace: playground-life
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    nginx.ingress.kubernetes.io/limit-rpm: "5"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "1"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - playground-life.example.com
+      secretName: playground-life-tls
+  rules:
+    - host: playground-life.example.com
+      http:
+        paths:
+          - path: /api/auth/
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80
+          - path: /api/security/mfa/
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80
