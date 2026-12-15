@@ -90,12 +90,14 @@ Generate secrets locally; do not commit the resulting values or a populated Secr
 DB_PASSWORD="$(openssl rand -hex 32)"
 JWT_SECRET="$(openssl rand -hex 32)"
 MFA_KEY="$(openssl rand -hex 32)"
+METRICS_TOKEN="$(openssl rand -hex 32)"
 kubectl -n playground-life create secret generic playground-runtime \
   --from-literal=POSTGRES_PASSWORD="$DB_PASSWORD" \
   --from-literal=DATABASE_URL="postgres://playground:$DB_PASSWORD@postgres:5432/playground_life" \
   --from-literal=JWT_SECRET="$JWT_SECRET" \
-  --from-literal=MFA_ENCRYPTION_KEY="$MFA_KEY"
-unset DB_PASSWORD JWT_SECRET MFA_KEY
+  --from-literal=MFA_ENCRYPTION_KEY="$MFA_KEY" \
+  --from-literal=METRICS_TOKEN="$METRICS_TOKEN"
+unset DB_PASSWORD JWT_SECRET MFA_KEY METRICS_TOKEN
 ```
 
 Add SMTP_USER and SMTP_PASS to this Secret if email delivery is enabled. The Kubernetes API will not deliver invitation/reset emails without working SMTP configuration.
