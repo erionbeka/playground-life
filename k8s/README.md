@@ -38,7 +38,7 @@ On the first deployment only, seed the initial clinic and administrator. The see
 ```sh
 read -r -p "Initial admin email: " SEED_ADMIN_EMAIL
 read -r -s -p "Initial admin password (12+ characters): " SEED_ADMIN_PASSWORD
-printf '\\n'
+printf '\n'
 docker compose -f docker-compose.prod.yml exec \
   -e SEED_ADMIN_EMAIL="$SEED_ADMIN_EMAIL" \
   -e SEED_ADMIN_PASSWORD="$SEED_ADMIN_PASSWORD" api npm run db:seed
@@ -147,7 +147,7 @@ sudo k3s kubectl -n playground-life create secret tls playground-life-tls \
 
 The `Container Images` GitHub Actions workflow builds both images on pull requests and publishes immutable commit-SHA tags to GHCR when changes reach `main`.
 
-After the workflow publishes a commit, replace `replace-with-commit-sha` in the two Deployment image references with that commit SHA (API and web tags are suffixed `-api` and `-web`), then deploy:
+After the workflow publishes a commit, replace `replace-with-commit-sha` in the API, web and seed-job image references with that commit SHA (the image repository names end in `-api` and `-web`), then deploy:
 
 ```sh
 sudo bash k8s/deploy.sh
@@ -157,9 +157,9 @@ sudo k3s kubectl -n playground-life get pods,svc,ingress,pvc
 Check database readiness and the public health endpoint before inviting clinic users:
 
 ```sh
-kubectl -n playground-life get pods
-kubectl -n playground-life logs deployment/api --tail=100
-kubectl -n playground-life get cronjob,jobs
+sudo k3s kubectl -n playground-life get pods
+sudo k3s kubectl -n playground-life logs deployment/api --tail=100
+sudo k3s kubectl -n playground-life get cronjob,jobs
 ```
 
 ### Restore drill
