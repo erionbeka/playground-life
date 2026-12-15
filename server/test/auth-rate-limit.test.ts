@@ -20,6 +20,8 @@ vi.mock("../auth.ts", () => ({
   hashPassword: vi.fn(async (password: string) => `hashed-${password}`),
   verifyPassword: vi.fn(async () => passwordIsCorrect.value),
   signAccessToken: vi.fn(() => "signed-test-token"),
+  signMfaChallenge: vi.fn(() => "challenge-token"),
+  verifyMfaChallenge: vi.fn(() => ({ userId: "user-1", sessionVersion: 0 })),
   verifyAccessToken: vi.fn(() => ({ id: "user-1", clinicId: "clinic-1", role: "therapist", name: "Dr. Lane" })),
 }));
 
