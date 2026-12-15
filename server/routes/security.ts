@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { pool, query, withTransaction } from "../db.ts";
-import { hashPassword } from "../auth.ts";
+import { hashPassword, verifyPassword } from "../auth.ts";
 import { requireAuth, requireRole } from "../middleware.ts";
 import { invitationAcceptLimiter, mfaLimiter, resetConfirmLimiter, resetRequestLimiter } from "../rateLimit.ts";
 import {
@@ -32,6 +32,10 @@ const resetRequestSchema = z.object({ email: z.string().email() });
 // form choose a password weaker than the sign-up form allows.
 const resetConfirmSchema = z.object({ token: z.string().min(20), password: z.string().min(12).max(128) });
 const mfaTokenSchema = z.object({ token: z.string().length(6) });
+const mfaPasswordSchema = z.object({
+  token: z.string().length(6),
+  currentPassword: z.string().min(1).max(128),
+});
 
 securityRoutes.post("/reset-request", resetRequestLimiter, async (req: Request, res: Response) => {
   const parsed = resetRequestSchema.safeParse(req.body);
@@ -178,6 +182,51 @@ securityRoutes.post("/reset-confirm", resetConfirmLimiter, async (req: Request, 
   return res.json({ ok: true });
 });
 
+
+securityRoutes.get("/mfa/status", requireAuth, requireRole("admin", "superadmin"), async (req: Request, res: Response) => {
+  const user = req.user;
+  if (!user) return res.status(401).json({ error: "Authentication required" });
+  const result = await query<{ mfa_enabled: boolean; mfa_backup_codes: string[] | null }>(
+    "SELECT mfa_enabled, mfa_backup_codes FROM users WHERE id = $1 LIMIT 1",
+    [user.id]
+  );
+  const row = result.rows[0];
+  if (!row) return res.status(404).json({ error: "Account not found" });
+  return res.json({
+    enabled: row.mfa_enabled === true,
+    backupCodesRemaining: Array.isArray(row.mfa_backup_codes) ? row.mfa_backup_codes.length : 0,
+  });
+});
+
+securityRoutes.post("/mfa/backup-codes", mfaLimiter, requireAuth, requireRole("admin", "superadmin"), async (req: Request, res: Response) => {
+  const user = req.user;
+  const parsed = mfaPasswordSchema.safeParse(req.body);
+  if (!user || !parsed.success) return res.status(400).json({ error: "Current password and token required" });
+  const result = await query<{ password_hash: string; mfa_secret: string | null; mfa_enabled: boolean }>(
+    "SELECT password_hash, mfa_secret, mfa_enabled FROM users WHERE id = $1",
+    [user.id]
+  );
+  const row = result.rows[0];
+  if (!row?.mfa_enabled || !row.mfa_secret) return res.status(400).json({ error: "MFA is not enabled" });
+  if (!(await verifyPassword(row.password_hash, parsed.data.currentPassword))) {
+    return res.status(401).json({ error: "Current password is incorrect" });
+  }
+  let secret: string;
+  try {
+    secret = decryptMfaSecret(row.mfa_secret);
+  } catch {
+    return res.status(503).json({ error: "Multi-factor authentication is temporarily unavailable" });
+  }
+  if (!verifyTotp(secret, parsed.data.token)) return res.status(400).json({ error: "Code did not match" });
+
+  const backupCodes = Array.from({ length: 10 }, () => randomToken().slice(0, 12).toUpperCase());
+  await query(
+    "UPDATE users SET mfa_backup_codes = $1::jsonb WHERE id = $2 AND mfa_enabled = true",
+    [JSON.stringify(backupCodes.map(sha256)), user.id]
+  );
+  return res.json({ backupCodes });
+});
+
 securityRoutes.post("/mfa/setup", requireAuth, requireRole("admin", "superadmin"), async (req: Request, res: Response) => {
   const user = req.user;
   if (!user) return res.status(401).json({ error: "Authentication required" });
@@ -196,11 +245,16 @@ securityRoutes.post("/mfa/setup", requireAuth, requireRole("admin", "superadmin"
   }
 
   const secret = generateTotpSecret();
+  const backupCodes = Array.from({ length: 10 }, () => randomToken().slice(0, 12).toUpperCase());
+  const backupCodeHashes = backupCodes.map(sha256);
   await query(
-    "UPDATE users SET mfa_secret = $1, mfa_enabled = false, mfa_last_used_step = NULL WHERE id = $2",
-    [encryptMfaSecret(secret), user.id]
+    `UPDATE users
+     SET mfa_secret = $1, mfa_enabled = false, mfa_last_used_step = NULL,
+         mfa_backup_codes = $2::jsonb
+     WHERE id = $3`,
+    [encryptMfaSecret(secret), JSON.stringify(backupCodeHashes), user.id]
   );
-  return res.json({ secret, uri: otpauthUri(secret, row.email) });
+  return res.json({ secret, uri: otpauthUri(secret, row.email), backupCodes });
 });
 
 securityRoutes.post("/mfa/enable", mfaLimiter, requireAuth, requireRole("admin", "superadmin"), async (req: Request, res: Response) => {
@@ -239,15 +293,18 @@ securityRoutes.post("/mfa/enable", mfaLimiter, requireAuth, requireRole("admin",
 
 securityRoutes.post("/mfa/disable", mfaLimiter, requireAuth, requireRole("admin", "superadmin"), async (req: Request, res: Response) => {
   const user = req.user;
-  const parsed = mfaTokenSchema.safeParse(req.body);
-  if (!user || !parsed.success) return res.status(400).json({ error: "Token required" });
+  const parsed = mfaPasswordSchema.safeParse(req.body);
+  if (!user || !parsed.success) return res.status(400).json({ error: "Current password and token required" });
 
-  const rows = await query<{ mfa_secret: string | null; mfa_enabled: boolean }>(
-    "SELECT mfa_secret, mfa_enabled FROM users WHERE id = $1",
+  const rows = await query<{ password_hash: string; mfa_secret: string | null; mfa_enabled: boolean }>(
+    "SELECT password_hash, mfa_secret, mfa_enabled FROM users WHERE id = $1",
     [user.id]
   );
   const row = rows.rows[0];
   if (!row?.mfa_enabled || !row.mfa_secret) return res.status(400).json({ error: "MFA is not enabled" });
+  if (!(await verifyPassword(row.password_hash, parsed.data.currentPassword))) {
+    return res.status(401).json({ error: "Current password is incorrect" });
+  }
 
   let secret: string;
   try {
@@ -260,7 +317,7 @@ securityRoutes.post("/mfa/disable", mfaLimiter, requireAuth, requireRole("admin"
   await query(
     `UPDATE users
      SET mfa_enabled = false, mfa_secret = NULL, mfa_last_used_step = NULL,
-         session_version = session_version + 1
+         mfa_backup_codes = '[]'::jsonb, session_version = session_version + 1
      WHERE id = $1 AND mfa_enabled = true`,
     [user.id]
   );
