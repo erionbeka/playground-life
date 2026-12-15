@@ -116,7 +116,7 @@ describe("admin MFA login enforcement", () => {
       .expect(200);
 
     expect(login.body).toEqual({ mfaRequired: true });
-    const loginCookies = login.headers["set-cookie"] as string[];
+    const loginCookies = login.headers["set-cookie"] as unknown as string[];
     expect(loginCookies.some((cookie) => cookie.startsWith("mfa_challenge="))).toBe(true);
     expect(loginCookies.some((cookie) => cookie.startsWith("access_token=admin-access-token"))).toBe(false);
 
@@ -128,7 +128,7 @@ describe("admin MFA login enforcement", () => {
       .expect(200);
 
     expect(verified.body.user).toMatchObject({ id: "admin-1", role: "admin" });
-    const verificationCookies = verified.headers["set-cookie"] as string[];
+    const verificationCookies = verified.headers["set-cookie"] as unknown as string[];
     expect(verificationCookies.some((cookie) => cookie.startsWith("access_token=admin-access-token"))).toBe(true);
     expect(verifyMfaChallengeMock).toHaveBeenCalledWith("short-lived-challenge");
     expect(decryptMfaSecretMock).toHaveBeenCalledWith("v1:encrypted");
