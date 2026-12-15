@@ -8,6 +8,7 @@ import { ApiError, productionApi, type ApiPlatformClinic, type ApiPlatformUser }
 import { emptySkillProfile } from "@/lib/skills";
 import { toast } from "@/components/ui/sonner";
 import GameApprovals from "./GameApprovals";
+import { AdminMfaSettings } from "./AdminMfaSettings";
 import { formatAppDateTime } from "@/lib/dateTime";
 
 type Tab = "overview" | "staff" | "families" | "content" | "settings" | "activity";
