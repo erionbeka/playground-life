@@ -489,6 +489,7 @@ export default function AdminDashboard() {
           </button>
         </header>
         <main className="mx-3 my-6 rounded-xl border border-border bg-card/88 p-4 sm:mx-6 sm:p-6">
+          <div className="mb-6"><AdminMfaSettings lang={lang} /></div>
           {!platformUsersLoading && !platformUsersError ? (
             <section className="mb-8">
               <h2 className="mb-3 font-display text-lg font-bold text-foreground">{copy.clinics} ({platformClinics.length})</h2>
