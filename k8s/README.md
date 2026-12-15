@@ -66,12 +66,21 @@ The manifests in `k8s/base` deploy:
 
 ### Create a small K3s cluster
 
-For a single Proxmox VM or dedicated Ubuntu VM, install K3s using the official K3s installation instructions, then verify:
+For a single Proxmox VM or dedicated Ubuntu VM, install K3s with the included installer (it disables Traefik because this stack uses ingress-nginx):
 
 ```sh
-kubectl get nodes -o wide
-kubectl get storageclass
-kubectl get pods -A
+sudo bash k8s/install-k3s.sh
+sudo k3s kubectl get nodes -o wide
+sudo k3s kubectl get storageclass
+sudo k3s kubectl get pods -A
+```
+
+The installer uses the official K3s installer and requires outbound internet access. Secure `/etc/rancher/k3s/k3s.yaml`; do not copy it to an untrusted workstation. Then install ingress-nginx and Metrics Server using their official installation guides, and verify:
+
+```sh
+sudo k3s kubectl get nodes -o wide
+sudo k3s kubectl get storageclass
+sudo k3s kubectl get pods -A
 ```
 
 Install ingress-nginx and Metrics Server using their official installation guides. Configure DNS for the public hostname to point to the ingress endpoint. Do not expose the Kubernetes API server publicly.
@@ -116,10 +125,8 @@ The `Container Images` GitHub Actions workflow builds both images on pull reques
 After the workflow publishes a commit, replace `replace-with-commit-sha` in the two Deployment image references with that commit SHA (API and web tags are suffixed `-api` and `-web`), then deploy:
 
 ```sh
-kubectl apply -k k8s/base
-kubectl -n playground-life rollout status deployment/api
-kubectl -n playground-life rollout status deployment/web
-kubectl -n playground-life get pods,svc,ingress,pvc
+sudo bash k8s/deploy.sh
+sudo k3s kubectl -n playground-life get pods,svc,ingress,pvc
 ```
 
 Check database readiness and the public health endpoint before inviting clinic users:
