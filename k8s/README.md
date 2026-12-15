@@ -115,7 +115,7 @@ sudo k3s kubectl -n playground-life create secret generic playground-runtime \
 unset DB_PASSWORD JWT_SECRET MFA_KEY METRICS_TOKEN
 ```
 
-After the API and PostgreSQL are healthy, create the one-time bootstrap Secret and run the isolated seed Job. Replace the image tag in `k8s/seed-job.yaml` with the same published API commit tag used by the Deployment:
+After the API and PostgreSQL are healthy, create the one-time bootstrap Secret and run the isolated seed Job. Replace the image tag in `k8s/bootstrap/seed-job.yaml` with the same published API commit tag used by the Deployment:
 
 ```sh
 read -r -p "Initial admin email: " SEED_ADMIN_EMAIL
@@ -125,7 +125,7 @@ sudo k3s kubectl -n playground-life create secret generic playground-bootstrap \
   --from-literal=SEED_ADMIN_EMAIL="$SEED_ADMIN_EMAIL" \
   --from-literal=SEED_ADMIN_PASSWORD="$SEED_ADMIN_PASSWORD"
 unset SEED_ADMIN_EMAIL SEED_ADMIN_PASSWORD
-sudo k3s kubectl apply -f k8s/seed-job.yaml
+sudo k3s kubectl apply -k k8s/bootstrap
 sudo k3s kubectl -n playground-life wait --for=condition=complete job/playground-bootstrap-seed --timeout=5m
 sudo k3s kubectl -n playground-life logs job/playground-bootstrap-seed
 sudo k3s kubectl -n playground-life delete job playground-bootstrap-seed
