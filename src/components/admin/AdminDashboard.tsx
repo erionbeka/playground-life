@@ -1112,6 +1112,7 @@ export default function AdminDashboard() {
               </button>
               {clinicMsg ? <p className="mt-2 text-xs text-muted-foreground">{clinicMsg}</p> : null}
             </div>
+            <AdminMfaSettings lang={lang} />
           </div>
         ) : null}
         </div>
