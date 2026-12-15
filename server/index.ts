@@ -23,6 +23,7 @@ import { rewardRoutes } from "./routes/rewards.ts";
 import { healthRoutes } from "./routes/health.ts";
 import superadminRoutes from "./routes/superadmin.ts";
 import { csrfOriginGuard } from "./middleware.ts";
+import { requestObservability } from "./observability.ts";
 
 export function createApp() {
   const app = express();
@@ -53,6 +54,7 @@ export function createApp() {
   app.use(cors({ origin: config.CORS_ORIGINS, credentials: true }));
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
+  app.use(requestObservability);
   // Protect every mutating API route before any router can handle it.
   app.use(csrfOriginGuard);
   app.use("/api", rateLimit({
