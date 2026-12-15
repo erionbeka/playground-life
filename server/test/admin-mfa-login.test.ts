@@ -67,7 +67,7 @@ const admin = {
   mfa_enabled: true,
   mfa_secret: "v1:encrypted",
   mfa_last_used_step: null,
-  mfa_backup_codes: ["hash-ABCDEF123456"] as string[],
+  mfa_backup_codes: ["hash-ABCDEF123456"] as unknown as string[],
 };
 
 async function loadApp() {
@@ -171,7 +171,7 @@ describe("admin MFA login enforcement", () => {
       .send({ code: "000000" })
       .expect(401);
 
-    const cookies = response.headers["set-cookie"] as string[] | undefined;
+    const cookies = response.headers["set-cookie"] as unknown as string[] | undefined;
     expect(cookies?.some((cookie) => cookie.startsWith("access_token="))).not.toBe(true);
     expect(queryMock.mock.calls.some(([sql]) => String(sql).includes("failed_login_attempts = failed_login_attempts + 1"))).toBe(true);
   });
