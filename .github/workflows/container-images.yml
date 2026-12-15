@@ -29,7 +29,7 @@ jobs:
       - name: Validate Kubernetes manifests
         run: |
           kubectl kustomize k8s/base > /tmp/playground-k8s-rendered.yaml
-          kubectl create --dry-run=client --validate=false -f k8s/seed-job.yaml -o yaml > /tmp/playground-seed-job.yaml
+          kubectl kustomize k8s/bootstrap > /tmp/playground-seed-job.yaml
 
       - name: Validate production Compose configuration
         run: docker compose -f docker-compose.prod.yml config -q
