@@ -1,4 +1,4 @@
-import { query } from "../db.ts";
+import { pool, query } from "../db.ts";
 
 interface OutboxInput {
   to: string;
@@ -37,25 +37,55 @@ export function appUrl(): string {
 export async function deliverQueued(): Promise<void> {
   if ((process.env.MAIL_TRANSPORT || "smtp") !== "smtp") return;
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) return;
-  const nodemailer = await import("nodemailer");
-  const transporter = nodemailer.default.createTransport({
-    host: process.env.SMTP_HOST || "smtp.gmail.com",
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: process.env.SMTP_SECURE === "true",
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-  });
-  const from = process.env.MAIL_FROM || process.env.SMTP_USER;
-  const result = await query<{ id: string; to_email: string; subject: string; body: string }>(
-    `SELECT id, to_email, subject, body FROM email_outbox WHERE status = 'queued' ORDER BY created_at ASC LIMIT 50`
-  );
-  for (const row of result.rows) {
-    try {
-      await transporter.sendMail({ from, to: row.to_email, subject: row.subject, text: row.body });
-      await query("UPDATE email_outbox SET status = 'sent', sent_at = now() WHERE id = $1", [row.id]);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error(`mail failed ${row.id}: ${message}`);
-      await query("UPDATE email_outbox SET status = 'failed' WHERE id = $1", [row.id]);
+
+  const client = await pool.connect();
+  let lockAcquired = false;
+  try {
+    // API replicas all poll the same outbox. A PostgreSQL session advisory lock
+    // ensures only one replica sends queued messages at a time, avoiding
+    // duplicate concurrent deliveries without adding Redis or a new service.
+    const lock = await client.query<{ locked: boolean }>(
+      "SELECT pg_try_advisory_lock(hashtext($1)) AS locked",
+      ["playground-life:email-outbox"]
+    );
+    lockAcquired = lock.rows[0]?.locked === true;
+    if (!lockAcquired) return;
+
+    const nodemailer = await import("nodemailer");
+    const transporter = nodemailer.default.createTransport({
+      host: process.env.SMTP_HOST || "smtp.gmail.com",
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: process.env.SMTP_SECURE === "true",
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    });
+    const from = process.env.MAIL_FROM || process.env.SMTP_USER;
+    const result = await client.query<{ id: string; to_email: string; subject: string; body: string }>(
+      "SELECT id, to_email, subject, body FROM email_outbox WHERE status = 'queued' ORDER BY created_at ASC LIMIT 50"
+    );
+
+    for (const row of result.rows) {
+      try {
+        await transporter.sendMail({ from, to: row.to_email, subject: row.subject, text: row.body });
+        await client.query(
+          "UPDATE email_outbox SET status = 'sent', sent_at = now() WHERE id = $1 AND status = 'queued'",
+          [row.id]
+        );
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("mail failed " + row.id + ": " + message);
+        await client.query(
+          "UPDATE email_outbox SET status = 'failed' WHERE id = $1 AND status = 'queued'",
+          [row.id]
+        );
+      }
     }
+  } finally {
+    if (lockAcquired) {
+      await client.query(
+        "SELECT pg_advisory_unlock(hashtext($1))",
+        ["playground-life:email-outbox"]
+      ).catch((error) => console.error("mail outbox advisory unlock failed:", error));
+    }
+    client.release();
   }
 }
