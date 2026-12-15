@@ -33,6 +33,20 @@ Both Dockerfiles copy `vendor/` before `npm ci`; this repository uses a local pa
    docker compose -f docker-compose.prod.yml logs -f api
    ```
 
+On the first deployment only, seed the initial clinic and administrator. The seed script requires a password of at least 12 characters and re-running it resets that administrator's password:
+
+```sh
+read -r -p "Initial admin email: " SEED_ADMIN_EMAIL
+read -r -s -p "Initial admin password (12+ characters): " SEED_ADMIN_PASSWORD
+printf '\\n'
+docker compose -f docker-compose.prod.yml exec \
+  -e SEED_ADMIN_EMAIL="$SEED_ADMIN_EMAIL" \
+  -e SEED_ADMIN_PASSWORD="$SEED_ADMIN_PASSWORD" api npm run db:seed
+unset SEED_ADMIN_EMAIL SEED_ADMIN_PASSWORD
+```
+
+The bootstrap password is passed only to this one-off command; do not add it to the committed example environment or leave it in a persistent container environment.
+
 The stack exposes only the web container (default host port 8080). The web/API, data, and API-egress networks are separated: web cannot connect directly to PostgreSQL, and PostgreSQL/backup have no outbound network. Put the web port behind an HTTPS reverse proxy or Cloudflare Tunnel; do not expose the API or PostgreSQL ports directly. Set `METRICS_TOKEN` to a random secret to enable `/api/metrics`; leave it empty to keep that endpoint disabled. The API applies migrations on startup and now fails closed in production if PostgreSQL or migrations are unavailable.
 
 The web image has a read-only root filesystem and runs as UID 101. The API runs as the Node user with a read-only root filesystem. The backup sidecar creates a PostgreSQL custom-format dump immediately on start and then daily, retaining 30 days in `./backups`. Backups on the same host are not disaster recovery: copy them off-host and periodically restore them into an isolated database.
@@ -75,7 +89,7 @@ sudo k3s kubectl get storageclass
 sudo k3s kubectl get pods -A
 ```
 
-The installer uses the official K3s installer and requires outbound internet access. Secure `/etc/rancher/k3s/k3s.yaml`; do not copy it to an untrusted workstation. Install ingress-nginx and Metrics Server using their official installation guides. Configure DNS for the public hostname to point to the ingress endpoint. Do not expose the Kubernetes API server publicly.
+The installer uses the official K3s installer, enables Kubernetes Secret encryption at rest, and requires outbound internet access. Secure `/etc/rancher/k3s/k3s.yaml`; do not copy it to an untrusted workstation. Install ingress-nginx and Metrics Server using their official installation guides. Configure DNS for the public hostname to point to the ingress endpoint. Do not expose the Kubernetes API server publicly.
 
 ### Create namespace and secrets
 
@@ -100,6 +114,25 @@ sudo k3s kubectl -n playground-life create secret generic playground-runtime \
   --from-literal=METRICS_TOKEN="$METRICS_TOKEN"
 unset DB_PASSWORD JWT_SECRET MFA_KEY METRICS_TOKEN
 ```
+
+After the API and PostgreSQL are healthy, create the one-time bootstrap Secret and run the isolated seed Job. Replace the image tag in `k8s/seed-job.yaml` with the same published API commit tag used by the Deployment:
+
+```sh
+read -r -p "Initial admin email: " SEED_ADMIN_EMAIL
+read -r -s -p "Initial admin password (12+ characters): " SEED_ADMIN_PASSWORD
+printf '\\n'
+sudo k3s kubectl -n playground-life create secret generic playground-bootstrap \
+  --from-literal=SEED_ADMIN_EMAIL="$SEED_ADMIN_EMAIL" \
+  --from-literal=SEED_ADMIN_PASSWORD="$SEED_ADMIN_PASSWORD"
+unset SEED_ADMIN_EMAIL SEED_ADMIN_PASSWORD
+sudo k3s kubectl apply -f k8s/seed-job.yaml
+sudo k3s kubectl -n playground-life wait --for=condition=complete job/playground-bootstrap-seed --timeout=5m
+sudo k3s kubectl -n playground-life logs job/playground-bootstrap-seed
+sudo k3s kubectl -n playground-life delete job playground-bootstrap-seed
+sudo k3s kubectl -n playground-life delete secret playground-bootstrap
+```
+
+Delete the bootstrap Secret immediately after the seed completes. Do not rerun the seed job casually: it resets the bootstrap administrator password.
 
 Add SMTP_USER and SMTP_PASS to this Secret if email delivery is enabled. The Kubernetes API will not deliver invitation/reset emails without working SMTP configuration.
 
