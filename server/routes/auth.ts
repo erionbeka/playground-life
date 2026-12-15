@@ -85,6 +85,7 @@ router.post("/login", signInLimiter, async (req, res) => {
     (await verifyPassword(user.password_hash, parsed.data.password))
   );
   if (!passwordValid) {
+    const failedAttempts = user ? Number(user.failed_login_attempts ?? 0) + 1 : 0;
     if (user) {
       await query(
         `UPDATE users
@@ -98,7 +99,9 @@ router.post("/login", signInLimiter, async (req, res) => {
         [user.id]
       );
     }
-    return res.status(401).json({ error: "Invalid credentials" });
+    return failedAttempts >= 5
+      ? res.status(429).json({ error: "Too many failed sign-in attempts. Try again in 15 minutes." })
+      : res.status(401).json({ error: "Invalid credentials" });
   }
 
   await query(
