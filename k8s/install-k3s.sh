@@ -17,7 +17,7 @@ if ! command -v curl >/dev/null 2>&1; then
 fi
 
 # Single-node K3s pilot. Traefik is disabled because the manifests use ingress-nginx.
-curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="server --disable traefik --write-kubeconfig-mode 640" sh -
+curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="server --disable traefik --secrets-encryption --write-kubeconfig-mode 640" sh -
 
 echo
 echo "K3s installed. Use sudo k3s kubectl, or copy /etc/rancher/k3s/k3s.yaml"
