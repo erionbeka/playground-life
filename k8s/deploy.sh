@@ -4,10 +4,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 NAMESPACE="playground-life"
 
-if command -v kubectl >/dev/null 2>&1; then
-  KUBECTL=(kubectl)
-elif command -v k3s >/dev/null 2>&1; then
+if command -v k3s >/dev/null 2>&1; then
   KUBECTL=(k3s kubectl)
+elif command -v kubectl >/dev/null 2>&1; then
+  KUBECTL=(kubectl)
 else
   echo "kubectl or k3s is required." >&2
   exit 1
