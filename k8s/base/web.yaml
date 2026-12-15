@@ -39,6 +39,7 @@ spec:
         fsGroup: 101
         seccompProfile:
           type: RuntimeDefault
+      automountServiceAccountToken: false
       containers:
         - name: web
           image: ghcr.io/erionbeka/playground-life-web:replace-with-commit-sha
