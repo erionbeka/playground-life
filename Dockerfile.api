@@ -10,9 +10,10 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 # Build and typecheck the complete application in a separate stage.
 FROM base AS build
+ENV NODE_ENV=development
 COPY package*.json ./
 COPY vendor ./vendor
-RUN npm ci
+RUN npm ci --include=dev
 COPY . .
 RUN npm run build && npm run typecheck:server
 
