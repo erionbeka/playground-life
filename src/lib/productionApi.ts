@@ -179,6 +179,38 @@ export const productionApi = {
     });
   },
 
+  getAdminMfaStatus() {
+    return request<{ enabled: boolean; backupCodesRemaining: number }>("/api/security/mfa/status");
+  },
+
+  setupAdminMfa() {
+    return request<{ secret: string; uri: string; backupCodes: string[] }>("/api/security/mfa/setup", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+  },
+
+  enableAdminMfa(token: string) {
+    return request<{ ok: true }>("/api/security/mfa/enable", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    });
+  },
+
+  disableAdminMfa(currentPassword: string, token: string) {
+    return request<{ ok: true }>("/api/security/mfa/disable", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, token }),
+    });
+  },
+
+  regenerateAdminMfaBackupCodes(currentPassword: string, token: string) {
+    return request<{ backupCodes: string[] }>("/api/security/mfa/backup-codes", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, token }),
+    });
+  },
+
   logout() {
     return request<void>("/api/auth/logout", { method: "POST" });
   },
