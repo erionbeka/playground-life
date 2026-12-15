@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
 import { pool, query, withTransaction } from "../db.ts";
-import { hashPassword, verifyPassword } from "../auth.ts";
+import { hashPassword, signAccessToken, verifyPassword } from "../auth.ts";
+import { config } from "../config.ts";
 import { writeAudit } from "../audit.ts";
 import { requireAuth, requireRole } from "../middleware.ts";
 import { invitationAcceptLimiter, mfaLimiter, resetConfirmLimiter, resetRequestLimiter } from "../rateLimit.ts";
@@ -26,6 +27,18 @@ declare module "express-serve-static-core" {
 }
 
 export const securityRoutes = Router();
+
+
+function refreshAuthCookie(res: Response, user: AuthUser, sessionVersion: number) {
+  const secure = config.NODE_ENV === "production" || config.COOKIE_SECURE;
+  res.cookie("access_token", signAccessToken({ ...user, sessionVersion }), {
+    httpOnly: true,
+    sameSite: secure ? "none" : "lax",
+    secure,
+    maxAge: 8 * 60 * 60 * 1000,
+    path: "/",
+  });
+}
 
 const resetRequestSchema = z.object({ email: z.string().email() });
 // Twelve characters, the same rule every other password in the app follows.
@@ -283,13 +296,16 @@ securityRoutes.post("/mfa/enable", mfaLimiter, requireAuth, requireRole("admin",
   if (step === null) return res.status(400).json({ error: "Code did not match. Try the next code." });
 
   // Record the enabling code so it cannot immediately be replayed at sign-in.
-  await query(
+  const enabled = await query<{ session_version: number }>(
     `UPDATE users
      SET mfa_enabled = true, mfa_last_used_step = $2,
          session_version = session_version + 1
-     WHERE id = $1 AND mfa_enabled = false`,
+     WHERE id = $1 AND mfa_enabled = false
+     RETURNING session_version`,
     [user.id, step]
   );
+  if (!enabled.rows[0]) return res.status(409).json({ error: "MFA state changed. Refresh and try again." });
+  refreshAuthCookie(res, user, enabled.rows[0].session_version);
   try { await writeAudit(req, "admin_mfa_enabled", "auth", user.id); } catch { /* non-fatal */ }
   return res.json({ ok: true });
 });
@@ -317,13 +333,16 @@ securityRoutes.post("/mfa/disable", mfaLimiter, requireAuth, requireRole("admin"
   }
   if (!verifyTotp(secret, parsed.data.token)) return res.status(400).json({ error: "Code did not match" });
 
-  await query(
+  const disabled = await query<{ session_version: number }>(
     `UPDATE users
      SET mfa_enabled = false, mfa_secret = NULL, mfa_last_used_step = NULL,
          mfa_backup_codes = '[]'::jsonb, session_version = session_version + 1
-     WHERE id = $1 AND mfa_enabled = true`,
+     WHERE id = $1 AND mfa_enabled = true
+     RETURNING session_version`,
     [user.id]
   );
+  if (!disabled.rows[0]) return res.status(409).json({ error: "MFA state changed. Refresh and try again." });
+  refreshAuthCookie(res, user, disabled.rows[0].session_version);
   try { await writeAudit(req, "admin_mfa_disabled", "auth", user.id); } catch { /* non-fatal */ }
   return res.json({ ok: true });
 });
