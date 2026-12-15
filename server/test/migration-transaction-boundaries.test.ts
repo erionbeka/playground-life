@@ -9,7 +9,7 @@ const { poolConnectMock, clientQueryMock, clientReleaseMock, readdirMock, readFi
     clientQueryMock: clientQuery,
     clientReleaseMock: release,
     readdirMock: vi.fn(async () => ["001_add_enum.sql", "002_use_enum.sql"]),
-    readFileMock: vi.fn(async (filePath: string) =>
+    readFileMock: vi.fn(async (filePath: string): Promise<string> =>
       filePath.endsWith("001_add_enum.sql")
         ? "ALTER TYPE user_role ADD VALUE IF NOT EXISTS 'superadmin';"
         : "UPDATE users SET role = 'superadmin' WHERE role = 'admin';"
