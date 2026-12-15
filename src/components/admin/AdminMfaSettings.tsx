@@ -175,8 +175,10 @@ export function AdminMfaSettings({ lang }: AdminMfaSettingsProps) {
             />
             <input
               value={verificationCode}
-              onChange={(event) => setVerificationCode(event.target.value.toUpperCase().slice(0, 32))}
+              onChange={(event) => setVerificationCode(event.target.value.replace(/\\D/g, "").slice(0, 6))}
               placeholder={copy.confirm}
+              inputMode="numeric"
+              maxLength={6}
               autoComplete="one-time-code"
               className="min-w-0 rounded-xl border border-border bg-background px-3 py-2.5 text-sm"
             />
