@@ -55,6 +55,8 @@ spec:
               volumeMounts:
                 - name: backups
                   mountPath: /backups
+                - name: tmp
+                  mountPath: /tmp
               resources:
                 requests:
                   cpu: 50m
@@ -68,6 +70,9 @@ spec:
                 capabilities:
                   drop: ["ALL"]
           volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 32Mi
             - name: backups
               persistentVolumeClaim:
                 claimName: postgres-backups
