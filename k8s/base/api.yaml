@@ -67,6 +67,12 @@ spec:
                   name: playground-runtime
                   key: MFA_ENCRYPTION_KEY
                   optional: true
+            - name: METRICS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: playground-runtime
+                  key: METRICS_TOKEN
+                  optional: true
             - name: SMTP_USER
               valueFrom:
                 secretKeyRef:
