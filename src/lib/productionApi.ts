@@ -165,11 +165,49 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 export const productionApi = {
   login(identifier: string, password: string) {
-    // The server sets the session cookie and does not return a token in the
-    // body, so there is nothing here for a script to read.
-    return request<{ user: ApiSessionUser }>("/api/auth/login", {
+    // The server sets the session cookie and never returns an access token.
+    return request<{ user?: ApiSessionUser; mfaRequired?: boolean }>("/api/auth/login", {
       method: "POST",
       body: JSON.stringify({ identifier, password }),
+    });
+  },
+
+  verifyAdminMfa(code: string) {
+    return request<{ user: ApiSessionUser }>("/api/auth/mfa/verify", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    });
+  },
+
+  getAdminMfaStatus() {
+    return request<{ enabled: boolean; backupCodesRemaining: number }>("/api/security/mfa/status");
+  },
+
+  setupAdminMfa() {
+    return request<{ secret: string; uri: string; backupCodes: string[] }>("/api/security/mfa/setup", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+  },
+
+  enableAdminMfa(token: string) {
+    return request<{ ok: true }>("/api/security/mfa/enable", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    });
+  },
+
+  disableAdminMfa(currentPassword: string, token: string) {
+    return request<{ ok: true }>("/api/security/mfa/disable", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, token }),
+    });
+  },
+
+  regenerateAdminMfaBackupCodes(currentPassword: string, token: string) {
+    return request<{ backupCodes: string[] }>("/api/security/mfa/backup-codes", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, token }),
     });
   },
 

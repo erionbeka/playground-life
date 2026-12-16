@@ -738,16 +738,25 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     };
   }, [refreshAssignments, refreshAudit, refreshClinicData, currentUserId, session?.role, sessionRestoreStatus]);
 
-  const signIn = useCallback(async (identifier: string, password: string, expectedRole: AuthSession["role"]) => {
+  const signIn = useCallback(async (
+    identifier: string,
+    password: string,
+    expectedRole: AuthSession["role"],
+    mfaCode?: string,
+  ): Promise<boolean | "mfa-required"> => {
     let user: ApiSessionUser;
     try {
-    const response = await productionApi.login(identifier, password);
-    user = response.user;
-  } catch (error) {
-    // A rejected password is a normal outcome; an unreachable server is not.
-    if (error instanceof ApiError && error.status === 401) return false;
-    throw error;
-  }
+      const response = mfaCode
+        ? await productionApi.verifyAdminMfa(mfaCode)
+        : await productionApi.login(identifier, password);
+      if (response.mfaRequired) return "mfa-required";
+      if (!response.user) return false;
+      user = response.user;
+    } catch (error) {
+      // A rejected password or TOTP code is a normal outcome; an unreachable server is not.
+      if (error instanceof ApiError && error.status === 401) return false;
+      throw error;
+    }
 
     const resolvedRole = user.role === "superadmin" ? "admin" : user.role;
     if (resolvedRole !== expectedRole) {
@@ -781,6 +790,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     let user: ApiSessionUser;
     try {
       const response = await productionApi.login(phoneNumber, password);
+      if (response.mfaRequired || !response.user) return null;
       user = response.user;
     } catch (error) {
       // A rejected password is a normal outcome; an unreachable server is not.
@@ -828,8 +838,8 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     retrySessionRestore,
     adminUsers: staffUsers,
     therapistUsers: therapistStaffUsers,
-    signInAdmin: (email, password) => signIn(email, password, "admin"),
-    signInTherapist: (email, password) => signIn(email, password, "therapist"),
+    signInAdmin: (email, password, mfaCode) => signIn(email, password, "admin", mfaCode),
+    signInTherapist: async (email, password) => (await signIn(email, password, "therapist")) === true,
     signInFamily,
     signOut: async () => {
       // Clear local authentication immediately so account-scoped effects cancel.

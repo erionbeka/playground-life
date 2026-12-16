@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const queryMock = vi.hoisted(() => vi.fn());
 const hashPasswordMock = vi.hoisted(() => vi.fn(async (password: string) => `hashed-${password}`));
+const verifyPasswordMock = vi.hoisted(() => vi.fn(async () => true));
+const signAccessTokenMock = vi.hoisted(() => vi.fn(() => "rotated-admin-token"));
 const verifyTotpMock = vi.hoisted(() => vi.fn((secret: string, token: string) => token === "123456"));
 const writeAuditMock = vi.hoisted(() => vi.fn());
 const transactionQueryMock = vi.hoisted(() => vi.fn());
@@ -18,6 +20,8 @@ vi.mock("../db.ts", () => ({
 
 vi.mock("../auth.ts", () => ({
   hashPassword: hashPasswordMock,
+  verifyPassword: verifyPasswordMock,
+  signAccessToken: signAccessTokenMock,
 }));
 
 vi.mock("../audit.ts", () => ({
@@ -66,6 +70,8 @@ function buildApp() {
 beforeEach(() => {
   queryMock.mockReset();
   hashPasswordMock.mockClear();
+  verifyPasswordMock.mockClear();
+  verifyPasswordMock.mockResolvedValue(true);
   verifyTotpMock.mockClear();
   writeAuditMock.mockReset();
   transactionQueryMock.mockReset();
@@ -88,6 +94,7 @@ describe("security route session invalidation", () => {
     expect(queryMock.mock.calls[1][0]).toContain("mfa_secret = $1");
     expect(response.body.secret).toBe("JBSWY3DPEHPK3PXP");
     expect(response.body.uri).toContain("admin%40example.com");
+    expect(response.body.backupCodes).toHaveLength(10);
   });
 
   it("does not set up MFA when the account has no email", async () => {
@@ -104,7 +111,7 @@ describe("security route session invalidation", () => {
   it("increments session_version when MFA is enabled with a valid code", async () => {
     queryMock
       .mockResolvedValueOnce({ rows: [{ mfa_secret: "JBSWY3DPEHPK3PXP" }] })
-      .mockResolvedValueOnce({ rows: [] });
+      .mockResolvedValueOnce({ rows: [{ session_version: 1 }] });
 
     await request(buildApp())
       .post("/api/security/mfa/enable")
@@ -129,12 +136,12 @@ describe("security route session invalidation", () => {
 
   it("increments session_version when MFA is disabled with a valid code", async () => {
     queryMock
-      .mockResolvedValueOnce({ rows: [{ mfa_secret: "JBSWY3DPEHPK3PXP", mfa_enabled: true }] })
-      .mockResolvedValueOnce({ rows: [] });
+      .mockResolvedValueOnce({ rows: [{ password_hash: "argon-hash", mfa_secret: "JBSWY3DPEHPK3PXP", mfa_enabled: true }] })
+      .mockResolvedValueOnce({ rows: [{ session_version: 1 }] });
 
     await request(buildApp())
       .post("/api/security/mfa/disable")
-      .send({ token: "123456" })
+      .send({ token: "123456", currentPassword: "CorrectPassword123" })
       .expect(200);
 
     expect(queryMock.mock.calls[1][0]).toContain("session_version = session_version + 1");

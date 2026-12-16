@@ -24,9 +24,10 @@ function normalizeOrigin(value: string): string | null {
  * Origin/Referer closes that gap. Bearer-token clients are exempt because the
  * browser never attaches that header automatically.
  *
- * A request with neither header is allowed: non-browser clients and some
- * privacy tools omit them, and a browser cannot perform a cross-site
- * state-changing request without one of them.
+ * A cookie-authenticated mutation with neither header is rejected. Requests
+ * without an auth cookie can still reach public endpoints, and explicit
+ * Bearer-token clients are exempt because browsers do not attach that header
+ * automatically.
  */
 export function csrfOriginGuard(req: Request, res: Response, next: NextFunction) {
   if (SAFE_METHODS.has(req.method)) return next();
@@ -35,7 +36,12 @@ export function csrfOriginGuard(req: Request, res: Response, next: NextFunction)
   if (authorization?.startsWith("Bearer ")) return next();
 
   const source = req.header("origin") || req.header("referer");
-  if (!source) return next();
+  // Cookie-authenticated writes require origin metadata; explicit Bearer clients remain exempt.
+  if (!source) {
+    return typeof req.cookies?.access_token === "string" || typeof req.cookies?.mfa_challenge === "string"
+      ? res.status(403).json({ error: "Request origin is required for cookie authentication" })
+      : next();
+  }
 
   const origin = normalizeOrigin(source);
   const allowed = config.CORS_ORIGINS

@@ -61,3 +61,36 @@ export function verifyAccessToken(token: string): AuthUser {
     sessionVersion: decoded.sessionVersion as number,
   };
 }
+
+interface MfaLoginChallengePayload {
+  sub: string;
+  sessionVersion: number;
+  purpose: "mfa-login";
+}
+
+export function signMfaChallenge(userId: string, sessionVersion: number) {
+  const payload: MfaLoginChallengePayload = {
+    sub: userId,
+    sessionVersion,
+    purpose: "mfa-login",
+  };
+  return jwt.sign(payload, config.JWT_SECRET as Secret, {
+    expiresIn: "5m",
+    audience: "playground-mfa-login",
+  });
+}
+
+export function verifyMfaChallenge(token: string) {
+  const decoded = jwt.verify(token, config.JWT_SECRET, {
+    audience: "playground-mfa-login",
+  }) as Partial<MfaLoginChallengePayload>;
+  if (
+    typeof decoded.sub !== "string" ||
+    !Number.isSafeInteger(decoded.sessionVersion) ||
+    (decoded.sessionVersion as number) < 0 ||
+    decoded.purpose !== "mfa-login"
+  ) {
+    throw new Error("Invalid MFA login challenge");
+  }
+  return { userId: decoded.sub, sessionVersion: decoded.sessionVersion as number };
+}

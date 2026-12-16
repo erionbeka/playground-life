@@ -1,12 +1,12 @@
 import { Router } from "express";
 import { z } from "zod";
-import { hashPassword, signAccessToken, verifyPassword } from "../auth.ts";
+import { hashPassword, signAccessToken, signMfaChallenge, verifyMfaChallenge, verifyPassword } from "../auth.ts";
 import { config, isProduction } from "../config.ts";
 import { pool, query, withTransaction } from "../db.ts";
 import { requireAuth, requireRole } from "../middleware.ts";
-import { signInLimiter } from "../rateLimit.ts";
+import { mfaLoginLimiter, signInLimiter } from "../rateLimit.ts";
 import { writeAudit } from "../audit.ts";
-import { randomToken, sha256 } from "../lib/compliance.ts";
+import { decryptMfaSecret, randomToken, sha256, verifyTotpStep } from "../lib/compliance.ts";
 import { appUrl, queueEmail } from "../lib/mailer.ts";
 import type { UserRole } from "../types.ts";
 
@@ -19,6 +19,12 @@ interface UserRow {
   credential_status: string;
   can_manage_admins: boolean;
   session_version: number;
+  failed_login_attempts: number;
+  locked_until: Date | string | null;
+  mfa_enabled: boolean;
+  mfa_secret: string | null;
+  mfa_last_used_step: number | string | null;
+  mfa_backup_codes: string[] | null;
 }
 
 const router = Router();
@@ -29,6 +35,28 @@ async function canManageAdminAccounts(userId: string, clinicId: string) {
     [userId, clinicId]
   );
   return result.rows[0]?.can_manage_admins === true;
+}
+
+
+function clearMfaChallengeCookie(res: import("express").Response) {
+  const secure = isProduction || config.COOKIE_SECURE;
+  res.clearCookie("mfa_challenge", {
+    httpOnly: true,
+    sameSite: secure ? "none" : "lax",
+    secure,
+    path: "/api/auth/mfa/verify",
+  });
+}
+
+function setMfaChallengeCookie(res: import("express").Response, token: string) {
+  const secure = isProduction || config.COOKIE_SECURE;
+  res.cookie("mfa_challenge", token, {
+    httpOnly: true,
+    sameSite: secure ? "none" : "lax",
+    secure,
+    maxAge: 5 * 60 * 1000,
+    path: "/api/auth/mfa/verify",
+  });
 }
 
 const loginSchema = z.object({
@@ -60,7 +88,8 @@ router.post("/login", signInLimiter, async (req, res) => {
   const identifier = parsed.data.identifier.trim();
   const normalizedPhone = identifier.replace(/\D/g, "");
   const result = await query<UserRow>(
-    `SELECT id, clinic_id, role, name, password_hash, credential_status, can_manage_admins, session_version
+    `SELECT id, clinic_id, role, name, password_hash, credential_status, can_manage_admins, session_version,
+            failed_login_attempts, locked_until, mfa_enabled, mfa_secret, mfa_last_used_step, mfa_backup_codes
      FROM users
      WHERE lower(email) = lower($1)
         OR ($2 <> '' AND regexp_replace(coalesce(phone_number, ''), '\\D', '', 'g') = $2)
@@ -69,11 +98,61 @@ router.post("/login", signInLimiter, async (req, res) => {
   );
 
   const user = result.rows[0];
-  if (!user || user.credential_status !== "active" || !(await verifyPassword(user.password_hash, parsed.data.password))) {
-    return res.status(401).json({ error: "Invalid credentials" });
+  const lockedUntilMs = user?.locked_until
+    ? (user.locked_until instanceof Date ? user.locked_until.getTime() : Date.parse(user.locked_until))
+    : 0;
+  if (lockedUntilMs > Date.now()) {
+    return res.status(429).json({ error: "Too many failed sign-in attempts. Try again in 15 minutes." });
   }
 
-  try { await query("UPDATE users SET last_signed_in_at = now(), updated_at = now() WHERE id = $1", [user.id]); } catch { /* non-fatal */ }
+  const passwordValid = Boolean(
+    user &&
+    user.credential_status === "active" &&
+    (await verifyPassword(user.password_hash, parsed.data.password))
+  );
+  if (!passwordValid) {
+    const failedAttempts = user ? Number(user.failed_login_attempts ?? 0) + 1 : 0;
+    if (user) {
+      await query(
+        `UPDATE users
+         SET failed_login_attempts = failed_login_attempts + 1,
+             locked_until = CASE
+               WHEN failed_login_attempts + 1 >= 5 THEN now() + interval '15 minutes'
+               ELSE locked_until
+             END,
+             updated_at = now()
+         WHERE id = $1`,
+        [user.id]
+      );
+    }
+    return failedAttempts >= 5
+      ? res.status(429).json({ error: "Too many failed sign-in attempts. Try again in 15 minutes." })
+      : res.status(401).json({ error: "Invalid credentials" });
+  }
+
+  if ((user.role === "admin" || user.role === "superadmin") && user.mfa_enabled) {
+    if (!user.mfa_secret) {
+      return res.status(503).json({ error: "MFA is enabled but the authenticator secret is unavailable" });
+    }
+    const secure = isProduction || config.COOKIE_SECURE;
+    res.clearCookie("access_token", {
+      httpOnly: true,
+      sameSite: secure ? "none" : "lax",
+      secure,
+      path: "/",
+    });
+    setMfaChallengeCookie(res, signMfaChallenge(user.id, user.session_version));
+    return res.json({ mfaRequired: true });
+  }
+
+  clearMfaChallengeCookie(res);
+  await query(
+    `UPDATE users
+     SET failed_login_attempts = 0, locked_until = NULL,
+         last_signed_in_at = now(), updated_at = now()
+     WHERE id = $1`,
+    [user.id]
+  );
 
   const sessionUser = { id: user.id, clinicId: user.clinic_id, role: user.role, name: user.name, sessionVersion: user.session_version, canManageAdmins: user.role === "admin" && user.can_manage_admins === true };
   req.user = sessionUser;
@@ -85,6 +164,122 @@ router.post("/login", signInLimiter, async (req, res) => {
   // the body. A token in a response body ends up in the browser's dev tools,
   // in any JavaScript that happens to read it, and in any proxy log that
   // records response bodies.
+  return res.json({ user: sessionUser });
+});
+
+
+const mfaLoginSchema = z.object({ code: z.string().trim().min(6).max(32) });
+
+router.post("/mfa/verify", mfaLoginLimiter, async (req, res) => {
+  const parsed = mfaLoginSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid MFA code" });
+
+  const challengeToken = req.cookies?.mfa_challenge;
+  if (!challengeToken) return res.status(401).json({ error: "MFA verification is required" });
+
+  let challenge: ReturnType<typeof verifyMfaChallenge>;
+  try {
+    challenge = verifyMfaChallenge(challengeToken);
+  } catch {
+    clearMfaChallengeCookie(res);
+    return res.status(401).json({ error: "MFA challenge expired. Sign in again." });
+  }
+
+  const result = await query<UserRow>(
+    `SELECT id, clinic_id, role, name, password_hash, credential_status, can_manage_admins, session_version,
+            failed_login_attempts, locked_until, mfa_enabled, mfa_secret, mfa_last_used_step, mfa_backup_codes
+     FROM users WHERE id = $1 LIMIT 1`,
+    [challenge.userId]
+  );
+  const user = result.rows[0];
+  if (
+    !user ||
+    user.session_version !== challenge.sessionVersion ||
+    user.credential_status !== "active" ||
+    !user.mfa_enabled ||
+    !user.mfa_secret ||
+    (user.role !== "admin" && user.role !== "superadmin")
+  ) {
+    clearMfaChallengeCookie(res);
+    return res.status(401).json({ error: "MFA challenge is no longer valid. Sign in again." });
+  }
+
+  const lockedUntilMs = user.locked_until
+    ? (user.locked_until instanceof Date ? user.locked_until.getTime() : Date.parse(user.locked_until))
+    : 0;
+  if (lockedUntilMs > Date.now()) {
+    return res.status(429).json({ error: "Too many failed sign-in attempts. Try again in 15 minutes." });
+  }
+
+  let secret: string;
+  try {
+    secret = decryptMfaSecret(user.mfa_secret);
+  } catch {
+    return res.status(503).json({ error: "MFA verification is temporarily unavailable" });
+  }
+  const normalizedCode = parsed.data.code.trim().toUpperCase();
+  const matchedStep = /^\d{6}$/.test(normalizedCode)
+    ? verifyTotpStep(secret, normalizedCode)
+    : null;
+  const backupCodeHash = matchedStep === null ? sha256(normalizedCode) : null;
+  const backupCodeValid = backupCodeHash !== null &&
+    Array.isArray(user.mfa_backup_codes) &&
+    user.mfa_backup_codes.includes(backupCodeHash);
+
+  if (matchedStep === null && !backupCodeValid) {
+    const failedAttempts = Number(user.failed_login_attempts ?? 0) + 1;
+    await query(
+      `UPDATE users
+       SET failed_login_attempts = failed_login_attempts + 1,
+           locked_until = CASE
+             WHEN failed_login_attempts + 1 >= 5 THEN now() + interval '15 minutes'
+             ELSE locked_until
+           END,
+           updated_at = now()
+       WHERE id = $1`,
+      [user.id]
+    );
+    return failedAttempts >= 5
+      ? res.status(429).json({ error: "Too many MFA verification attempts. Try again in 15 minutes." })
+      : res.status(401).json({ error: "Invalid authenticator code" });
+  }
+
+  const accepted = matchedStep !== null
+    ? await query<{ id: string }>(
+        `UPDATE users
+         SET mfa_last_used_step = $1, failed_login_attempts = 0, locked_until = NULL,
+             last_signed_in_at = now(), updated_at = now()
+         WHERE id = $2 AND session_version = $3 AND mfa_enabled = true
+           AND (mfa_last_used_step IS NULL OR mfa_last_used_step < $1)
+         RETURNING id`,
+        [matchedStep, user.id, challenge.sessionVersion]
+      )
+    : await query<{ id: string }>(
+        `UPDATE users
+         SET mfa_backup_codes = mfa_backup_codes - $1,
+             failed_login_attempts = 0, locked_until = NULL,
+             last_signed_in_at = now(), updated_at = now()
+         WHERE id = $2 AND session_version = $3 AND mfa_enabled = true
+           AND mfa_backup_codes ? $1
+         RETURNING id`,
+        [backupCodeHash, user.id, challenge.sessionVersion]
+      );
+  if (!accepted.rows[0]) {
+    return res.status(401).json({ error: "Authenticator code or backup code has already been used" });
+  }
+
+  const sessionUser = {
+    id: user.id,
+    clinicId: user.clinic_id,
+    role: user.role,
+    name: user.name,
+    sessionVersion: user.session_version,
+    canManageAdmins: user.role === "admin" && user.can_manage_admins === true,
+  };
+  req.user = sessionUser;
+  setSessionCookie(res, signAccessToken(sessionUser));
+  clearMfaChallengeCookie(res);
+  try { await writeAudit(req, "admin_sign_in_mfa", "auth", user.id, { method: matchedStep !== null ? "totp" : "backup_code" }); } catch { /* non-fatal */ }
   return res.json({ user: sessionUser });
 });
 

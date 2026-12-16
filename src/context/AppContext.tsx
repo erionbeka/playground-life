@@ -268,7 +268,7 @@ export interface AppState {
 
   adminUsers: AdminUser[];
   therapistUsers: TherapistUser[];
-  signInAdmin: (email: string, password: string) => MaybePromise<boolean>;
+  signInAdmin: (email: string, password: string, mfaCode?: string) => MaybePromise<boolean | "mfa-required">;
   signInTherapist: (email: string, password: string) => MaybePromise<boolean>;
   signInFamily: (phoneNumber: string, password: string) => MaybePromise<{ childId: string | null; familyMemberId: string } | null>;
   signOut: () => MaybePromise<void>;

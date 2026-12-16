@@ -34,6 +34,8 @@ vi.mock("../auth.ts", () => ({
   hashPassword: vi.fn(async (password: string) => `hashed-${password}`),
   verifyPassword: vi.fn(async () => true),
   signAccessToken: vi.fn(() => "signed-test-token"),
+  signMfaChallenge: vi.fn(() => "challenge-token"),
+  verifyMfaChallenge: vi.fn(() => ({ userId: "user-1", sessionVersion: 0 })),
   verifyAccessToken: vi.fn(() => ({ id: "user-admin", clinicId: "clinic-1", role: "admin", name: "Admin", sessionVersion: 0 })),
 }));
 
@@ -60,6 +62,7 @@ describe("clinic records persist to the database", () => {
     const response = await request(app)
       .post("/api/auth/staff")
       .set("Cookie", "access_token=admin-token")
+      .set("Origin", "http://localhost:8080")
       .send({ role: "therapist", name: "New Therapist", email: "n@example.com", password: "CorrectHorseBatteryStaple1" })
       .expect(201);
 
@@ -76,6 +79,7 @@ describe("clinic records persist to the database", () => {
     const response = await request(app)
       .post("/api/children")
       .set("Cookie", "access_token=admin-token")
+      .set("Origin", "http://localhost:8080")
       .send({
         firstName: "Robin",
         displayName: "Robin",
@@ -98,6 +102,7 @@ describe("clinic records persist to the database", () => {
     await request(app)
       .post("/api/children")
       .set("Cookie", "access_token=admin-token")
+      .set("Origin", "http://localhost:8080")
       .send({
         firstName: "Robin",
         displayName: "Robin",

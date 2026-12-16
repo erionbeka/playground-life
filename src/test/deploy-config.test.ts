@@ -14,10 +14,14 @@ describe("deployment configuration", () => {
     expect(template).not.toContain("proxy_pass http://127.0.0.1:4000;");
   });
 
-  it("renders the nginx template in the web image", () => {
+  it("uses the hardened container nginx configuration in the web image", () => {
     const dockerfile = read("Dockerfile.web");
-    expect(dockerfile).toContain("/etc/nginx/templates/default.conf.template");
-    expect(dockerfile).toContain("ENV API_UPSTREAM=api:4000");
+    const containerConfig = read("deploy/nginx.container.conf");
+    expect(dockerfile).toContain("deploy/nginx.container.conf");
+    expect(dockerfile).toContain("COPY --from=build /app/dist /var/www/html");
+    expect(dockerfile).toContain("USER 101:101");
+    expect(containerConfig).toContain("proxy_pass http://playground_api;");
+    expect(containerConfig).toContain("limit_req zone=auth_limit");
   });
 
   it("ships the security headers into the web image", () => {

@@ -20,6 +20,8 @@ vi.mock("../auth.ts", () => ({
   hashPassword: vi.fn(async (password: string) => `hashed-${password}`),
   verifyPassword: vi.fn(async () => passwordIsCorrect.value),
   signAccessToken: vi.fn(() => "signed-test-token"),
+  signMfaChallenge: vi.fn(() => "challenge-token"),
+  verifyMfaChallenge: vi.fn(() => ({ userId: "user-1", sessionVersion: 0 })),
   verifyAccessToken: vi.fn(() => ({ id: "user-1", clinicId: "clinic-1", role: "therapist", name: "Dr. Lane" })),
 }));
 
@@ -76,7 +78,7 @@ describe("sign-in throttling", () => {
       failed.push(response.status);
     }
 
-    expect(failed.slice(0, 20).every((status) => status === 401)).toBe(true);
-    expect(failed.slice(20).every((status) => status === 429)).toBe(true);
+    expect(failed.slice(0, 8).every((status) => status === 401)).toBe(true);
+    expect(failed.slice(8).every((status) => status === 429)).toBe(true);
   });
 });

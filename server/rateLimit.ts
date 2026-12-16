@@ -16,8 +16,8 @@ const message = (error: string) => ({ error });
 
 export const signInLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 20,
-  standardHeaders: "draft-7",
+  limit: 8,
+  standardHeaders: "draft-8",
   legacyHeaders: false,
   skipSuccessfulRequests: true,
   message: message("Too many failed sign-in attempts. Wait a few minutes and try again."),
@@ -27,7 +27,7 @@ export const signInLimiter: RateLimitRequestHandler = rateLimit({
 export const resetRequestLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
-  standardHeaders: "draft-7",
+  standardHeaders: "draft-8",
   legacyHeaders: false,
   message: message("Too many reset requests. Wait a few minutes and try again."),
 });
@@ -36,7 +36,7 @@ export const resetRequestLimiter: RateLimitRequestHandler = rateLimit({
 export const resetConfirmLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
-  standardHeaders: "draft-7",
+  standardHeaders: "draft-8",
   legacyHeaders: false,
   message: message("Too many attempts. Wait a few minutes and try again."),
 });
@@ -45,7 +45,25 @@ export const resetConfirmLimiter: RateLimitRequestHandler = rateLimit({
 export const invitationAcceptLimiter: RateLimitRequestHandler = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
-  standardHeaders: "draft-7",
+  standardHeaders: "draft-8",
   legacyHeaders: false,
   message: message("Too many attempts. Wait a few minutes and try again."),
+});
+
+/** MFA enrollment and disable require short numeric TOTP codes. */
+export const mfaLimiter: RateLimitRequestHandler = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 8,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: message("Too many MFA verification attempts. Wait before trying again."),
+});
+
+/** TOTP login verification is stricter than ordinary authenticated API traffic. */
+export const mfaLoginLimiter: RateLimitRequestHandler = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 8,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: message("Too many MFA verification attempts. Wait before trying again."),
 });

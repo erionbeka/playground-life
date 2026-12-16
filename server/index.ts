@@ -4,6 +4,7 @@ import express, { type ErrorRequestHandler } from "express";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import { config, databaseTarget } from "./config.ts";
+import { closePool } from "./db.ts";
 import authRoutes from "./routes/auth.ts";
 import childrenRoutes from "./routes/children.ts";
 import familiesRoutes from "./routes/families.ts";
@@ -21,6 +22,8 @@ import { childDataRoutes } from "./routes/childData.ts";
 import { rewardRoutes } from "./routes/rewards.ts";
 import { healthRoutes } from "./routes/health.ts";
 import superadminRoutes from "./routes/superadmin.ts";
+import { csrfOriginGuard } from "./middleware.ts";
+import { requestObservability } from "./observability.ts";
 
 export function createApp() {
   const app = express();
@@ -31,11 +34,36 @@ export function createApp() {
   // which makes the rate limiter count all visitors as one caller and puts
   // the proxy's address in the audit log.
   app.set("trust proxy", config.TRUST_PROXY);
-  app.use(helmet());
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+        imgSrc: ["'self'", "data:", "blob:", "https:"],
+        connectSrc: ["'self'", "https:", "wss:"],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+  }));
   app.use(cors({ origin: config.CORS_ORIGINS, credentials: true }));
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
-  app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }));
+  app.use(requestObservability);
+  // Protect every mutating API route before any router can handle it.
+  app.use(csrfOriginGuard);
+  app.use("/api", rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 300,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    skip: (req) => req.path === "/health",
+  }));
 
   app.get("/health", (_req, res) => res.json({ ok: true }));
   app.use("/api", healthRoutes);
@@ -95,29 +123,60 @@ if (process.env.NODE_ENV !== "test") {
     const message = error instanceof Error ? error.message : String(error);
     console.error("=".repeat(72));
     console.error("Playground Life API cannot reach the database.");
-    console.error(`  Database:     ${databaseTarget()}`);
-    console.error(`  Error:        ${message}`);
-    console.error("");
-    console.error("Fix one of these:");
-    console.error("  - start the database:  docker compose up -d postgres");
-    console.error("  - apply migrations:    npm run db:migrate");
-    console.error("  - check DATABASE_URL and POSTGRES_PORT agree in .env");
+    console.error("  Database:     " + databaseTarget());
+    console.error("  Error:        " + message);
     console.error("=".repeat(72));
+    // Production containers must not appear healthy while the database or
+    // migrations are unavailable. Compose/Kubernetes will retry the process.
+    if (config.NODE_ENV === "production") throw error;
   }
 
-  createApp().listen(config.PORT, () => {
-    console.log(`Playground Life API listening on port ${config.PORT}`);
-    // Autonomous mail delivery: process the outbox every 5 minutes so the
-    // separate mail worker is not required.
-    setInterval(() => {
-      import("./lib/mailer.ts")
-        .then((m) => m.deliverQueued())
-        .catch((e) => console.error("mail delivery error:", e));
-    }, 5 * 60 * 1000);
-    // run once at startup
+  const server = createApp().listen(config.PORT, () => {
+    console.log("Playground Life API listening on port " + config.PORT);
+  });
+
+  const mailerTimer = setInterval(() => {
     import("./lib/mailer.ts")
       .then((m) => m.deliverQueued())
       .catch((e) => console.error("mail delivery error:", e));
+  }, 5 * 60 * 1000);
+  import("./lib/mailer.ts")
+    .then((m) => m.deliverQueued())
+    .catch((e) => console.error("mail delivery error:", e));
+
+  let shuttingDown = false;
+  const shutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log("Received " + signal + "; closing Playground Life API");
+    const forceExit = setTimeout(() => {
+      console.error("Graceful shutdown timed out");
+      process.exit(1);
+    }, 10_000);
+    forceExit.unref();
+    clearInterval(mailerTimer);
+    server.close(async (error) => {
+      if (error) console.error("HTTP server shutdown error:", error);
+      try {
+        await closePool();
+        clearTimeout(forceExit);
+        process.exitCode = error ? 1 : 0;
+      } catch (closeError) {
+        console.error("Database pool shutdown error:", closeError);
+        clearTimeout(forceExit);
+        process.exitCode = 1;
+      }
+    });
+  };
+
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.on("unhandledRejection", (reason) => {
+    console.error("Unhandled promise rejection:", reason);
+  });
+  process.on("uncaughtException", (error) => {
+    console.error("Uncaught exception; terminating:", error);
+    process.exit(1);
   });
 }
 

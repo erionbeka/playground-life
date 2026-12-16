@@ -30,6 +30,8 @@ vi.mock("../auth.ts", () => ({
   hashPassword: vi.fn(async (password: string) => `hashed-${password}`),
   verifyPassword: vi.fn(async () => true),
   signAccessToken: vi.fn(() => "signed-test-token"),
+  signMfaChallenge: vi.fn(() => "challenge-token"),
+  verifyMfaChallenge: vi.fn(() => ({ userId: "user-1", sessionVersion: 0 })),
   verifyAccessToken: vi.fn((token: string) => {
     if (token === "admin-token") return { id: "user-admin", clinicId: "clinic-1", role: "admin", name: "Admin", sessionVersion: 0 };
     if (token === "therapist-token") return { id: "user-therapist", clinicId: "clinic-1", role: "therapist", name: "Therapist", sessionVersion: 0 };
@@ -63,6 +65,7 @@ describe("staff invitations", () => {
     const response = await request(app)
       .post("/api/security/invitations")
       .set("Cookie", "access_token=admin-token")
+      .set("Origin", "http://localhost:8080")
       .send({ email: "new.therapist@example.com", role: "therapist" })
       .expect(201);
 
@@ -78,6 +81,7 @@ describe("staff invitations", () => {
     await request(app)
       .post("/api/security/invitations")
       .set("Cookie", "access_token=therapist-token")
+      .set("Origin", "http://localhost:8080")
       .send({ email: "x@example.com", role: "therapist" })
       .expect(403);
   });
