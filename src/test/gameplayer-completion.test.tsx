@@ -113,7 +113,8 @@ describe("GamePlayer pending result protection", () => {
     await waitFor(() => expect(screen.getByText(/did it|finished strong|completed another challenge/i)).toBeInTheDocument());
 
     const saved = await fakeApi.listAssignments();
-    const savedResult = saved.assignments.find((entry) => entry.id === "hw-1")?.results[0];
+    const savedAssignment = saved.assignments.find((entry) => (entry as { id?: string }).id === "hw-1") as { results?: unknown[] } | undefined;
+    const savedResult = savedAssignment?.results?.[0];
     expect(savedResult).toMatchObject({
       trials: 2,
       correctTrials: 2,
