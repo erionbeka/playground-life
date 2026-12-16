@@ -36,7 +36,7 @@ const memoryLabels: Record<string, string> = {
   "🔴": "red circle", "🔵": "blue circle", "🟢": "green circle", "🟡": "yellow circle", "🟣": "purple circle",
   "🔺": "triangle", "🟦": "square", "⚪": "circle", "⭐": "star", "🔷": "diamond",
   "🐶": "dog", "🐱": "cat", "🐰": "rabbit", "🐸": "frog", "🐦": "bird",
-  "🎈": "balloon", "🧩": "puzzle", "🪁": "kite",
+  "🎈": "balloon", "🧩": "puzzle",
   CAT: "cat", SUN: "sun", TREE: "tree", BALL: "ball", BIRD: "bird",
 };
 
