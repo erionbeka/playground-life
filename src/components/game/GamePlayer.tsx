@@ -117,13 +117,17 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   }, [playTapSound]);
 
   const recordActivityEvent = useCallback((type: string, detail?: string) => {
-    void recordChildEvent(assignment.childId, type, detail, {
-      assignmentId: assignment.id,
-      gameId,
-    }).catch((error) => {
-      console.error("Failed to persist child activity event:", error);
-      setEventPersistenceWarning(true);
-    });
+    void (async () => {
+      try {
+        await recordChildEvent(assignment.childId, type, detail, {
+          assignmentId: assignment.id,
+          gameId,
+        });
+      } catch (error) {
+        console.error("Failed to persist child activity event:", error);
+        setEventPersistenceWarning(true);
+      }
+    })();
   }, [assignment.childId, assignment.id, gameId, recordChildEvent]);
 
   const handleAacLog = useCallback(
@@ -346,7 +350,7 @@ export default function GamePlayer({ gameId, assignment, onComplete, onExit }: P
   }
 
   const engineProps = { game: runtimeGame, onInteraction: handleInteraction, onComplete: handleGameComplete };
-  const configuredAccess = runtimeGame.config.forceAccess;
+  const configuredAccess = runtimeGame.config["forceAccess"];
   const modeOverride = configuredAccess === "switch" || configuredAccess === "dwell" ? configuredAccess : undefined;
 
   return (
