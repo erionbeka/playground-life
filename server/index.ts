@@ -131,7 +131,7 @@ if (process.env.NODE_ENV !== "test") {
     if (config.NODE_ENV === "production") throw error;
   }
 
-  const server = createApp().listen(config.PORT, "127.0.0.1", () => {
+  const server = createApp().listen(config.PORT, config.BIND_HOST, () => {
     console.log("Playground Life API listening on port " + config.PORT);
   });
 
