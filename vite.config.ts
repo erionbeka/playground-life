@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import fs from "fs";
@@ -11,7 +11,7 @@ import fs from "fs";
 // links, so a 404 there would break password reset and staff invitations.
 const spaFallbackRoutes = ["terms", "reset", "accept-invite"];
 
-const spaFallback = () => ({
+const spaFallback = (): Plugin => ({
   name: "spa-fallback-routes",
   apply: "build",
   closeBundle() {
@@ -136,7 +136,7 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
-    plugins: [react(), production && spaFallback()].filter(Boolean),
+    plugins: production ? [react(), spaFallback()] : [react()],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),
