@@ -18,7 +18,7 @@ const heroCritter = {
   blush: "hsl(10 70% 75%)",
 };
 
-const pals: { shape: CritterShape; color: string; blush: string; caption: string; sub: string; mood: CritterMood }[] = [
+const pals: { shape: CritterShape; color: string; blush: string; captionKey: string; subKey: string; mood: CritterMood }[] = [
   { shape: "cat", color: "hsl(199 60% 52%)", blush: "hsl(10 70% 75%)", captionKey: "palPlay", subKey: "palPlaySub", mood: "play" },
   { shape: "frog", color: "hsl(142 40% 58%)", blush: "hsl(10 70% 75%)", captionKey: "palGrow", subKey: "palGrowSub", mood: "grow" },
   { shape: "bunny", color: "hsl(260 40% 72%)", blush: "hsl(25 80% 70%)", captionKey: "palCommunicate", subKey: "palCommunicateSub", mood: "communicate" },
