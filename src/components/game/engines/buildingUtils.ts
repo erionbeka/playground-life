@@ -15,7 +15,7 @@ const buildPieces: Record<string, string[]> = {
   default: ["[]", "/\\", "[]", "*"],
 };
 
-interface ShapeBuildConfig {
+export interface ShapeBuildConfig {
   scene?: string;
   template?: string[];
   pieceOptions?: string[];
