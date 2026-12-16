@@ -30,6 +30,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 4000
+      BIND_HOST: 0.0.0.0
       DATABASE_URL: postgres://${POSTGRES_USER:-playground}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-playground_life}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
