@@ -142,11 +142,9 @@
     "tsx": {
       "esbuild": "^0.28.2"
     },
-    "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.1"
-    },
     "picomatch": "file:vendor/picomatch",
     "tar": "^8.0.5",
-    "dompurify": "^3.5.1"
+    "dompurify": "^3.5.1",
+    "minimatch": "^11.0.13"
   }
 }
