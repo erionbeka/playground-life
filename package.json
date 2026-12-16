@@ -27,7 +27,10 @@
     "notices": "node scripts/third-party-notices.mjs",
     "headers": "node scripts/license-headers.mjs",
     "headers:check": "node scripts/license-headers.mjs --check",
-    "headers:write": "node scripts/license-headers.mjs --write"
+    "headers:write": "node scripts/license-headers.mjs --write",
+    "typecheck:app": "tsc -p tsconfig.app.json --noEmit",
+    "typecheck:node": "tsc -p tsconfig.node.json --noEmit",
+    "typecheck": "npm run typecheck:app && npm run typecheck:node && npm run typecheck:server"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
