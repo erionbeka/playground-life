@@ -50,7 +50,7 @@ env.DATABASE_URL = "postgres://test:test@127.0.0.1:5432/test";
 env.NODE_ENV = "test";
 
 process.stdout.write("Running Vitest with four isolated migration databases.\n");
-const vitest = require.resolve("vitest/vitest.mjs");
+const vitest = require("node:path").join(process.cwd(), "node_modules", "vitest", "vitest.mjs");
 const result = spawnSync(process.execPath, [vitest, "run"], {
   stdio: "inherit",
   env,
