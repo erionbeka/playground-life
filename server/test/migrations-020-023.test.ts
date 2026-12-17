@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -70,6 +71,7 @@ describe("migrations 020-023", () => {
   });
 
   it("rejects a family-child link that crosses clinic boundaries", async () => {
+    const runId = randomUUID();
     const clinicA = (await pool.query(
       "INSERT INTO clinics (name) VALUES ('Migration test clinic A') RETURNING id"
     )).rows[0].id as string;
@@ -79,15 +81,15 @@ describe("migrations 020-023", () => {
 
     const userA = (await pool.query(
       `INSERT INTO users (clinic_id, role, name, email, password_hash)
-       VALUES ($1, 'parent', 'Test Parent A', 'migration-parent-a@example.test', 'test-hash')
+       VALUES ($1, 'parent', 'Test Parent A', $2, 'test-hash')
        RETURNING id`,
-      [clinicA]
+      [clinicA, `migration-parent-a-${runId}@example.test`]
     )).rows[0].id as string;
     const userB = (await pool.query(
       `INSERT INTO users (clinic_id, role, name, email, password_hash)
-       VALUES ($1, 'parent', 'Test Parent B', 'migration-parent-b@example.test', 'test-hash')
+       VALUES ($1, 'parent', 'Test Parent B', $2, 'test-hash')
        RETURNING id`,
-      [clinicB]
+      [clinicB, `migration-parent-b-${runId}@example.test`]
     )).rows[0].id as string;
     const childA = (await pool.query(
       `INSERT INTO children (clinic_id, first_name, display_name)
