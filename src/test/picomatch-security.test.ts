@@ -22,7 +22,7 @@ describe("vendored picomatch ReDoS safeguards", () => {
       timeout: 1500,
     });
 
-    expect(result.error?.code).not.toBe("ETIMEDOUT");
+    expect((result.error as NodeJS.ErrnoException | undefined)?.code).not.toBe("ETIMEDOUT");
     expect(result.status, result.stderr || result.stdout).toBe(0);
   });
 
@@ -41,7 +41,7 @@ describe("vendored picomatch ReDoS safeguards", () => {
       timeout: 1500,
     });
 
-    expect(result.error?.code).not.toBe("ETIMEDOUT");
+    expect((result.error as NodeJS.ErrnoException | undefined)?.code).not.toBe("ETIMEDOUT");
     expect(result.status, result.stderr || result.stdout).toBe(0);
   });
 });

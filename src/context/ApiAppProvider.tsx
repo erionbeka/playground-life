@@ -749,7 +749,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       const response = mfaCode
         ? await productionApi.verifyAdminMfa(mfaCode)
         : await productionApi.login(identifier, password);
-      if (response.mfaRequired) return "mfa-required";
+      if ("mfaRequired" in response && response.mfaRequired) return "mfa-required";
       if (!response.user) return false;
       user = response.user;
     } catch (error) {
@@ -1090,7 +1090,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
       try {
         localStorage.setItem("pendingGameResults", JSON.stringify(queue));
       } catch (error) {
-        throw new Error("The completed result could not be stored safely on this device, so it was not sent.", { cause: error });
+        throw Object.assign(new Error("The completed result could not be stored safely on this device, so it was not sent."), { cause: error });
       }
 
       try {

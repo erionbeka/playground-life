@@ -6,7 +6,7 @@ import { createSessionRecorder } from "@/lib/gameAnalytics";
 import { buildCompletionMetrics, GameCompletionMetrics, masteryForSupport, withTrace } from "../gameCompletion";
 import LearningLabel from "../LearningLabel";
 import RoundProgress from "../RoundProgress";
-import { getBuildGridDimensions, getBuildLayout, getBuildPieceOptions, getBuildTemplate } from "./buildingUtils";
+import { getBuildGridDimensions, getBuildLayout, getBuildPieceOptions, getBuildTemplate, type ShapeBuildConfig } from "./buildingUtils";
 
 interface Props {
   game: GameConfig;

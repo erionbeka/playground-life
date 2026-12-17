@@ -24,6 +24,8 @@ const emptyGame: AuthoredGame = {
 };
 
 function EngineContentFields({ game, update }: { game: AuthoredGame; update: (patch: Partial<AuthoredGame>) => void }) {
+  const { lang } = useLanguage();
+  const t = (en: string, sq: string) => lang === "sq" ? sq : en;
   const setConfig = (key: string, value: unknown) => update({ config: { ...game.config, [key]: value } });
   const list = (key: string) => (Array.isArray(game.config[key]) ? (game.config[key] as string[]) : []);
 

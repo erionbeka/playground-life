@@ -241,7 +241,7 @@ const LABEL_EMOJI: Record<string, string> = {
   nail: "🔩",
   summer: "☀️",
   fall: "🍂",
-  sun: "☀️",
+
   cube: "🧊",
   microphone: "🎤",
   "music note": "🎵",
@@ -284,15 +284,12 @@ const LABEL_EMOJI: Record<string, string> = {
   teeth: "🦷",
   story: "📖",
   sleep: "😴",
-  bag: "🎒",
+
   snack: "🍫",
   zip: "🤐",
-  fork: "🍴",
-  napkin: "🧻",
-  list: "📝",
-  cart: "🛒",
+
   choose: "🛍️",
-  pay: "💳",
+
   start: "🎬",
   problem: "⚡",
   try: "🏃",

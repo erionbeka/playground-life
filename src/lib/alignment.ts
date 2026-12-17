@@ -87,7 +87,7 @@ const ENGINE_DEFAULTS: Partial<Record<GameEngine, GameAlignment>> = {
     aac: { matrixLevel: 5, functions: ["choice", "comment"], access: ["touch"], representation: "symbol", fieldSize: 4, competencies: ["linguistic"] },
   },
   "choice-request": {
-    ablls: ["requests", "social-interaction", "self-advocacy"],
+    ablls: ["requests", "social-interaction"],
     aac: { matrixLevel: 5, functions: ["request", "choice", "help"], access: ["touch", "gesture", "vocal"], representation: "symbol", fieldSize: 4, competencies: ["linguistic", "social"] },
   },
   regulation: {

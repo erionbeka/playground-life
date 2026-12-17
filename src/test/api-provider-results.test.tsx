@@ -48,13 +48,13 @@ function CompletionProbe() {
       <button
         disabled={!ready}
         onClick={() => {
-          void completeGame("assignment-1", {
+          void Promise.resolve(completeGame("assignment-1", {
             gameId: "game-020",
             completedAt: "2026-11-07",
             durationSeconds: 90,
             score: 85,
             interactions: 12,
-          }).then((outcome) => setCompletionStatus(outcome.status));
+          })).then((outcome) => setCompletionStatus(outcome.status));
         }}
       >
         Complete game
@@ -102,13 +102,13 @@ function FamilyCompletionProbe() {
       <button
         disabled={!ready}
         onClick={() => {
-          void completeGame("assignment-family", {
+          void Promise.resolve(completeGame("assignment-family", {
             gameId: "game-020",
             completedAt: "2026-12-04",
             durationSeconds: 90,
             score: 85,
             interactions: 12,
-          }).then((outcome) => setCompletionStatus(outcome.status));
+          })).then((outcome) => setCompletionStatus(outcome.status));
         }}
       >
         Complete family game
