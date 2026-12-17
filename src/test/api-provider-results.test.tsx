@@ -108,7 +108,7 @@ function FamilyCompletionProbe() {
             durationSeconds: 90,
             score: 85,
             interactions: 12,
-          }).then((outcome) => setCompletionStatus(outcome.status));
+          })).then((outcome) => setCompletionStatus(outcome.status));
         }}
       >
         Complete family game
