@@ -7,7 +7,7 @@ import { Pool } from "pg";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const migrationsDir = path.join(dirname, "..", "sql");
-const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL_MIGRATION_030;
 
 if (!TEST_DATABASE_URL) {
   throw new Error("TEST_DATABASE_URL is required; run against a disposable PostgreSQL database.");

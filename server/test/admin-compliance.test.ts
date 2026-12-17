@@ -4,10 +4,11 @@ import express from "express";
 import request from "supertest";
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
-import { chmod, mkdir, stat, unlink } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, rm, stat, unlink, writeFile } from "node:fs/promises";
 import { createReadStream, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import path from "node:path";
+import { tmpdir } from "node:os";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 
@@ -174,35 +175,60 @@ describe("backup run operator authorization", () => {
     }
   });
 
-  it("verifies advisory lock client is released after a failed backup (HTTP route)", async () => {
-    const prev = process.env.ALLOW_BACKUP;
-    process.env.ALLOW_BACKUP = "true";
+  it("releases the advisory lock and cleans up after pg_dump fails (HTTP route)", async () => {
+    const previous = {
+      allowBackup: process.env.ALLOW_BACKUP,
+      backupDir: process.env.BACKUP_DIR,
+      databaseUrl: process.env.DATABASE_URL,
+      path: process.env.PATH,
+    };
+    const backupDir = await mkdtemp(path.join(tmpdir(), "playground-backup-output-"));
+    const binDir = await mkdtemp(path.join(tmpdir(), "playground-fake-pgdump-"));
+    const fakePgDump = path.join(binDir, "pg_dump");
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      // The route uses real spawn (pg_dump not installed → ENOENT), so the
-      // backup fails, but the finally block must still release the lock.
+      process.env.ALLOW_BACKUP = "true";
+      process.env.BACKUP_DIR = backupDir;
+      process.env.DATABASE_URL = "postgres://backup-user:topsecret@localhost/playground_life";
+      process.env.PATH = `${binDir}${path.delimiter}${previous.path ?? ""}`;
+      await writeFile(fakePgDump, '#!/bin/sh\necho "failed postgres://pg-user:pg-secret@db.example.test/clinic" >&2\nexit 1\n', { mode: 0o700 });
+      await chmod(fakePgDump, 0o700);
+
       const lockClient = {
         query: vi.fn().mockResolvedValue({ rows: [{ lock_acquired: true }] }),
         release: vi.fn(),
       };
       poolConnectMock.mockResolvedValueOnce(lockClient);
-
       queryMock
-        .mockResolvedValueOnce({ rows: [{ is_operator: true }] }) // operator check
-        .mockResolvedValueOnce({ rows: [{ id: "run-1" }] }) // insert backup_runs
-        .mockResolvedValueOnce({ rows: [{ count: "1" }] }); // UPDATE backup_runs failed
-
-      const file = `/tmp/test-backups/lock-fail-${Date.now()}.sql.gz`;
-      await mkdir(path.dirname(file), { recursive: true });
+        .mockResolvedValueOnce({ rows: [{ is_operator: true }] })
+        .mockResolvedValueOnce({ rows: [{ id: "run-1" }] })
+        .mockResolvedValueOnce({ rows: [{ count: "1" }] });
 
       const response = await request(buildApp("clinic-7"))
         .post("/api/admin/compliance/backup/run");
 
       expect(response.status).toBe(500);
-      expect(lockClient.release.mock.calls.length).toBeGreaterThan(0);
-
-      await unlink(file).catch(() => undefined);
+      expect(response.body).toEqual({ error: "Backup failed", runId: "run-1" });
+      expect(lockClient.query).toHaveBeenCalledWith(expect.stringContaining("pg_advisory_unlock"));
+      expect(lockClient.release).toHaveBeenCalledTimes(1);
+      await expect(readdir(backupDir)).resolves.toEqual([]);
+      const loggedDetails = errorSpy.mock.calls.flat().join(" ");
+      expect(loggedDetails).not.toContain("topsecret");
+      expect(loggedDetails).not.toContain("pg-secret");
     } finally {
-      process.env.ALLOW_BACKUP = prev;
+      errorSpy.mockRestore();
+      if (previous.allowBackup === undefined) delete process.env.ALLOW_BACKUP;
+      else process.env.ALLOW_BACKUP = previous.allowBackup;
+      if (previous.backupDir === undefined) delete process.env.BACKUP_DIR;
+      else process.env.BACKUP_DIR = previous.backupDir;
+      if (previous.databaseUrl === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = previous.databaseUrl;
+      if (previous.path === undefined) delete process.env.PATH;
+      else process.env.PATH = previous.path;
+      await Promise.all([
+        rm(backupDir, { recursive: true, force: true }),
+        rm(binDir, { recursive: true, force: true }),
+      ]);
     }
   });
 });
