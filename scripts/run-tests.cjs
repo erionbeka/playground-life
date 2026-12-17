@@ -1,5 +1,7 @@
 const { spawnSync } = require("node:child_process");
+const path = require("node:path");
 const dotenv = require("dotenv");
+const { Client } = require("pg");
 
 dotenv.config({ quiet: true });
 
@@ -38,23 +40,59 @@ const isolatedDatabases = {
   TEST_DATABASE_URL_MIGRATION_030: "playground_test_migration_030",
 };
 
-const env = { ...process.env };
-for (const [key, databaseName] of Object.entries(isolatedDatabases)) {
-  const isolatedUrl = new URL(baseUrl.toString());
-  isolatedUrl.pathname = `/${databaseName}`;
-  env[key] = isolatedUrl.toString();
+async function ensureIsolatedDatabases() {
+  // Connect only to the explicitly allow-listed local base database. The test
+  // suites themselves receive only the four isolated database URLs below.
+  const adminClient = new Client({ connectionString: rawDatabaseUrl });
+  await adminClient.connect();
+  try {
+    for (const databaseName of Object.values(isolatedDatabases)) {
+      const existing = await adminClient.query(
+        "SELECT pg_get_userbyid(datdba) AS owner FROM pg_database WHERE datname = $1",
+        [databaseName]
+      );
+
+      if (existing.rowCount === 0) {
+        // Names come only from the fixed allow-list above, not user input.
+        await adminClient.query(`CREATE DATABASE "${databaseName}" OWNER CURRENT_USER`);
+        process.stdout.write(`Created isolated test database: ${databaseName}\n`);
+      } else if (existing.rows[0].owner !== (await adminClient.query("SELECT current_user AS name")).rows[0].name) {
+        throw new Error(`Existing isolated database ${databaseName} is not owned by the current database user`);
+      }
+    }
+  } finally {
+    await adminClient.end();
+  }
 }
 
-// Prevent tests from accidentally using the production-like base URL directly.
-env.DATABASE_URL = "postgres://test:test@127.0.0.1:5432/test";
-env.NODE_ENV = "test";
+async function main() {
+  try {
+    await ensureIsolatedDatabases();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    fail(`could not prepare isolated migration databases (${message})`);
+  }
 
-process.stdout.write("Running Vitest with four isolated migration databases.\n");
-const vitest = require("node:path").join(process.cwd(), "node_modules", "vitest", "vitest.mjs");
-const result = spawnSync(process.execPath, [vitest, "run"], {
-  stdio: "inherit",
-  env,
-  cwd: process.cwd(),
-});
+  const env = { ...process.env };
+  for (const [key, databaseName] of Object.entries(isolatedDatabases)) {
+    const isolatedUrl = new URL(baseUrl.toString());
+    isolatedUrl.pathname = `/${databaseName}`;
+    env[key] = isolatedUrl.toString();
+  }
 
-process.exit(result.status ?? 1);
+  // Prevent tests from accidentally using the production-like base URL directly.
+  env.DATABASE_URL = "postgres://test:test@127.0.0.1:5432/test";
+  env.NODE_ENV = "test";
+
+  process.stdout.write("Running Vitest with four isolated migration databases.\\n");
+  const vitest = path.join(process.cwd(), "node_modules", "vitest", "vitest.mjs");
+  const result = spawnSync(process.execPath, [vitest, "run"], {
+    stdio: "inherit",
+    env,
+    cwd: process.cwd(),
+  });
+
+  process.exit(result.status ?? 1);
+}
+
+main();
