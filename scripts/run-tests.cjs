@@ -24,8 +24,8 @@ if (!["postgres:", "postgresql:"].includes(baseUrl.protocol)) {
 if (!["127.0.0.1", "localhost", "::1", "[::1]"].includes(baseUrl.hostname)) {
   fail("DATABASE_URL must point to a local PostgreSQL server");
 }
-if (baseUrl.pathname !== "/playground_life") {
-  fail("DATABASE_URL must target the playground_life database");
+if (!["/playground_life", "/playground_test"].includes(baseUrl.pathname)) {
+  fail("DATABASE_URL must target the local playground_life or CI playground_test database");
 }
 if (baseUrl.search || baseUrl.hash) {
   fail("DATABASE_URL must not contain query parameters or a fragment");
