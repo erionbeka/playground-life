@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppContext, AppState, AuditEntry, AuthSession, Child, FamilyMember, GameResult, HomeworkAssignment, SkillDomain, TherapyGoal, TherapyGoalEvidence, AdminUser, TherapistUser } from "@/context/AppContext";
 import { ApiError, type ApiGameResultPayload, type ApiSessionUser, productionApi } from "@/lib/productionApi";
 import type { Insight, SessionTrace } from "@/lib/gameAnalytics";
@@ -316,6 +316,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
   const retrySessionRestore = useCallback(() => {
     setSessionRestoreAttempt((attempt) => attempt + 1);
   }, []);
+  const sessionRestoreGeneration = useRef(0);
 
   const [session, setSession] = useState<AuthSession | null>(null);
   const [children, setChildren] = useState<Child[]>([]);
@@ -474,13 +475,15 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     }
 
     let cancelled = false;
+    const restoreGeneration = ++sessionRestoreGeneration.current;
+    const isCurrentRestore = () => !cancelled && restoreGeneration === sessionRestoreGeneration.current;
 
     const restoreSession = async () => {
       setSessionRestoreStatus("restoring");
 
       try {
         const { user } = await productionApi.me();
-        if (cancelled) return;
+        if (!isCurrentRestore()) return;
 
         const resolvedRole = user.role === "superadmin" ? "admin" : user.role;
         const nextRole = resolvedRole as AuthSession["role"];
@@ -496,7 +499,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
           setRole("parent");
 
           const familyData = await productionApi.getFamilySession();
-          if (cancelled) return;
+          if (!isCurrentRestore()) return;
 
           const mappedChildren = familyData.children.map((entry) =>
             mapChild(entry as Record<string, unknown>)
@@ -531,7 +534,7 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
           });
 
           await loadCustomGames();
-          if (cancelled) return;
+          if (!isCurrentRestore()) return;
           setSessionRestoreStatus("ready");
           return;
         }
@@ -563,10 +566,10 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
         if (resolvedRole === "admin") refreshTasks.push(refreshStaff());
         await Promise.allSettled(refreshTasks);
 
-        if (cancelled) return;
+        if (!isCurrentRestore()) return;
         setSessionRestoreStatus("ready");
       } catch (error) {
-        if (cancelled) return;
+        if (!isCurrentRestore()) return;
 
         if (error instanceof ApiError && error.status === 401) {
           // An unauthenticated visitor on a role-specific route should see
@@ -744,6 +747,8 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
     expectedRole: AuthSession["role"],
     mfaCode?: string,
   ): Promise<boolean | "mfa-required"> => {
+    sessionRestoreGeneration.current += 1;
+    setSessionRestoreStatus("ready");
     let user: ApiSessionUser;
     try {
       const response = mfaCode
@@ -787,6 +792,8 @@ export function ApiAppProvider({ children: childrenNodes }: { children: React.Re
   }, [loadCustomGames, refreshAudit, refreshClinicData, refreshStaff]);
 
   const signInFamily = useCallback(async (phoneNumber: string, password: string) => {
+    sessionRestoreGeneration.current += 1;
+    setSessionRestoreStatus("ready");
     let user: ApiSessionUser;
     try {
       const response = await productionApi.login(phoneNumber, password);
