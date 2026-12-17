@@ -46,6 +46,10 @@ async function ensureIsolatedDatabases() {
   const adminClient = new Client({ connectionString: rawDatabaseUrl });
   await adminClient.connect();
   try {
+    const currentUserResult = await adminClient.query("SELECT current_user AS name");
+    const currentUser = currentUserResult.rows[0].name;
+    const quotedOwner = `"${currentUser.replace(/"/g, '""')}"`;
+
     for (const databaseName of Object.values(isolatedDatabases)) {
       const existing = await adminClient.query(
         "SELECT pg_get_userbyid(datdba) AS owner FROM pg_database WHERE datname = $1",
@@ -54,9 +58,9 @@ async function ensureIsolatedDatabases() {
 
       if (existing.rowCount === 0) {
         // Names come only from the fixed allow-list above, not user input.
-        await adminClient.query(`CREATE DATABASE "${databaseName}" OWNER CURRENT_USER`);
+        await adminClient.query(`CREATE DATABASE "${databaseName}" OWNER ${quotedOwner}`);
         process.stdout.write(`Created isolated test database: ${databaseName}\n`);
-      } else if (existing.rows[0].owner !== (await adminClient.query("SELECT current_user AS name")).rows[0].name) {
+      } else if (existing.rows[0].owner !== currentUser) {
         throw new Error(`Existing isolated database ${databaseName} is not owned by the current database user`);
       }
     }
