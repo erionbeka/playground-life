@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiAppProvider } from "@/context/ApiAppProvider";
 import { useApp } from "@/context/AppContext";
 import { ApiError, productionApi } from "@/lib/productionApi";
@@ -57,6 +57,11 @@ function FamilySignInProbe() {
   return <span data-testid="family-status">{status}</span>;
 }
 
+
+function SessionRestoreRaceProbe() {
+  const { signInTherapist } = useApp();
+  return <button onClick={() => void signInTherapist("therapist@playgroundlife.app", "therapist123")}>Sign in</button>;
+}
 
 function SessionRestoreProbe() {
   const { sessionRestoreStatus, session, retrySessionRestore } = useApp();
@@ -185,4 +190,24 @@ describe("sign-in error contract", () => {
 
     expect(window.location.pathname).toBe("/therapist");
   });
+  it("does not let a stale restore response clear a successful interactive sign-in", async () => {
+    window.history.pushState({}, "", "/therapist");
+    let rejectRestore!: (reason: unknown) => void;
+    vi.mocked(productionApi.me).mockImplementation(() => new Promise((_, reject) => { rejectRestore = reject; }) as never);
+    vi.mocked(productionApi.login).mockResolvedValue({ user: { role: "therapist", id: "therapist-1", name: "Dr. Maya Lane" } } as never);
+    render(<ApiAppProvider><SessionRestoreProbe /><SessionRestoreRaceProbe /></ApiAppProvider>);
+    await waitFor(() => expect(productionApi.me).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("restore-status").textContent).toBe("ready");
+      expect(screen.getByTestId("restored-role").textContent).toBe("therapist");
+    });
+    await act(async () => {
+      rejectRestore(new ApiError("Invalid session", { status: 401, code: "http" }));
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId("restored-role").textContent).toBe("therapist");
+    expect(screen.getByTestId("restore-status").textContent).toBe("ready");
+  });
+
 });
