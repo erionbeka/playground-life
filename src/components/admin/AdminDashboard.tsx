@@ -317,54 +317,6 @@ export default function AdminDashboard() {
   const achievedGoals = children.flatMap((child) => child.therapyGoals).filter((goal) => goal.status === "achieved").length;
   const activeGoals = children.flatMap((child) => child.therapyGoals).filter((goal) => goal.status !== "paused").length;
 
-  if (session?.role !== "admin" && sessionRestoreStatus === "restoring") {
-    return (
-      <div className="flex min-h-screen items-center justify-center p-6">
-        <div className="w-full max-w-md rounded-3xl border border-border bg-card p-8 text-center shadow-lg">
-          <h1 className="mb-3 font-display text-2xl font-bold text-foreground">
-            Restoring your session
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Please wait while we reconnect you to the admin dashboard.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (session?.role !== "admin" && sessionRestoreStatus === "error") {
-    return (
-      <div className="flex min-h-screen items-center justify-center p-6">
-        <div className="w-full max-w-md rounded-3xl border border-border bg-card p-8 text-center shadow-lg">
-          <h1 className="mb-3 font-display text-2xl font-bold text-foreground">
-            Couldn't restore your session
-          </h1>
-          <p className="mb-6 text-sm text-muted-foreground">
-            We couldn't connect to the clinic server. Your session may still be valid.
-            Check your connection and try again.
-          </p>
-          <button
-            type="button"
-            onClick={retrySessionRestore}
-            className="touch-target w-full rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground transition hover:brightness-105"
-          >
-            Try Again
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setRole("none");
-              navigate("/enter");
-            }}
-            className="mt-3 w-full rounded-xl px-4 py-3 text-sm font-semibold text-muted-foreground transition hover:bg-accent/15 hover:text-foreground"
-          >
-            Back to Entry
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   if (session?.role !== "admin") {
     return (
       <div className="flex min-h-screen items-center justify-center p-4 sm:p-6">
@@ -384,6 +336,15 @@ export default function AdminDashboard() {
               <h1 className="mb-2 font-display text-3xl font-extrabold text-foreground">{copy.signIn}</h1>
               <p className="text-sm text-muted-foreground sm:text-base">{copy.signInHelp}</p>
             </div>
+
+            {sessionRestoreStatus === "error" ? (
+              <div role="alert" className="mb-4 rounded-xl border border-border bg-muted/60 p-3 text-sm text-muted-foreground">
+                <p>We could not check your saved session. You can still sign in.</p>
+                <button type="button" onClick={retrySessionRestore} className="mt-2 font-semibold text-primary underline underline-offset-2">
+                  Retry session check
+                </button>
+              </div>
+            ) : null}
 
             <form
               className="space-y-4"

@@ -75,17 +75,17 @@ describe("lightweight role sign-in routes", () => {
     expect(screen.queryByText("Activities")).not.toBeInTheDocument();
   });
 
-  it("shows a session restoration state before rendering sign-in", () => {
-    mocks.useApp.mockReturnValue({
-      session: null,
-      sessionRestoreStatus: "restoring",
-      retrySessionRestore: vi.fn(),
-      signInTherapist,
-      signInFamily,
-      setSelectedChildId,
-    });
+  it("shows therapist sign-in while session restoration is in progress", () => {
+    mocks.useApp.mockReturnValue({ session: null, sessionRestoreStatus: "restoring", retrySessionRestore: vi.fn(), signInTherapist, signInFamily, setSelectedChildId });
     render(<MemoryRouter><TherapistRoute /></MemoryRouter>);
-    expect(screen.getByRole("status")).toHaveTextContent("Restoring your session");
-    expect(screen.queryByRole("heading", { name: "Therapist Sign In" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Therapist Sign In" })).toBeInTheDocument();
+    expect(screen.queryByText(/Restoring your session/i)).not.toBeInTheDocument();
+  });
+
+  it("shows family sign-in while session restoration is in progress", () => {
+    mocks.useApp.mockReturnValue({ session: null, sessionRestoreStatus: "restoring", retrySessionRestore: vi.fn(), signInTherapist, signInFamily, setSelectedChildId });
+    render(<MemoryRouter><FamilyRoute /></MemoryRouter>);
+    expect(screen.getByRole("heading", { name: "Family Sign In" })).toBeInTheDocument();
+    expect(screen.queryByText(/Restoring your session/i)).not.toBeInTheDocument();
   });
 });
