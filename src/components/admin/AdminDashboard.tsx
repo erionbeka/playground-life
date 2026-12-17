@@ -339,7 +339,7 @@ export default function AdminDashboard() {
 
             {sessionRestoreStatus === "error" ? (
               <div role="alert" className="mb-4 rounded-xl border border-border bg-muted/60 p-3 text-sm text-muted-foreground">
-                <p>We couldn\u0027t check your saved session. You can still sign in.</p>
+                <p>We could not check your saved session. You can still sign in.</p>
                 <button type="button" onClick={retrySessionRestore} className="mt-2 font-semibold text-primary underline underline-offset-2">
                   Retry session check
                 </button>
