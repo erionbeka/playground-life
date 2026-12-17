@@ -379,7 +379,7 @@ adminComplianceRoutes.post("/backup/run", async (req: Request, res: Response) =>
       return res.status(202).json({ ok: true, runId });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error("BACKUP ERROR DETAIL:", message, error);
+      console.error("BACKUP ERROR DETAIL:", redactDatabaseUrl(message));
       await query(
         "UPDATE backup_runs SET finished_at = now(), status = 'failed', error = $1 WHERE id = $2",
         [redactDatabaseUrl(message), runId]
