@@ -21,7 +21,7 @@
     "lint": "eslint . --max-warnings=0",
     "preview": "vite preview",
     "typecheck:server": "tsc -p tsconfig.server.json",
-    "test": "vitest run",
+    "test": "node scripts/run-tests.cjs",
     "test:watch": "vitest",
     "visual:smoke": "node scripts/visual-smoke.cjs",
     "notices": "node scripts/third-party-notices.mjs",
