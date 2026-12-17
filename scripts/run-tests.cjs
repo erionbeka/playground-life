@@ -1,5 +1,4 @@
 const { spawnSync } = require("node:child_process");
-const path = require("node:path");
 const dotenv = require("dotenv");
 
 dotenv.config({ quiet: true });
@@ -22,7 +21,7 @@ try {
 if (!["postgres:", "postgresql:"].includes(baseUrl.protocol)) {
   fail("DATABASE_URL must use PostgreSQL");
 }
-if (!["127.0.0.1", "localhost", "::1"].includes(baseUrl.hostname)) {
+if (!["127.0.0.1", "localhost", "::1", "[::1]"].includes(baseUrl.hostname)) {
   fail("DATABASE_URL must point to a local PostgreSQL server");
 }
 if (baseUrl.pathname !== "/playground_life") {
