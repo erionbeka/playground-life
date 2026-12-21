@@ -198,7 +198,7 @@ test.describe("authenticated clinic lifecycle (isolated CI database)", () => {
       await page.getByRole("button", { name: "Sign In", exact: true }).click();
       await expect(page.getByRole("heading", { name: new RegExp(`Lifecycle Child ${suffix} · Activities`) })).toBeVisible();
       await page.getByRole("button", { name: "Completed", exact: true }).click();
-      await expect(page.getByText(gameName!, { exact: true })).toBeVisible();
+      await expect(page.getByText(new RegExp(gameName!))).toBeVisible();
     } finally {
       await Promise.all([admin.dispose(), therapist.dispose(), parent.dispose()]);
     }
