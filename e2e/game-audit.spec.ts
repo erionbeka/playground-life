@@ -76,7 +76,7 @@ test("AAC and language engines complete from their own controls", async ({ page 
   await page.getByTestId("echoic-finish").click();
   await expect(page.getByText(/completed: score/)).toBeVisible();
 
-  await openLab(page, "Grammar: Sentence Builder");
+  await openLab(page, "Conversation Starter");
   for (let round = 0; round < 4; round += 1) {
     await page.locator('[data-testid^="comment-option-"]').first().click();
     await page.waitForTimeout(1500);
