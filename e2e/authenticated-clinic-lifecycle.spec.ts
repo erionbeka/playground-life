@@ -59,7 +59,7 @@ test.describe("authenticated clinic lifecycle (isolated CI database)", () => {
       });
       expect(staffResponse.status()).toBe(201);
 
-      const parentPhone = `4477${suffix.slice(0, 8)}`;
+      const parentPhone = `4477${Number.parseInt(suffix.slice(0, 8), 16).toString().padStart(8, "0")}`;
       const familyResponse = await admin.post("/api/families", {
         data: {
           childId,
