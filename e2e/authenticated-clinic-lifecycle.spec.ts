@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { test, expect, request as playwrightRequest, type APIRequestContext } from "@playwright/test";
-import { activeGames } from "../src/data/games";
+import { activeGames } from "../src/data/games.ts";
 
 const baseURL = "http://127.0.0.1:8090";
 const adminEmail = process.env.SEED_ADMIN_EMAIL || "ci-admin@playground-life.test";
