@@ -4,15 +4,14 @@ const GAMES = [
   "Sandy Shapes",
   "Match Animals",
   "Colors Sequence",
-  "Sort: Farm vs City",
-  "Build a House",
+  "Sort Wet vs Dry",
+  "Action Words: Move & Copy",
   "Make a Face",
   "First Words",
   "Trace Lines",
   "Intraverbals: Fill In",
   "Echoics: Sound Explorer",
   "Grammar: Sentence Builder",
-  "AAC: Scanning Choice",
 ];
 
 async function stubSpeech(page: Page) {
@@ -88,7 +87,10 @@ test("AAC and language engines complete from their own controls", async ({ page 
   const sentenceProgress = sentenceEngine.locator("p").filter({ hasText: /^Step \d+ of \d+$/ });
   for (let round = 0; round < 3; round += 1) {
     await expect(sentenceProgress).toHaveText(`Step ${round + 1} of 3`);
-    await sentenceEngine.locator('[data-testid^="sentence-option-"]').first().click();
+    const sentenceOptions = sentenceEngine.getByTestId("sentence-options");
+    const correctAnswer = await sentenceOptions.getAttribute("data-correct-answer");
+    expect(correctAnswer, "sentence frame exposes its authored correct answer").toBeTruthy();
+    await sentenceEngine.getByTestId(`sentence-option-${correctAnswer}`).click();
     // Feedback is deliberately transient. The durable contract is progression to
     // the next authored frame (or the completion result), not feedback disappearing.
     if (round < 2) {
@@ -99,7 +101,7 @@ test("AAC and language engines complete from their own controls", async ({ page 
 });
 
 test("receptive direction and intraverbal engines complete", async ({ page }) => {
-  await openLab(page, "Group Instruction: Follow Along");
+  await openLab(page, "Action Words: Move & Copy");
   const listenEngine = page.getByTestId("listen-engine");
   // RoundProgress reports the direction number; this label reports the step within that direction.
   const listenProgress = listenEngine.locator("p.text-xs.font-black").filter({ hasText: /^Step \d+ of \d+$/ });
@@ -140,10 +142,10 @@ test("receptive direction and intraverbal engines complete", async ({ page }) =>
   await expect(page.getByText(/completed: score/)).toBeVisible({ timeout: 5_000 });
 });
 
-test("scanning game exposes forced switch access", async ({ page }) => {
-  await openLab(page, "AAC: Scanning Choice");
-  await expect(page.locator(".scan-target").first()).toBeVisible({ timeout: 15_000 });
-  await page.screenshot({ path: "test-results/audit/game-241-scanning.png", fullPage: true });
+test("AAC symbol selection exposes its communication choices", async ({ page }) => {
+  await openLab(page, "AAC: Symbol Selection");
+  await expect(page.getByTestId("request-ladder")).toBeVisible();
+  await page.screenshot({ path: "test-results/audit/aac-symbol-selection.png", fullPage: true });
 });
 
 test("mobile layout keeps the lab usable", async ({ page }) => {
