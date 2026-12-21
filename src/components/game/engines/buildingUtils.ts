@@ -22,6 +22,7 @@ export interface ShapeBuildConfig {
   objective?: string;
   modelLabel?: string;
   supportLevel?: "high" | "moderate" | "light";
+  constructionMode?: "model" | "open";
 }
 
 type Cell = { row: number; column: number };
