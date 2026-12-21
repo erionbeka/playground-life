@@ -7,6 +7,7 @@ const adminEmail = process.env.SEED_ADMIN_EMAIL || "ci-admin@playground-life.tes
 const adminPassword = process.env.SEED_ADMIN_PASSWORD;
 const password = "CI-only-Clinic-Test-Password-2026!";
 const gameId = activeGames[0]?.id;
+const gameName = activeGames[0]?.name;
 
 async function apiContext(): Promise<APIRequestContext> {
   return playwrightRequest.newContext({
@@ -29,6 +30,7 @@ test.describe("authenticated clinic lifecycle (isolated CI database)", () => {
   test("admin → therapist approval → family completion → persisted review → real browser sign-in", async ({ page }) => {
     test.skip(!adminPassword, "CI seed credentials are required");
     expect(gameId, "an active built-in game must be available").toBeTruthy();
+    expect(gameName, "the selected active game must have a display name").toBeTruthy();
 
     const admin = await apiContext();
     const therapist = await apiContext();
@@ -188,7 +190,7 @@ test.describe("authenticated clinic lifecycle (isolated CI database)", () => {
       await expect(page.getByRole("heading", { name: "Therapist Dashboard" })).toBeVisible();
       await page.getByRole("button", { name: "Sessions", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Recent Sessions" })).toBeVisible();
-      await expect(page.getByText(new RegExp(`Lifecycle Child ${suffix} · Match Animals`))).toBeVisible();
+      await expect(page.getByText(new RegExp(`Lifecycle Child ${suffix} · ${gameName}`))).toBeVisible();
 
       await page.goto("/family");
       await page.getByLabel("Phone number").fill(parentPhone);
@@ -196,7 +198,7 @@ test.describe("authenticated clinic lifecycle (isolated CI database)", () => {
       await page.getByRole("button", { name: "Sign In", exact: true }).click();
       await expect(page.getByRole("heading", { name: new RegExp(`Lifecycle Child ${suffix} · Activities`) })).toBeVisible();
       await page.getByRole("button", { name: "Completed", exact: true }).click();
-      await expect(page.getByText("Match Animals", { exact: true })).toBeVisible();
+      await expect(page.getByText(gameName!, { exact: true })).toBeVisible();
     } finally {
       await Promise.all([admin.dispose(), therapist.dispose(), parent.dispose()]);
     }
