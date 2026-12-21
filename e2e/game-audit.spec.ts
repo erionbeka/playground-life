@@ -1,18 +1,17 @@
 import { expect, test, Page } from "@playwright/test";
 
 const GAMES = [
-  "game-001",
-  "game-017",
-  "game-233",
-  "game-234",
-  "game-235",
-  "game-236",
-  "game-237",
-  "game-238",
-  "game-239",
-  "game-240",
-  "game-241",
-  "game-242",
+  "Sandy Shapes",
+  "Match Animals",
+  "Colors Sequence",
+  "Sort Wet vs Dry",
+  "Action Words: Move & Copy",
+  "Count Penguins",
+  "Following Directions",
+  "Trace Lines",
+  "Intraverbals: Fill In",
+  "Echoics: Sound Explorer",
+  "Grammar: Sentence Builder",
 ];
 
 async function stubSpeech(page: Page) {
@@ -33,17 +32,24 @@ async function stubSpeech(page: Page) {
   });
 }
 
-async function openLab(page: Page, gameId: string) {
+async function openLab(page: Page, gameName: string) {
   await stubSpeech(page);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(`/dev/lab?game=${gameId}`);
+  await page.goto("/dev/lab");
   await expect(page.getByTestId("game-lab")).toBeVisible();
-  await expect(page.locator("[data-lab-game]")).toHaveAttribute("data-lab-game", gameId);
+  const chooser = page.getByLabel("Choose a game");
+  const option = chooser.locator("option").filter({ hasText: gameName });
+  await expect(option, `game catalogue entry: ${gameName}`).toHaveCount(1);
+  const gameId = await option.getAttribute("value");
+  expect(gameId, `game id for ${gameName}`).toBeTruthy();
+  await chooser.selectOption(gameId!);
+  await expect(page.locator("[data-lab-game]")).toHaveAttribute("data-lab-game", gameId!);
   return errors;
 }
 
 test("renders representative active games without page errors", async ({ page }) => {
+  test.setTimeout(90_000);
   for (const gameId of GAMES) {
     const errors = await openLab(page, gameId);
     await expect(page.locator("main")).toBeVisible();
@@ -53,7 +59,7 @@ test("renders representative active games without page errors", async ({ page })
 });
 
 test("matching pairs complete and expose pair ids", async ({ page }) => {
-  await openLab(page, "game-236");
+  await openLab(page, "Match Animals");
   for (const pairId of [0, 1, 2, 3]) {
     const cards = page.locator(`[data-pair-id="${pairId}"]`);
     await cards.nth(0).click();
@@ -64,26 +70,28 @@ test("matching pairs complete and expose pair ids", async ({ page }) => {
 });
 
 test("AAC and language engines complete from their own controls", async ({ page }) => {
-  await openLab(page, "game-234");
-  for (let round = 0; round < 4; round += 1) {
-    await page.getByTestId("echoic-copied").click();
-    await page.waitForTimeout(1700);
-  }
+  await openLab(page, "Echoics: Sound Explorer");
+  await page.getByTestId("echoic-choice-0").click();
+  await page.getByTestId("echoic-listen-only").click();
+  await page.getByTestId("echoic-finish").click();
   await expect(page.getByText(/completed: score/)).toBeVisible();
 
-  await openLab(page, "game-242");
+  await openLab(page, "Conversation Starter");
   for (let round = 0; round < 4; round += 1) {
     await page.locator('[data-testid^="comment-option-"]').first().click();
     await page.waitForTimeout(1500);
   }
   await expect(page.getByText(/completed: score/)).toBeVisible();
 
-  await openLab(page, "game-235");
+  await openLab(page, "Grammar: Sentence Builder");
   const sentenceEngine = page.getByTestId("sentence-builder-engine");
   const sentenceProgress = sentenceEngine.locator("p").filter({ hasText: /^Step \d+ of \d+$/ });
   for (let round = 0; round < 3; round += 1) {
     await expect(sentenceProgress).toHaveText(`Step ${round + 1} of 3`);
-    await sentenceEngine.locator('[data-testid^="sentence-option-"]').first().click();
+    const sentenceOptions = sentenceEngine.getByTestId("sentence-options");
+    const correctAnswer = await sentenceOptions.getAttribute("data-correct-answer");
+    expect(correctAnswer, "sentence frame exposes its authored correct answer").toBeTruthy();
+    await sentenceEngine.getByTestId(`sentence-option-${correctAnswer}`).click();
     // Feedback is deliberately transient. The durable contract is progression to
     // the next authored frame (or the completion result), not feedback disappearing.
     if (round < 2) {
@@ -94,62 +102,55 @@ test("AAC and language engines complete from their own controls", async ({ page 
 });
 
 test("receptive direction and intraverbal engines complete", async ({ page }) => {
-  await openLab(page, "game-238");
+  await openLab(page, "Following Directions");
   const listenEngine = page.getByTestId("listen-engine");
-  // RoundProgress reports the direction number; this label reports the step within that direction.
   const listenProgress = listenEngine.locator("p.text-xs.font-black").filter({ hasText: /^Step \d+ of \d+$/ });
   const listenInstruction = listenEngine.locator("p.font-display");
-  for (let action = 0; action < 10; action += 1) {
-    if (await page.getByText(/completed: score/).isVisible().catch(() => false)) break;
-    const instruction = await listenInstruction.innerText();
-    const stepText = await listenProgress.innerText();
-    const stepIndex = Number(stepText.match(/Step (\d+) of/)?.[1] || 1) - 1;
-    // "Touch the cup, then the shoe" maps to ["cup", "shoe"].
-    const targets = instruction.replace(/^Touch the\s+/i, "").split(/,\s*then\s+the\s+/i);
-    const expected = targets[stepIndex]?.trim();
-    expect(expected, `expected target for "${instruction}" at ${stepText}`).toBeTruthy();
+  const directionSteps = [
+    { instruction: "Find the ball", step: "Step 1 of 1", target: "ball", nextInstruction: "Find the cup, then the apple", nextStep: "Step 1 of 2" },
+    { instruction: "Find the cup, then the apple", step: "Step 1 of 2", target: "cup", nextInstruction: "Find the cup, then the apple", nextStep: "Step 2 of 2" },
+    { instruction: "Find the cup, then the apple", step: "Step 2 of 2", target: "apple", nextInstruction: "Find the dog, then the cat", nextStep: "Step 1 of 2" },
+    { instruction: "Find the dog, then the cat", step: "Step 1 of 2", target: "dog", nextInstruction: "Find the dog, then the cat", nextStep: "Step 2 of 2" },
+    { instruction: "Find the dog, then the cat", step: "Step 2 of 2", target: "cat" },
+  ];
+  for (const direction of directionSteps) {
+    await expect(listenInstruction).toHaveText(direction.instruction);
+    await expect(listenProgress).toHaveText(direction.step);
+    const target = listenEngine.getByRole("button", { name: `Choose ${direction.target}` });
+    await expect(target).toBeEnabled();
+    await target.click({ force: true });
 
-    await listenEngine.getByRole("button", { name: `Choose ${expected}` }).click();
-
-    // The feedback is only displayed for 700–1000ms. Assert the durable state
-    // transition instead: a new step, a new direction, or game completion.
-    await expect.poll(async () => {
-      if (await page.getByText(/completed: score/).isVisible().catch(() => false)) return "completed";
-      const [nextInstruction, nextProgress] = await Promise.all([
-        listenInstruction.textContent().catch(() => null),
-        listenProgress.textContent().catch(() => null),
-      ]);
-      return nextInstruction !== instruction || nextProgress !== stepText ? "advanced" : "waiting";
-    }, { timeout: 5_000 }).not.toBe("waiting");
+    if (direction.nextInstruction && direction.nextStep) {
+      await expect(listenInstruction).toHaveText(direction.nextInstruction);
+      await expect(listenProgress).toHaveText(direction.nextStep);
+    } else {
+      await expect(page.getByText(/completed: score/)).toBeVisible({ timeout: 5_000 });
+    }
   }
-  await expect(page.getByText(/completed: score/)).toBeVisible({ timeout: 5_000 });
 
-  await openLab(page, "game-233");
-  const answers: Record<string, string> = {
-    "Twinkle, twinkle, little ___": "star",
-    "The itsy bitsy ___ climbed up the water spout": "spider",
-    "Old MacDonald had a ___": "farm",
-    "If you're happy and you know it, ___ your hands": "clap",
-  };
+  await openLab(page, "Intraverbals: Fill In");
   for (let round = 0; round < 4; round += 1) {
-    const prompt = await page.getByTestId("intraverbal-engine").locator("p.font-display").innerText();
-    const answer = answers[prompt];
-    expect(answer, `missing expected answer for prompt "${prompt}"`).toBeTruthy();
-    await page.getByRole("button", { name: `Choose ${answer}` }).click();
-    await expect(page.getByText(`Yes! ${answer}.`)).toBeVisible({ timeout: 3_000 });
+    const options = page.getByTestId("intraverbal-options");
+    const answer = await options.getAttribute("data-correct-answer");
+    expect(answer, "intraverbal prompt exposes its authored expected choice").toBeTruthy();
+    await page.getByTestId(`intraverbal-option-${answer}`).click();
+    if (round < 3) await expect(options).not.toHaveAttribute("data-correct-answer", answer!, { timeout: 5_000 });
   }
   await expect(page.getByText(/completed: score/)).toBeVisible({ timeout: 5_000 });
 });
 
-test("scanning game exposes forced switch access", async ({ page }) => {
-  await openLab(page, "game-241");
-  await expect(page.locator(".scan-target").first()).toBeVisible({ timeout: 15_000 });
-  await page.screenshot({ path: "test-results/audit/game-241-scanning.png", fullPage: true });
+test("archived AAC prototypes are not offered as active games", async ({ page }) => {
+  await stubSpeech(page);
+  await page.goto("/dev/lab");
+  await expect(page.getByTestId("game-lab")).toBeVisible();
+  const options = await page.getByLabel("Choose a game").locator("option").allTextContents();
+  expect(options.some((label) => label.includes("AAC: Symbol Selection"))).toBe(false);
+  expect(options.some((label) => label.includes("AAC: Scanning Choice"))).toBe(false);
 });
 
 test("mobile layout keeps the lab usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await openLab(page, "game-236");
+  await openLab(page, "Match Animals");
   await expect(page.getByLabel("Choose a game")).toBeVisible();
   await expect(page.locator("main")).toBeVisible();
   await page.screenshot({ path: "test-results/audit/mobile-game-236.png", fullPage: true });

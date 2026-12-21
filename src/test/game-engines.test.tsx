@@ -424,7 +424,7 @@ afterEach(() => {
 
 describe("game engine smoke coverage", () => {
   it("lets the child explore and revise any picture without scoring", () => {
-    const game: GameConfig = { id:"odd-open", name:"Odd One Out", emoji:"🔍", category:"thinking", engine:"odd-one-out", description:"", skills:["exploration"], difficulty:"easy", estimatedMinutes:1, supportsShared:false, supportsMultiplayer:false, config:{theme:"animals"} };
+    const game: GameConfig = { id:"odd-open", name:"Odd One Out", emoji:"🔍", category:"language", engine:"odd-one-out", description:"", skills:["exploration"], difficulty:"easy", estimatedMinutes:1, supportsShared:false, supportsMultiplayer:false, config:{theme:"animals"} };
     const onComplete=vi.fn();
     const {container}=renderGame(game,onComplete);
     const options=container.querySelectorAll('[data-testid="odd-one-out-option"]');
@@ -445,7 +445,7 @@ describe("game engine smoke coverage", () => {
     const previousLanguage = localStorage.getItem("playground-life-language");
     localStorage.setItem("playground-life-language", "sq");
     try {
-      const game: GameConfig = { id:"odd-open-sq", name:"Odd One Out", emoji:"🔍", category:"thinking", engine:"odd-one-out", description:"", skills:["exploration"], difficulty:"easy", estimatedMinutes:1, supportsShared:false, supportsMultiplayer:false, config:{theme:"animals"} };
+      const game: GameConfig = { id:"odd-open-sq", name:"Odd One Out", emoji:"🔍", category:"language", engine:"odd-one-out", description:"", skills:["exploration"], difficulty:"easy", estimatedMinutes:1, supportsShared:false, supportsMultiplayer:false, config:{theme:"animals"} };
       const onComplete=vi.fn();
       render(<LanguageProvider><OddOneOutEngine game={game} onInteraction={vi.fn()} onComplete={onComplete}/></LanguageProvider>);
       expect(screen.getByText("Gjej të ndryshmen")).toBeInTheDocument();

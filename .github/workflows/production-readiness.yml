@@ -9,7 +9,7 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
 
     services:
       postgres:
@@ -53,14 +53,17 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Typecheck API
-        run: npm run typecheck:server
+      - name: Typecheck all TypeScript projects
+        run: npm run typecheck
 
       - name: Build web app
         run: npm run build
 
-      - name: Install browser for visual smoke
+      - name: Install browser for browser tests
         run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright game audit
+        run: npx playwright test
 
       - name: Visual smoke test
         shell: bash
