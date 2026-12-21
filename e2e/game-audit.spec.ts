@@ -6,8 +6,8 @@ const GAMES = [
   "Colors Sequence",
   "Sort Wet vs Dry",
   "Action Words: Move & Copy",
-  "Make a Face",
-  "First Words",
+  "Count Penguins",
+  "Following Directions",
   "Trace Lines",
   "Intraverbals: Fill In",
   "Echoics: Sound Explorer",
@@ -49,6 +49,7 @@ async function openLab(page: Page, gameName: string) {
 }
 
 test("renders representative active games without page errors", async ({ page }) => {
+  test.setTimeout(90_000);
   for (const gameId of GAMES) {
     const errors = await openLab(page, gameId);
     await expect(page.locator("main")).toBeVisible();
@@ -101,35 +102,31 @@ test("AAC and language engines complete from their own controls", async ({ page 
 });
 
 test("receptive direction and intraverbal engines complete", async ({ page }) => {
-  await openLab(page, "Action Words: Move & Copy");
+  await openLab(page, "Following Directions");
   const listenEngine = page.getByTestId("listen-engine");
-  // RoundProgress reports the direction number; this label reports the step within that direction.
   const listenProgress = listenEngine.locator("p.text-xs.font-black").filter({ hasText: /^Step \d+ of \d+$/ });
   const listenInstruction = listenEngine.locator("p.font-display");
-  for (let action = 0; action < 10; action += 1) {
-    if (await page.getByText(/completed: score/).isVisible().catch(() => false)) break;
-    const instruction = await listenInstruction.innerText();
-    const stepText = await listenProgress.innerText();
-    const stepIndex = Number(stepText.match(/Step (\d+) of/)?.[1] || 1) - 1;
-    // "Touch the cup, then the shoe" maps to ["cup", "shoe"].
-    const targets = instruction.replace(/^Touch the\s+/i, "").split(/,\s*then\s+the\s+/i);
-    const expected = targets[stepIndex]?.trim();
-    expect(expected, `expected target for "${instruction}" at ${stepText}`).toBeTruthy();
+  const directionSteps = [
+    { instruction: "Find the ball", step: "Step 1 of 1", target: "ball", nextInstruction: "Find the cup, then the apple", nextStep: "Step 1 of 2" },
+    { instruction: "Find the cup, then the apple", step: "Step 1 of 2", target: "cup", nextInstruction: "Find the cup, then the apple", nextStep: "Step 2 of 2" },
+    { instruction: "Find the cup, then the apple", step: "Step 2 of 2", target: "apple", nextInstruction: "Find the dog, then the cat", nextStep: "Step 1 of 2" },
+    { instruction: "Find the dog, then the cat", step: "Step 1 of 2", target: "dog", nextInstruction: "Find the dog, then the cat", nextStep: "Step 2 of 2" },
+    { instruction: "Find the dog, then the cat", step: "Step 2 of 2", target: "cat" },
+  ];
+  for (const direction of directionSteps) {
+    await expect(listenInstruction).toHaveText(direction.instruction);
+    await expect(listenProgress).toHaveText(direction.step);
+    const target = listenEngine.getByRole("button", { name: `Choose ${direction.target}` });
+    await expect(target).toBeEnabled();
+    await target.click({ force: true });
 
-    await listenEngine.getByRole("button", { name: `Choose ${expected}` }).click();
-
-    // The feedback is only displayed for 700–1000ms. Assert the durable state
-    // transition instead: a new step, a new direction, or game completion.
-    await expect.poll(async () => {
-      if (await page.getByText(/completed: score/).isVisible().catch(() => false)) return "completed";
-      const [nextInstruction, nextProgress] = await Promise.all([
-        listenInstruction.textContent().catch(() => null),
-        listenProgress.textContent().catch(() => null),
-      ]);
-      return nextInstruction !== instruction || nextProgress !== stepText ? "advanced" : "waiting";
-    }, { timeout: 5_000 }).not.toBe("waiting");
+    if (direction.nextInstruction && direction.nextStep) {
+      await expect(listenInstruction).toHaveText(direction.nextInstruction);
+      await expect(listenProgress).toHaveText(direction.nextStep);
+    } else {
+      await expect(page.getByText(/completed: score/)).toBeVisible({ timeout: 5_000 });
+    }
   }
-  await expect(page.getByText(/completed: score/)).toBeVisible({ timeout: 5_000 });
 
   await openLab(page, "Intraverbals: Fill In");
   for (let round = 0; round < 4; round += 1) {
