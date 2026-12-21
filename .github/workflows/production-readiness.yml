@@ -30,6 +30,9 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5433/playground_test
       TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5433/playground_test
       JWT_SECRET: ci-only-test-secret-do-not-use-in-production
+      SEED_CLINIC_NAME: Playground Life CI Clinic
+      SEED_ADMIN_EMAIL: ci-admin@playground-life.test
+      SEED_ADMIN_PASSWORD: CI-only-Clinic-Test-Password-2026!
 
     steps:
       - name: Check out repository
@@ -59,10 +62,29 @@ jobs:
       - name: Build web app
         run: npm run build
 
+      - name: Prepare isolated clinic test database
+        run: |
+          npm run db:migrate
+          npm run db:seed
+
+      - name: Start API for authenticated lifecycle tests
+        shell: bash
+        run: |
+          NODE_ENV=development PORT=4000 BIND_HOST=127.0.0.1 CORS_ORIGIN=http://127.0.0.1:8090 npx tsx server/index.ts > /tmp/playground-api.log 2>&1 &
+          echo $! > /tmp/playground-api.pid
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:4000/health > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/playground-api.log
+          exit 1
+
       - name: Install browser for browser tests
         run: npx playwright install --with-deps chromium
 
-      - name: Run Playwright game audit
+      - name: Run Playwright game and authenticated clinic audits
         run: npx playwright test
 
       - name: Visual smoke test
