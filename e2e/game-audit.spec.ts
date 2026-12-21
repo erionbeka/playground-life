@@ -142,10 +142,13 @@ test("receptive direction and intraverbal engines complete", async ({ page }) =>
   await expect(page.getByText(/completed: score/)).toBeVisible({ timeout: 5_000 });
 });
 
-test("AAC symbol selection exposes its communication choices", async ({ page }) => {
-  await openLab(page, "AAC: Symbol Selection");
-  await expect(page.getByTestId("request-ladder")).toBeVisible();
-  await page.screenshot({ path: "test-results/audit/aac-symbol-selection.png", fullPage: true });
+test("archived AAC prototypes are not offered as active games", async ({ page }) => {
+  await stubSpeech(page);
+  await page.goto("/dev/lab");
+  await expect(page.getByTestId("game-lab")).toBeVisible();
+  const options = await page.getByLabel("Choose a game").locator("option").allTextContents();
+  expect(options.some((label) => label.includes("AAC: Symbol Selection"))).toBe(false);
+  expect(options.some((label) => label.includes("AAC: Scanning Choice"))).toBe(false);
 });
 
 test("mobile layout keeps the lab usable", async ({ page }) => {
