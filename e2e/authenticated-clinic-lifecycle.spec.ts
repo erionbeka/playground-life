@@ -26,7 +26,7 @@ async function signIn(api: APIRequestContext, identifier: string, secret: string
 }
 
 test.describe("authenticated clinic lifecycle (isolated CI database)", () => {
-  test("admin → therapist approval → family completion → persisted review", async () => {
+  test("admin → therapist approval → family completion → persisted review → real browser sign-in", async ({ page }) => {
     test.skip(!adminPassword, "CI seed credentials are required");
     expect(gameId, "an active built-in game must be available").toBeTruthy();
 
@@ -169,7 +169,34 @@ test.describe("authenticated clinic lifecycle (isolated CI database)", () => {
         id: string;
         results: Array<{ reviewStatus: string }>;
       }>;
+
       expect(parentReviewed.find((item) => item.id === assignmentId)?.results?.[0]?.reviewStatus).toBe("accepted");
+
+      // Exercise the actual React routes and forms in a real browser. The API
+      // lifecycle above creates only synthetic CI records; these sign-ins use
+      // the same seeded identities and the browser's real httpOnly session cookie.
+      await page.goto("/admin");
+      await page.getByLabel("Admin email").fill(adminEmail);
+      await page.locator("#admin-password").fill(adminPassword!);
+      await page.getByRole("button", { name: "Sign In", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Clinic Admin Dashboard" })).toBeVisible();
+
+      await page.goto("/therapist");
+      await page.getByLabel("Clinic email").fill(therapistEmail);
+      await page.locator("#therapist-password").fill(password);
+      await page.getByRole("button", { name: "Sign In", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Therapist Dashboard" })).toBeVisible();
+      await page.getByRole("button", { name: "Sessions", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Recent Sessions" })).toBeVisible();
+      await expect(page.getByText(new RegExp(`Lifecycle Child ${suffix} · Match Animals`))).toBeVisible();
+
+      await page.goto("/family");
+      await page.getByLabel("Phone number").fill(parentPhone);
+      await page.locator("#family-password").fill(password);
+      await page.getByRole("button", { name: "Sign In", exact: true }).click();
+      await expect(page.getByRole("heading", { name: new RegExp(`Lifecycle Child ${suffix} · Activities`) })).toBeVisible();
+      await page.getByRole("button", { name: "Completed", exact: true }).click();
+      await expect(page.getByText("Match Animals", { exact: true })).toBeVisible();
     } finally {
       await Promise.all([admin.dispose(), therapist.dispose(), parent.dispose()]);
     }
